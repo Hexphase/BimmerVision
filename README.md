@@ -410,6 +410,10 @@ This software interacts with vehicle camera systems and is intended for compatib
 
 Always prioritize safe driving. Do not interact with recording controls, playback, or video displays while driving.
 
+### About The Dev
+
+Located in the United States, I’m a Full Time Student, with a Day job as an Analyst working on building and maintaining internal applications at a services company. My G20 is my primary Vehicle replacing my F30, Over the past few years i’ve taught myself a lot about BMW’s and cars overall, as someone who is very into the Tech world it was very disappointing to me to see the lack of features and support from BMW for our vehicles, From day one seeing my 360 Cameras i was surprised by the lack of constant recording available especially seeing vehicles like the Teslas have it natively and have for years while BMW only offers up to 40 second recordings and with a paid subscription or one time license! When i saw that the iDrive 7 & 8 Headunits had root access i knew there must be a way to obtain constant recordings of the 360 cameras, but i wanted to make sure if i built an application to do it, that it would feel native, that it wouldn’t be packed full of useless features that nobody needs or never work right, and that you could rely on it without it slowing down your headunit. I’ll continue to do that because it’s what i want for my own car. I’ve tested out some features here and there but haven’t been happy with some of the performance and reliability of those features so they never made it to the public. I’m sure with time we’ll learn so much more about these vehicles and the technology inside and how we can mold them to fit our lives in the modern day while preserving the experience we bought the car for.
+
 ---
 
 **BimmerVision — Every camera. Every drive.**

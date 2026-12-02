@@ -1,9 +1,9 @@
 {
   "id": "bimmervision-recorder",
   "kind": "tool",
-  "version": "0.2.97",
+  "version": "0.2.104",
   "title": "BimmerVision Recorder",
-  "description": "Required recorder service for BimmerVision. Sets up this car automatically; never includes another car\u2019s credentials.",
+  "description": "Required recorder service for BimmerVision. Sets up this car automatically; never includes another car’s credentials.",
   "optional": true,
   "uninstallable": true,
   "mguHmi": [
@@ -36,9 +36,15 @@
       "from": "files/activate.js"
     },
     {
+      "path": "archive-linux-x64.node",
+      "mode": "0644",
+      "sha256": "bc8de4ec0b4a409df99c65677fd0b175132baff9a14f7bed8d91e29199026772",
+      "from": "files/archive-linux-x64.node"
+    },
+    {
       "path": "archive.js",
       "mode": "0644",
-      "sha256": "87c7c1b7dc9198dfd71d3145d97fd2585915cc27ac31ab0044dcb09dee1872a5",
+      "sha256": "0cc4b01a23957107de78c386efd68768f9a79d89419b066a344649c1ea886fb9",
       "from": "files/archive.js"
     },
     {
@@ -104,7 +110,7 @@
     {
       "path": "backup-service.js",
       "mode": "0644",
-      "sha256": "e3ba64e5b095642e7f1a76b977d7f952af557c36550de6956497bc4fc7d14018",
+      "sha256": "f7827f49a94511638b36327ae86ac7a138c0f119a554d3c81a5705ff8ca473ca",
       "from": "files/backup-service.js"
     },
     {
@@ -152,7 +158,7 @@
     {
       "path": "camera-control.js",
       "mode": "0644",
-      "sha256": "1674ff0e543beeb8248125e550bd48d1016e33b914b4c82769fa255186b5dd17",
+      "sha256": "8e2d2da502cffd96758b39259fab29637a067849b9b545e70cf68ac8585f2cb9",
       "from": "files/camera-control.js"
     },
     {
@@ -194,7 +200,7 @@
     {
       "path": "horn-lock.js",
       "mode": "0644",
-      "sha256": "29e8e120db6927ffa5386f2d90090838c6eacfc43415a07d07375db4d3ad1e5f",
+      "sha256": "24e7e2495ef50eee9ad72a6d3d21826a19ecea6cb6dc9c424b4f5f05495a2b53",
       "from": "files/horn-lock.js"
     },
     {
@@ -212,13 +218,13 @@
     {
       "path": "library.js",
       "mode": "0644",
-      "sha256": "c57dab18f9e6f8d43f0efce09cfacb86725aeda1d34e5ee12a390c87c6632844",
+      "sha256": "88426a93810d6c9c8e28b126dcb87fb225dd5c2e55c6a4030808c1ec9ab1ecf2",
       "from": "files/library.js"
     },
     {
       "path": "main.js",
       "mode": "0644",
-      "sha256": "c731ff29a56aa895b7a07907a60fbc9a61d1eb0d365713080b1ae8582dc5e5c3",
+      "sha256": "16fdd3795b9f841d2efa31c58122513fbffa550c5fa02eeb75951f008a50347e",
       "from": "files/main.js"
     },
     {
@@ -716,7 +722,7 @@
     {
       "path": "perception.js",
       "mode": "0644",
-      "sha256": "3b2e86d419edfbf4dc9f4025d557f77bf57b8f77a6cfc9bb3cd3029a5d143735",
+      "sha256": "832897c8ed110fc5366a01be71068007f94a564866df9fb8f81b0f51b291f194",
       "from": "files/perception.js"
     },
     {
@@ -758,7 +764,7 @@
     {
       "path": "recorder.js",
       "mode": "0644",
-      "sha256": "e3b8d388a8a370b3b6388610be986b6b8e70c79329cdcb5388d6d05c7454f4dd",
+      "sha256": "ecdfbce194d06a22ad038debbc367d18148fa202f40099f1f3404f8487bec060",
       "from": "files/recorder.js"
     },
     {
@@ -788,7 +794,7 @@
     {
       "path": "rtp.js",
       "mode": "0644",
-      "sha256": "0e906581d68b00548a0b99c841b2b07182eab1d6ec62720b8e798994062c6d32",
+      "sha256": "df2b54bb2c3babf1e7a1798f8454eb598f3fb6976d4e7bac59bd673fa3ed0608",
       "from": "files/rtp.js"
     },
     {
@@ -830,13 +836,13 @@
     {
       "path": "usb.js",
       "mode": "0644",
-      "sha256": "525ed0a97edeea2773ecb35fcab7ddd08bb24a3aa285dcb92199f0e0410e321b",
+      "sha256": "b204e793e4958285f4961b76bcea03b5808ed86d930b310e2dc8c10162a36062",
       "from": "files/usb.js"
     },
     {
       "path": "version.json",
       "mode": "0644",
-      "sha256": "7d30749cc2845725c8c98a26f5869bb0d53497de2244e4e24c745fd9deaecd35",
+      "sha256": "4194a885c58367055634c7b09c03a5579c74209a9a805621af4c7311cfb777e6",
       "from": "files/version.json"
     }
   ],

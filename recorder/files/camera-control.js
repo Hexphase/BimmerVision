@@ -5,7 +5,7 @@ var definition={source:'ICAM.XView3D',serviceId:12291,instanceId:1,majorVersion:
 var STARTUP_IDLE_MS=10000, MAX_OBSERVATION_GAP_MS=2500;
 function CameraControl(o){o=o||{};this.nowMs=o.nowMs||Date.now;this.nowUs=o.nowUs||require('./recorder').nowUs;this.onEvent=o.onEvent||function(){};this.send=null;this.owned=false;this.current=null;this.observedAt=null;this.observedAtUs=null;this.observations=[];this.restore=null;this.nextPoll=0;this.nextRequest=0;this.lastHealth=0;}
 CameraControl.prototype.emit=function(state,reason,extra){if(state==='unavailable')this.stateUnavailable=true;try{this.onEvent(Object.assign({type:'camera-control',schemaVersion:1,source:definition.source,state:state,reason:reason,currentStateHex:this.current,requestOwned:this.owned},extra||{}),this.nowUs());}catch(ignore){}};
-CameraControl.prototype.start=function(send){this.send=send;this.startupIdleSince=null;this.startupSettled=false;this.owned=false;this.current=null;this.observedAt=null;this.observedAtUs=null;this.observations=[];this.restore=null;this.nextPoll=0;this.nextRequest=0;this.lastHealth=0;};
+CameraControl.prototype.start=function(send){this.send=send;this.startupIdleSince=null;this.startupSettled=false;this.lastReleaseRequest=null;this.owned=false;this.current=null;this.observedAt=null;this.observedAtUs=null;this.observations=[];this.restore=null;this.nextPoll=0;this.nextRequest=0;this.lastHealth=0;};
 CameraControl.prototype.request=function(hex){try{this.send(CHANGE+hex);return true;}catch(e){this.emit('unavailable',String(e.message||e));return false;}};
 CameraControl.prototype.observe=function(hex){
  if(!this.send)return;
@@ -21,6 +21,13 @@ CameraControl.prototype.observe=function(hex){
  }
  if(application===0){
   if(!this.startupSettled && (this.startupIdleSince==null || now-this.startupIdleSince<STARTUP_IDLE_MS))return;
+  // A fresh release from the observed parking application can fall between retries.
+  var parkingReleased=this.startupSettled && previous==='010000' && hex==='000000' &&
+   previousAt!=null && now>=previousAt && now-previousAt<=MAX_OBSERVATION_GAP_MS;
+  if(parkingReleased && (this.lastReleaseRequest==null || now-this.lastReleaseRequest>=5000)){
+   this.nextRequest=now;
+   this.lastReleaseRequest=now;
+  }
   if(now<this.nextRequest)return;
   this.restore=hex;this.nextRequest=now+5000;
   if(this.request(TARGET)){this.startupSettled=true;this.owned=true;this.emit('requested','Native recorder state requested',{requestedStateHex:TARGET});}

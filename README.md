@@ -46,7 +46,7 @@ Record your drives automatically, review all four cameras simultaneously, and ex
 
 ## Current release
 
-Install the BimmerVision app and recorder service together through MGU Store. Both are **0.2.97**. Open **Recordings** in iDrive while parked with recording disabled to play saved clips. Press the knob to play or pause and turn it to seek. [Release notes](RELEASE_NOTES.md)
+Install the BimmerVision app and recorder service together through MGU Store. Both are **0.2.104**. Open **Recordings** in iDrive while parked with recording disabled to play saved clips. Press the knob to play or pause and turn it to seek. [Release notes](RELEASE_NOTES.md)
 
 ## Features
 
@@ -57,7 +57,7 @@ Turn your BMW's existing cameras into a full-time, four-channel dashcam.
 - **Four-camera recording:** Capture front, rear, left, and right camera views.
 - **Continuous recording:** Automatically capture your drives without manually starting a new recording.
 - **Direct USB storage:** Footage is saved directly to your connected USB drive.
-- **Automatic storage management:** Older recordings are automatically deleted when storage runs low.
+- **Automatic storage management:** At 5 GB of free USB space or less, the recorder deletes the oldest eligible completed clips to make room.
 - **Protected recordings:** Lock important clips to prevent automatic deletion.
 - **Persistent recording:** Enable recording once, and BimmerVision remembers your preference for future drives.
 - **Manual control:** Pause and resume recording whenever needed.

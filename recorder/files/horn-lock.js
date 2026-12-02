@@ -50,7 +50,7 @@ HornLocks.prototype.reconcile=async function(){
   }
  });
  var modified=Array.from(changed);
- for(var j=0;j<modified.length;j++){var cid=modified[j];if(lib.readers[cid]){deferred=true;continue;}await this.guard.check();await io.atomicJSON(path.join(this.root,cid,'manifest.json'),manifests.get(cid));await io.syncDir(path.join(this.root,cid));lib.invalidateSummary();}
+ for(var j=0;j<modified.length;j++){var cid=modified[j];if(lib.readers[cid]){deferred=true;continue;}await this.guard.check();await io.atomicJSON(path.join(this.root,cid,'manifest.json'),manifests.get(cid));await io.syncDir(path.join(this.root,cid));lib.invalidateSummary(cid);}
  this.pending=this.dirty||deferred;if(this.dirty)return this.reconcile();
 };
 module.exports={HornLocks:HornLocks,timelineId:timelineId,load:load,apply:apply};

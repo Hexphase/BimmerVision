@@ -17,28 +17,42 @@ if(releaseMode){
  let value;try{value=JSON.parse(fs.readFileSync(input,'utf8'));}catch{throw Error('Invalid external Google device client JSON.');}
  deviceClient=require('../recorder/files/backup-service').validateDeviceClient(value);
 }
-if(!fs.readFileSync(path.join(root,'idrive/src/recording-preference.js')).equals(fs.readFileSync(path.join(root,'recorder/files/recording-preference.js'))))throw Error('App and recorder preference implementations differ');
-const recorderVersion=JSON.parse(fs.readFileSync(path.join(root,'recorder/files/version.json'))).version;
-const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
-if(JSON.parse(fs.readFileSync(path.join(root,'idrive/rhmiData/application.json'))).application.version!==version)throw Error('Native RHMI version differs from release');
-if (recorderVersion !== version ||
-    require('../idrive/mgu-app.json').requires['bimmervision-recorder'] !== version ||
-    require('../mgu-repo.json').components.find(component => component.id === 'bimmervision').requires['bimmervision-recorder'] !== version) {
-  throw Error('The app, recorder, and Store dependency must share the release version.');
+// MGU Store installs the pinned app package. Release the same bytes on both channels.
+const app = require('../idrive/build-store').readPackage();
+function appFile(name) {
+  return require('node:child_process').execFileSync('tar', ['-xzOf', '-', 'package/' + name], {input: app});
 }
-const entryArtwork=JSON.parse(fs.readFileSync(path.join(root,'idrive/rhmiData/application.json'))).application.entryPoints[0].icon;
-if(entryArtwork!=='bimmervision2.png'||sha(fs.readFileSync(path.join(root,'idrive/rhmiData/variantGroups/Common/images',entryArtwork)))!=='e2c9d147638fdc4759f7034c2bcb5a5d566463c4cbd5f6e6c5d69b1d2a42db25'||sha(fs.readFileSync(path.join(root,'store-icon.png')))!=='2699dd3db86fef702d0889c7c6bd7b231bb62490898a257dc41113a48a158836')throw Error('Keep the normal menu icon and separate large Store artwork');
+const sha = b => crypto.createHash('sha256').update(b).digest('hex');
+if (!appFile('src/recording-preference.js').equals(fs.readFileSync(path.join(root, 'recorder/files/recording-preference.js')))) {
+  throw Error('App and recorder preference implementations differ');
+}
+for (const file of ['package.json', 'npm-shrinkwrap.json']) {
+  const meta = JSON.parse(appFile(file));
+  if (meta.version !== version || meta.name !== 'bimmervision') throw Error('App metadata differs from release');
+}
+const recorderVersion = require('../recorder/files/version.json').version;
+const rhmi = JSON.parse(appFile('rhmiData/application.json')).application;
+const storeApp = require('../idrive/mgu-app.json');
+if (rhmi.version !== version || recorderVersion !== version || storeApp.version !== version ||
+    storeApp.requires['bimmervision-recorder'] !== version ||
+    require('../mgu-repo.json').components.find(c => c.id === 'bimmervision').requires['bimmervision-recorder'] !== version) {
+  throw Error('App, recorder, and Store dependency versions must match');
+}
+const entryArtwork = rhmi.entryPoints[0].icon;
+if (entryArtwork !== 'bimmervision2.png' ||
+    sha(appFile('rhmiData/variantGroups/Common/images/' + entryArtwork)) !== '9b3799ff5c0d79e4450075e02e156753d3819c5d5e4de10ebce10ce88259aa0e' ||
+    sha(fs.readFileSync(path.join(root, 'store-icon.png'))) !== '2699dd3db86fef702d0889c7c6bd7b231bb62490898a257dc41113a48a158836') {
+  throw Error('Unexpected menu or Store artwork');
+}
 function walk(dir,prefix=''){return fs.readdirSync(dir).sort().flatMap(n=>{if(n.startsWith('.'))return [];const file=path.join(dir,n),st=fs.lstatSync(file),rel=prefix+n;if(st.isSymbolicLink())throw Error('Symlink in release input: '+rel);return st.isDirectory()?walk(file,rel+'/'):[{name:rel,data:fs.readFileSync(file),mode:st.mode&0o111?0o755:0o644}];});}
 function tar(entries){const chunks=[];for(const f of entries.sort((a,b)=>a.name.localeCompare(b.name))){let h=Buffer.alloc(512),name=f.name;if(Buffer.byteLength(name)>100)throw Error('Archive path too long: '+name);h.write(name,0,100);function oct(n,at,len){h.write(n.toString(8).padStart(len-1,'0')+'\0',at,len,'ascii');}oct(f.mode||0o644,100,8);oct(0,108,8);oct(0,116,8);oct(f.data.length,124,12);oct(1794528000,136,12);h.fill(32,148,156);h[156]=48;h.write('ustar\0',257,6);h.write('00',263,2);const sum=h.reduce((a,b)=>a+b,0);h.write(sum.toString(8).padStart(6,'0')+'\0 ',148,8,'ascii');chunks.push(h,f.data,Buffer.alloc((512-f.data.length%512)%512));}chunks.push(Buffer.alloc(1024));return zlib.gzipSync(Buffer.concat(chunks),{level:9});}
 function json(file,value){fs.writeFileSync(path.join(output,file),JSON.stringify(value,null,2)+'\n');}
-const appFiles=walk(path.join(root,'idrive')).filter(f=>/^(src|config|rhmiData)\//.test(f.name)||['LICENSE','package.json','npm-shrinkwrap.json','manifest.json','permissions.json','icon.png'].includes(f.name));
-for(const n of ['package.json','npm-shrinkwrap.json']){const p=path.join(root,'idrive',n),v=JSON.parse(fs.readFileSync(p));if(v.version!==version||v.name!=='bimmervision')throw Error('App metadata differs from release');}
 if(releaseMode)fs.mkdirSync(output,{recursive:true,mode:0o700});
-const appName=`bimmervision@${version}.tgz`,app=tar(appFiles.map(f=>({...f,name:'package/'+f.name})));fs.writeFileSync(path.join(output,appName),app);if(!releaseMode)fs.writeFileSync(path.join(root,'idrive/store-package.tgz'),app);
-if(!releaseMode)fs.writeFileSync(path.join(root,'idrive/build-store.js'),'"use strict";\nvar fs=require("fs"),path=require("path"),crypto=require("crypto");\nvar bytes=fs.readFileSync(path.join(__dirname,"store-package.tgz"));\nif(crypto.createHash("sha256").update(bytes).digest("hex")!=="'+sha(app)+'")throw Error("BimmerVision package checksum mismatch");\nfs.writeFileSync(path.join(__dirname,"store-output.tgz"),bytes);\n');
+const appName = `bimmervision@${version}.tgz`;
+fs.writeFileSync(path.join(output, appName), app);
 const wifiProof=JSON.parse(fs.readFileSync(path.join(root,'recorder/files/backup-network-provenance.json')));if(sha(fs.readFileSync(path.join(root,'recorder/files/backup-wifi-curl')))!==wifiProof.sha256||sha(fs.readFileSync(path.join(root,'recorder/native/backup-wifi-curl.c')))!==wifiProof.sourceSha256)throw Error('Wi-Fi launcher source/binary provenance mismatch');
 const caProof=JSON.parse(fs.readFileSync(path.join(root,'recorder/files/backup-ca-provenance.json')));if(sha(fs.readFileSync(path.join(root,'recorder/files/backup-ca-bundle.pem')))!==caProof.sha256)throw Error('Backup trust bundle checksum mismatch');
-const files=walk(path.join(root,'recorder/files')).map(f=>({...f,mode:['receiver','perception-receiver','backup-wifi-curl'].includes(f.name)?0o755:0o644}));
+const files=walk(path.join(root,'recorder/files')).map(f=>({...f,mode:['receiver','perception-receiver','backup-wifi-curl','parked-decoder'].includes(f.name)?0o755:0o644}));
 for(const f of files){if(f.name==='google-device-client.json')throw Error('Device client identity must not exist in recorder source.');if(/(^|\/)(hardware\.json|key\.pem|cert\.pem)$/.test(f.name)||/(^|\/)tls\//.test(f.name)||f.data.includes(Buffer.from('-----BEGIN PRIVATE KEY-----'))||f.data.includes(Buffer.from('-----BEGIN RSA PRIVATE KEY-----')))throw Error('Private car data in release: '+f.name);}
 if(deviceClient)files.push({name:'google-device-client.json',data:Buffer.from(JSON.stringify(deviceClient)+'\n'),mode:0o644});
 const c={id:'bimmervision-recorder',kind:'tool',version:recorderVersion,title:'BimmerVision Recorder',description:'Required recorder service for BimmerVision. Sets up this car automatically; never includes another car’s credentials.',optional:true,uninstallable:true,mguHmi:['ID7'],requires:{'mgu-deploy':'0.8.18','mgu-updater':'0.8.45','mgu-uplink':'0.7.12'},internet:true,uids:'data/backup-network-uid',files:files.map(f=>({path:f.name,mode:f.mode.toString(8).padStart(4,'0'),sha256:sha(f.data)})),units:[{name:'bimmervision-recorder.service'}],enable:[{unit:'bimmervision-recorder.service',target:'multi-user.target'}],recmgr:['bimmervision-recorder'],crashNames:['receiver','perception-rece'],restart:['bimmervision-recorder.service'],activate:['node','activate.js'],check:['check.js']};

@@ -33,6 +33,9 @@ function BackupService(options) {
   this.uploadGranted = false;
   this.worker = null;
   this.wifi = { eligible: false };
+  this.started = false;
+  this.loopRunning = false;
+  this.wifiProbeCount = 0;
   this.busy = null;
   this.commands = Promise.resolve();
   this.phoneMutation = null;
@@ -77,7 +80,6 @@ BackupService.prototype.init = async function () {
   await this.worker.init();
   this.phone = new (require("./phone-backup").PhoneBackup)({worker:this.worker,context:function(){return self.options.context();},permitted:function(){return self.uploadAllowed();}});
   this.worker.phone = this.phone;
-  this.wifi = await this.network.snapshot();
   return this;
 };
 BackupService.prototype.status = function () {
@@ -95,6 +97,8 @@ BackupService.prototype.status = function () {
         },
     {
       wifi: this.wifi,
+      backgroundActive: !!this.speedTimer,
+      serviceWifiProbes: this.wifiProbeCount,
       message: this.message,
       phone: this.phone ? this.phone.status() : {available:false},
       speedPermitted: this.uploadAllowed(),
@@ -148,8 +152,9 @@ BackupService.prototype.command = function (value) {
     if (phoneMutation) await phoneMutation;
     if (queueMutation) await queueMutation;
     if (self.closed) return;
-    self.wifi = await self.network.snapshot();
+    if (value.id === self.worker.data.lastCommandId) return;
     try {
+      if (value.action === "setup") await self.refreshWifi();
       await self.worker.command(value, self.wifi);
       self.message = "";
     } catch (e) {
@@ -158,14 +163,19 @@ BackupService.prototype.command = function (value) {
         : "Remote backup command could not be completed";
     }
   });
+  next = this.wakeAfter(next);
   this.commands = next.catch(function () {});
   return next;
 };
 BackupService.prototype.queueRequest = function (body, mutate) {
   if (!this.queue) this.queue = new (require("./backup-queue").Queue)(this);
-  return mutate ? this.queue.change(body) : this.queue.status();
+  return mutate ? this.wakeAfter(this.queue.change(body)) : this.queue.status();
 };
-BackupService.prototype.phoneRequest = async function(action, jobId, body) {
+BackupService.prototype.phoneRequest = function(action, jobId, body) {
+  var result = this.handlePhoneRequest(action, jobId, body);
+  return action === "status" ? result : this.wakeAfter(result);
+};
+BackupService.prototype.handlePhoneRequest = async function(action, jobId, body) {
   if (!this.phone) throw Error("Phone backup unavailable");
   if (action === "status") {
     if (this.queueMutation) await this.queueMutation;
@@ -177,7 +187,7 @@ BackupService.prototype.phoneRequest = async function(action, jobId, body) {
       this.mutations++;
       try {
         if (this.busy) await this.busy;
-        this.wifi = await this.network.snapshot();
+        await this.refreshWifi();
         if (this.wifi.eligible) {
           var generation = this.worker.data.account && this.worker.data.account.generation;
           var identity = await this.google.about();
@@ -213,7 +223,7 @@ BackupService.prototype.phoneRequest = async function(action, jobId, body) {
     if (this.busy) await this.busy;
     await commands;
     if (queueMutation) await queueMutation;
-    this.wifi = await this.network.snapshot();
+    await this.refreshWifi();
     if (!this.worker.data.account || !this.worker.data.account.email) {
       if (!this.wifi.eligible) throw Error("Connect car to Wi-Fi once to verify the linked Google account");
       var info = await this.google.about();
@@ -234,10 +244,10 @@ BackupService.prototype.context = function () {
   return c;
 };
 BackupService.prototype.tick = async function () {
-  if (this.closed || this.busy || this.mutations) return;
+  if (this.closed || this.busy || this.mutations || !this.hasWork()) return;
   var self = this;
   this.busy = (async function () {
-    self.wifi = await self.network.snapshot();
+    await self.refreshWifi();
     await self.worker.tick(self.context());
   })().catch(function () {
     self.message = "Remote backup unavailable; local recording unchanged";
@@ -266,24 +276,52 @@ BackupService.prototype.withLibraryMutation = async function (fn) {
     this.mutations--;
   }
 };
-BackupService.prototype.start = function () {
+BackupService.prototype.refreshWifi = async function () {
+  this.wifiProbeCount++;
+  this.wifi = await this.network.snapshot();
+};
+BackupService.prototype.hasWork = function () {
+  var data = this.worker && this.worker.data;
+  return !!(data && (this.google.setupStatus() || (data.account &&
+    (data.settings.autoUpload || (this.phone && this.phone.live()) ||
+     data.queue.some(function (r) {return r.manual && !r.excluded && !r.done;})))));
+};
+BackupService.prototype.wakeAfter = function (promise) {
   var self = this;
-  this.sampleUploadPermission();
-  this.speedTimer = setInterval(function () { self.sampleUploadPermission(); }, 250);
-  if (this.speedTimer.unref) this.speedTimer.unref();
-  async function loop() {
-    if (self.closed) return;
-    await self.tick();
-    if (!self.closed) {
-      var s = self.status();
-      self.timer = setTimeout(
-        loop,
-        s.pending && /^Uploading|Verifying$/.test(s.state) ? 20 : 1000,
-      );
-      if (self.timer.unref) self.timer.unref();
-    }
+  return promise.then(function (value) {self.schedule(); return value;},
+    function (error) {self.schedule(); throw error;});
+};
+BackupService.prototype.start = function () {
+  this.started = true;
+  this.schedule();
+};
+BackupService.prototype.schedule = function () {
+  if (!this.started || this.closed || this.loopRunning) return;
+  if (!this.hasWork()) {
+    clearTimeout(this.timer); this.timer = null;
+    clearInterval(this.speedTimer); this.speedTimer = null;
+    this.wifi = {eligible:false, checked:false};
+    this.worker.clearRate();
+    this.worker.view.pending = false;
+    this.worker.view.storageFull = false;
+    this.worker.view.state = this.worker.data.account ? "Remote backup off" : "Setup Remote Backup";
+    return;
   }
-  loop();
+  var self = this;
+  if (!this.speedTimer) {
+    this.sampleUploadPermission();
+    this.speedTimer = setInterval(function () {self.sampleUploadPermission();}, 250);
+    if (this.speedTimer.unref) this.speedTimer.unref();
+  }
+  if (this.timer) return;
+  var s = this.status();
+  this.timer = setTimeout(async function () {
+    self.timer = null;
+    self.loopRunning = true;
+    try {await self.tick();}
+    finally {self.loopRunning = false; self.schedule();}
+  }, s.pending && /^(Uploading|Verifying)$/.test(s.state) ? 20 : 1000);
+  if (this.timer.unref) this.timer.unref();
 };
 BackupService.prototype.cancel = function () {
   if (this.worker) this.worker.cancel();

@@ -157,11 +157,6 @@ RemoteBackupUI.prototype.begin = async function () {
   if (!this.canAct("account")) return;
   var b = this.backup();
   if (b.setup) return;
-  if (!b.wifi || !b.wifi.eligible) {
-    this.message = "Connect car to Wi-Fi to begin setup";
-    await this.render();
-    return;
-  }
   this.send("setup");
   this.message = "Requesting Google sign-in code…";
   await this.render();
@@ -262,7 +257,7 @@ RemoteBackupUI.prototype.render = async function () {
         (configured
           ? "Connected: " + b.account
           : "Connect Google once to enable automatic backup.");
-    if (!wifi) description += "\nConnect car to Wi-Fi to begin setup";
+    if (!wifi) description += "\nWi-Fi is checked when you connect your account.";
     if (this.message || b.message)
       description += "\n" + (this.message || b.message);
     await this.text("BACKUP_ACCOUNT_STATUS", description);
@@ -270,7 +265,7 @@ RemoteBackupUI.prototype.render = async function () {
       "BACKUP_BEGIN",
       configured ? "Change Google Account" : "Connect Google Account",
     );
-    await this.property("BACKUP_BEGIN", "Enabled", wifi && !setup);
+    await this.property("BACKUP_BEGIN", "Enabled", !setup);
     await this.text("BACKUP_DISCONNECT", "Disconnect Google Account");
     await this.property("BACKUP_DISCONNECT", "Enabled", configured);
     await this.text("BACKUP_CANCEL", "Cancel sign-in");

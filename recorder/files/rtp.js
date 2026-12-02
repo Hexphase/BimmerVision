@@ -15,18 +15,32 @@ function rbsp(nal){var out=[],i;for(i=1;i<nal.length;i++){if(i+2<nal.length&&nal
 function golomb(buf){var bit=0;function read(){if(bit>>3>=buf.length)throw Error('short');var v=(buf[bit>>3]>>(7-(bit&7)))&1;bit++;return v;}function ue(){var z=0;while(read()===0){z++;if(z>31)throw Error('short');}var v=1,n;for(n=0;n<z;n++)v=(v<<1)|read();return v-1;}return ue;}
 function intraSlice(nal){var t=nal[0]&31;if(t===5)return true;if(t!==1)return false;try{var ue=golomb(rbsp(nal.slice(0,32)));ue();var slice=ue();return slice===2||slice===4||slice===7||slice===9;}catch(e){return false;}}
 function syncNal(nal){return !!(nal&&nal.length&&intraSlice(nal));}
-function eachNal(payload,fn){if(!payload||!payload.length)return;var t=payload[0]&31;if(t>=1&&t<=23){fn(payload);return;}if(t===28&&payload.length>=2){if(!(payload[1]&128))return;fn(Buffer.concat([Buffer.from([(payload[0]&224)|(payload[1]&31)]),payload.slice(2)]));return;}if(t===24){var off=1;while(off+2<=payload.length){var n=payload.readUInt16BE(off);off+=2;if(!n||off+n>payload.length)return;fn(payload.slice(off,off+n));off+=n;}}}
-function syncPayload(payload){var found=false;eachNal(payload,function(n){if(syncNal(n))found=true;});return found;}
+function eachNal(payload,fn){if(!payload||!payload.length)return;var t=payload[0]&31;if(t>=1&&t<=23){fn(payload);return;}if(t===28&&payload.length>=2){if(!(payload[1]&128))return;fn(Buffer.concat([Buffer.from([(payload[0]&224)|(payload[1]&31)]),payload.slice(2,33)]));return;}if(t===24){var off=1;while(off+2<=payload.length){var n=payload.readUInt16BE(off);off+=2;if(!n||off+n>payload.length)return;fn(payload.slice(off,off+n));off+=n;}}}
+function syncPayload(payload){if(payload && (payload[0]&31)===28 && !(payload[1]&128))return false;var found=false;eachNal(payload,function(n){if(syncNal(n))found=true;});return found;}
 function opensPredicted(payload){var found=false;eachNal(payload,function(n){var t=n[0]&31;if(t>=1&&t<=5&&!syncNal(n))found=true;});return found;}
 function AccessUnits(onUnit,onEvent,options){this.onUnit=onUnit;this.onEvent=onEvent||function(){};this.streams={};this.window=(options&&options.window)||64;this.maxStreams=8;this.metadataOnly=!!(options&&options.metadataOnly);}
 AccessUnits.prototype.loss=function(s,reason,packets,atUs){s.au=null;s.fu=null;s.ready=false;s.sps=null;s.pps=null;this.onEvent({type:'discontinuity',reason:reason,packets:packets||0,ssrc:s.ssrc,atUs:atUs});};
 AccessUnits.prototype.push=function(packet,atUs){
  var p;try{p=Buffer.isBuffer(packet)?parsePacket(packet):packet;if(!p||!Buffer.isBuffer(p.payload))throw Error('Malformed RTP packet');}catch(e){this.onEvent({type:'discontinuity',reason:'malformed-rtp',atUs:atUs});Object.keys(this.streams).forEach(function(k){var s=this.streams[k];s.au=null;s.fu=null;s.ready=false;s.sps=null;s.pps=null;},this);return;}
- var key=String(p.ssrc),s=this.streams[key];
+ // Camera packets normally arrive consecutively from the same SSRC.
+ var s=this.lastStream;
+ if(s && s.ssrc===p.ssrc && s.next===p.sequence && s.count===0){
+  s.lastAt=atUs;s.candidate=null;s.next=(s.next+1)&65535;
+  this.consume(s,p,atUs);
+  return;
+ }
+ var key=String(p.ssrc);s=this.streams[key];
  if(!s){if(Object.keys(this.streams).length>=this.maxStreams){var oldest=Object.keys(this.streams).sort(function(a,b){return this.streams[a].lastAt-this.streams[b].lastAt;}.bind(this))[0];this.loss(this.streams[oldest],'ssrc-retired',0,atUs);delete this.streams[oldest];}s=this.streams[key]={ssrc:p.ssrc,next:p.sequence,pending:{},count:0,au:null,fu:null,sps:null,pps:null,ready:false,lastAt:atUs};}
+ this.lastStream=s;
  var delta=(p.sequence-s.next+65536)%65536;s.lastAt=atUs;
  // RFC3550-style two-packet probation distinguishes large restarts from late packets.
  if(delta>3000&&delta<65436){if(s.candidate&&p.sequence===(s.candidate.p.sequence+1)%65536){var candidate=s.candidate;s.pending={};s.count=0;this.loss(s,'rtp-sequence-restart',0,atUs);s.next=candidate.p.sequence;s.pending[s.next]=candidate;s.count=1;s.candidate=null;}else{s.candidate={p:p,t:atUs};return;}}else{s.candidate=null;if(delta>=32768)return;}
+ // An in-order packet with an empty reorder queue can go directly to the decoder.
+ if(p.sequence===s.next && s.count===0){
+  s.next=(s.next+1)%65536;
+  this.consume(s,p,atUs);
+  return;
+ }
  if(s.pending[p.sequence])return;
  s.pending[p.sequence]={p:p,t:atUs};s.count++;
  if(delta>this.window||s.count>this.window)this.drain(s,true);
@@ -48,14 +62,44 @@ AccessUnits.prototype.consume=function(s,p,atUs){
   if(b[0]&128)throw Error('invalid-nal');
   if(type>=1&&type<=23){if(s.fu)throw Error('interrupted-fragment');add(retain(b),b.length);}
   else if(type===24){if(s.fu)throw Error('interrupted-fragment');var off=1;while(off<b.length){if(off+2>b.length)throw Error('malformed-stap');var n=b.readUInt16BE(off);off+=2;if(!n||off+n>b.length)throw Error('malformed-stap');add(retain(b.slice(off,off+n)),n);off+=n;}if(off===1)throw Error('empty-stap');}
-  else if(type===28){if(b.length<3||(b[1]&32)||!(b[1]&31)||(b[1]&31)>=24)throw Error('malformed-fu');var start=!!(b[1]&128),end=!!(b[1]&64),nal=(b[0]&224)|(b[1]&31);if(start&&end)throw Error('malformed-fu');if(start){if(s.fu)throw Error('interrupted-fragment');s.fu={parts:[Buffer.from([nal]),Buffer.from(b.slice(2,self.metadataOnly&&(nal&31)!==7&&(nal&31)!==8?33:b.length))],bytes:b.length-1,nal:nal};}else{if(!s.fu||s.fu.nal!==nal)throw Error('orphan-fragment');s.fu.bytes+=b.length-2;if(s.fu.bytes>MAX||s.fu.parts.length>=8192)throw Error('nal-limit');var retained=self.metadataOnly?s.fu.parts.reduce(function(n,p){return n+p.length;},0):0,limit=self.metadataOnly&&(nal&31)!==7&&(nal&31)!==8?Math.max(0,32-retained):b.length-2;if(limit)s.fu.parts.push(Buffer.from(b.slice(2,2+limit)));}if(end){var f=s.fu;s.fu=null;add(Buffer.concat(f.parts),f.bytes);}}
+  else if(type===28){
+   if(b.length<3 || (b[1]&32) || !(b[1]&31) || (b[1]&31)>=24)throw Error('malformed-fu');
+   var start=b[1]&128,end=b[1]&64,nal=(b[0]&224)|(b[1]&31);
+   if(start && end)throw Error('malformed-fu');
+   var prefixOnly=self.metadataOnly && (nal&31)!==7 && (nal&31)!==8;
+   if(start){
+    if(s.fu)throw Error('interrupted-fragment');
+    s.fu={parts:[Buffer.from([nal]),Buffer.from(b.slice(2,prefixOnly?33:b.length))],bytes:b.length-1,nal:nal};
+   }else{
+    if(!s.fu || s.fu.nal!==nal)throw Error('orphan-fragment');
+    var previousBytes=s.fu.bytes;
+    s.fu.bytes+=b.length-2;
+    if(s.fu.bytes>MAX || s.fu.parts.length>=8192)throw Error('nal-limit');
+    // Metadata-only decoding retains precisely the first 32 original bytes.
+    // Once the prefix is full, continuation packets need no buffer operations.
+    if(!prefixOnly || previousBytes<32)
+     s.fu.parts.push(Buffer.from(b.slice(2,prefixOnly?2+32-previousBytes:b.length)));
+   }
+   if(end){var f=s.fu;s.fu=null;add(Buffer.concat(f.parts),f.bytes);}
+  }
   else throw Error('unsupported-h264-packet');
   if(p.marker){if(s.fu)throw Error('incomplete-fragment');var au=s.au;s.au=null;if(au.idr&&s.sps&&s.pps)s.ready=true;if(s.ready&&au.nals.some(function(n){return (n[0]&31)<=5;}))self.onUnit({ssrc:s.ssrc,rtpTimestamp:au.timestamp,atUs:au.atUs,nals:au.nals,idr:au.idr,sps:Buffer.from(s.sps),pps:Buffer.from(s.pps)});}
  }catch(e){this.loss(s,e.message,0,atUs);}
 };
 // CAMP framing is supplied by the enrolled receiver; no alternate ABI is invented.
-function Camp(onPacket,onEvent){this.buffer=Buffer.alloc(65544);this.length=0;this.onPacket=onPacket;this.onEvent=onEvent||function(){};}
+function Camp(onPacket,onEvent,options){this.borrow=!!(options&&options.borrow);this.buffer=Buffer.alloc(65544);this.length=0;this.onPacket=onPacket;this.onEvent=onEvent||function(){};}
 Camp.prototype.push=function(chunk,atUs){
- var pos=0;while(pos<chunk.length){var n=Math.min(chunk.length-pos,this.buffer.length-this.length);chunk.copy(this.buffer,this.length,pos,pos+n);this.length+=n;pos+=n;var off=0;while(this.length-off>=8){if(this.buffer.toString('ascii',off,off+4)!=='CAMP'){off++;continue;}var len=this.buffer.readUInt32LE(off+4);if(len<12||len>65536){off++;this.onEvent({type:'discontinuity',reason:'malformed-camp',atUs:atUs});continue;}if(this.length-off<8+len)break;this.onPacket(Buffer.from(this.buffer.slice(off+8,off+8+len)),atUs);off+=8+len;}if(off){this.buffer.copy(this.buffer,0,off,this.length);this.length-=off;}if(this.length===this.buffer.length){this.length=0;this.onEvent({type:'discontinuity',reason:'camp-overflow',atUs:atUs});}}
+ var pos=0;
+ // Recorder.packet archives its own copy synchronously. Complete packets in
+ // this stdout buffer can be borrowed until the callback returns.
+ if(this.borrow && !this.length){
+  while(pos+8<=chunk.length && chunk.readUInt32LE(pos)===0x504d4143){
+   var size=chunk.readUInt32LE(pos+4),end=pos+8+size;
+   if(size<12 || size>65536 || end>chunk.length)break;
+   this.onPacket(chunk.slice(pos+8,end),atUs);
+   pos=end;
+  }
+ }
+ while(pos<chunk.length){var n=Math.min(chunk.length-pos,this.buffer.length-this.length);chunk.copy(this.buffer,this.length,pos,pos+n);this.length+=n;pos+=n;var off=0;while(this.length-off>=8){if(this.buffer.toString('ascii',off,off+4)!=='CAMP'){off++;continue;}var len=this.buffer.readUInt32LE(off+4);if(len<12||len>65536){off++;this.onEvent({type:'discontinuity',reason:'malformed-camp',atUs:atUs});continue;}if(this.length-off<8+len)break;this.onPacket(Buffer.from(this.buffer.slice(off+8,off+8+len)),atUs);off+=8+len;}if(off){this.buffer.copy(this.buffer,0,off,this.length);this.length-=off;}if(this.length===this.buffer.length){this.length=0;this.onEvent({type:'discontinuity',reason:'camp-overflow',atUs:atUs});}}
 };
 module.exports={parsePacket:parsePacket,AccessUnits:AccessUnits,Camp:Camp,syncNal:syncNal,syncPayload:syncPayload,opensPredicted:opensPredicted};

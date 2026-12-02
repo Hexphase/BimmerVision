@@ -1,4 +1,15 @@
-# BimmerVision 0.2.97
+# BimmerVision 0.2.104
+
+Update BimmerVision and BimmerVision Recorder together in MGU Store. Both components are version **0.2.104**.
+
+- Recording uses less CPU. In separate parked tests on one BMW G20, the recorder and its camera and sensor helpers averaged 40% of one CPU core, down from 65% on 0.2.97. Both versions recorded about 2,010 video packets per second with zero application-reported drops.
+- When the factory parking view closes, BimmerVision can request the four-camera recording view as soon as it detects the release.
+- At 5 GB of free USB space or less, recording can continue by removing the oldest eligible completed clips. Locked recordings and clips needed to play another recording are protected.
+- Remote Backup stays idle until setup, an upload, or another backup task needs it. Background Wi-Fi checks stop when backup has no work.
+
+If another program changes recordings or lock files while the USB drive stays mounted, the counts shown in iDrive can remain stale until the drive is remounted. The recorder rechecks clip protection before automatic deletion.
+
+## BimmerVision 0.2.97
 
 Install the BimmerVision app and recorder service together through MGU Store. Both are version **0.2.97**.
 

@@ -14,13 +14,26 @@ function linkSpeedMbps(device){
  }catch(e){}
  return null;
 }
-function identity(device){if(device.indexOf('/dev/')!==0)throw Error('Not a block device');var real=fs.realpathSync(device),st=fs.statSync(real);if(!st.isBlockDevice())throw Error('Not a block device');var sys=fs.realpathSync('/sys/class/block/'+path.basename(real));if(!/\/usb[0-9]+\//.test(sys))throw Error('Not a physical USB device');return real+':'+st.rdev+':'+sys;}
+// Resolve current device and sysfs targets on every check. Node's native
+// implementation uses the platform realpath; older runtimes use the JS path.
+function deviceRealpath(p){
+ if(fs.realpathSync.native)return fs.realpathSync.native(p);
+ if(process.platform!=='linux')return fs.realpathSync(p);
+ // Linux O_PATH resolves the path without opening the block device for I/O.
+ var fd=fs.openSync(p,0x200000);
+ try{return fs.readlinkSync('/proc/self/fd/'+fd);}finally{fs.closeSync(fd);}
+}
+function identity(device){if(device.indexOf('/dev/')!==0)throw Error('Not a block device');var real=deviceRealpath(device),st=fs.statSync(real);if(!st.isBlockDevice())throw Error('Not a block device');var sys=deviceRealpath('/sys/class/block/'+path.basename(real));if(!/\/usb[0-9]+\//.test(sys))throw Error('Not a physical USB device');return real+':'+st.rdev+':'+sys;}
 function adapters(options){var o=options||{};return {mediaRoot:o.mediaRoot||'/media',readMounts:o.readMounts||function(){return fs.readFileSync('/proc/mounts','utf8');},deviceIdentity:o.deviceIdentity||identity,linkSpeed:o.linkSpeed||linkSpeedMbps,space:o.space||space,remount:o.remount};}
-function mounted(mount,a){var root=path.resolve(a.mediaRoot),m=path.resolve(mount);if(m.indexOf(root+'/')!==0)throw Error('Volume must be directly mounted below '+root);var e=entries(a.readMounts()).filter(function(e){return e.mount===m;});if(e.length!==1||e[0].flags.indexOf('rw')===-1)throw Object.assign(Error('Writable USB mount unavailable'),{code:e.length!==1?'MOUNT_MISSING_OR_AMBIGUOUS':'MOUNT_READ_ONLY'});return e[0];}
+function mounted(mount,a,text){var root=path.resolve(a.mediaRoot),m=path.resolve(mount);if(m.indexOf(root+'/')!==0)throw Error('Volume must be directly mounted below '+root);var e=entries(text).filter(function(e){return e.mount===m;});if(e.length!==1||e[0].flags.indexOf('rw')===-1)throw Object.assign(Error('Writable USB mount unavailable'),{code:e.length!==1?'MOUNT_MISSING_OR_AMBIGUOUS':'MOUNT_READ_ONLY'});return e[0];}
 function verify(mount,options){
- var a=adapters(options),m=path.resolve(mount),entry=mounted(m,a),st=noLinks(m);if(!st.isDirectory())throw Error('Mount is not a directory');var speed=a.linkSpeed(entry.device),id=a.deviceIdentity(entry.device),dev=st.dev,ino=st.ino;
+ var a=adapters(options),m=path.resolve(mount),initialMounts=a.readMounts(),entry=mounted(m,a,initialMounts),st=noLinks(m);if(!st.isDirectory())throw Error('Mount is not a directory');var speed=a.linkSpeed(entry.device),id=a.deviceIdentity(entry.device),dev=st.dev,ino=st.ino;
  return {mount:m,device:entry.device,linkSpeedMbps:speed,identity:id,check:function(fd){
-  var next=mounted(m,a),now=noLinks(m);if(next.device!==entry.device||a.deviceIdentity(next.device)!==id||now.dev!==dev||now.ino!==ino)throw Error('USB mount replaced or changed');
+  // Read the live table every time. Reuse the validated parse only for the
+  // byte-identical initial table. Mount and descriptor identity checks still run.
+  var table=a.readMounts();
+  var next=typeof table==='string' && table===initialMounts ? entry : mounted(m,a,table);
+  var now=noLinks(m);if(next.device!==entry.device||a.deviceIdentity(next.device)!==id||now.dev!==dev||now.ino!==ino)throw Error('USB mount replaced or changed');
   if(fd!=null)return io.fstat(fd).then(function(s){if(s.dev!==dev)throw Error('Recording descriptor is not on selected USB');});
  }};
 }

@@ -15,7 +15,10 @@ function auditBuffer(name,buffer,{depth=0,expectedDeviceIdentity=null}={}){
  if(approvedIdentity){add('approved-device-oauth-identity',buffer,0,'review');return out;}
  if(buffer.length>MAX_FILE){add('oversized-audit-input',name);return out;}
  if(depth>6){add('archive-recursion-limit',name);return out;}
- if(/\.(?:bvr|m4v|mp4|mov|jsonl|pcap|pcapng)$/i.test(name))add('recording-or-capture-file',name);
+ // The homepage demo is the exact video already distributed by BimmerVision-Web.
+ const publicDemo = /^(?:recorder\/)?files\/mobile-web\/assets\/dashcam-demo\.mp4$/.test(original)
+   && crypto.createHash('sha256').update(buffer).digest('hex') === '432e5f0242661b003f4c022ffe16802e236a9b2baf38b933d33733bb028968e7';
+ if(!publicDemo && /\.(?:bvr|m4v|mp4|mov|jsonl|pcap|pcapng)$/i.test(name))add('recording-or-capture-file',name);
  if(/(?:^|\/)(?:hardware\.json|google-drive-client\.json|google-device-client\.json|state\.json|state\.bak|key\.pem|cert\.pem)$/i.test(name))add('private-runtime-file',name);
  if(buffer[0]===31&&buffer[1]===139){try{return out.concat(auditBuffer(name+'!gzip',zlib.gunzipSync(buffer,{maxOutputLength:MAX_EXPANDED}),{depth:depth+1,expectedDeviceIdentity}));}catch{add('unreadable-or-oversized-gzip',name);return out;}}
  if(buffer.length>=512&&buffer.subarray(257,262).toString()==='ustar'){

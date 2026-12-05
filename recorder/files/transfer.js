@@ -7,6 +7,9 @@ var pack = require("./pack");
 var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // Only these user-owned HTTPS sites can connect directly to the car API.
 var HOSTED_ORIGINS = ["https://hexphase.github.io", "https://bimmervision.app"];
+// Use the same backlog limit as the phone and car backup readers. Active
+// capture normally holds a partial write batch even when USB is keeping up.
+var RECORDING_BACKLOG_BYTES = 4 * 1024 * 1024;
 function failure(status, text) {
   var e = new Error(text);
   e.statusCode = status;
@@ -755,6 +758,19 @@ Transfer.prototype.handle = async function (req, res, generation) {
     }
     return;
   }
+  var yieldedToRecorder = false;
+  function waitForRecorder(status) {
+    if (!status) return false;
+    var queued = (status.metrics && status.metrics.queuedBytes) || status.queuedBytes || 0;
+    if (!queued) return false;
+    // Give the writer one turn before reading alongside a normal active batch.
+    // A draining writer or a large backlog keeps priority on every check.
+    if (!yieldedToRecorder) {
+      yieldedToRecorder = true;
+      return true;
+    }
+    return !status.activeId || status.finalizing || queued > RECORDING_BACKLOG_BYTES;
+  }
   if (match[2] === "raw.zip") {
     if(this.active>=(this.devMode?16:1))throw failure(429,'A download is already active');
     this.active++;
@@ -769,7 +785,12 @@ Transfer.prototype.handle = async function (req, res, generation) {
         if(await self.library.resolve(match[1],'capture.bvr')!==capturePath)throw failure(503,'USB recording path changed');
       }
       async function priorityRaw(){
-        for(;;){await checkRaw();var state=await self.status(true);if(!state||!((state.metrics&&state.metrics.queuedBytes)||state.queuedBytes))return state;await new Promise(function(r){setTimeout(r,25);});}
+        for (;;) {
+          await checkRaw();
+          var state = await self.status(true);
+          if (!waitForRecorder(state)) return state;
+          await new Promise(function(resolve){setTimeout(resolve, 25);});
+        }
       }
       async function paceRaw(bytes,state){
         if(!self.devMode&&(self.explicitBandwidth||!state||state.writeInProgress!==false||state.activeId)){
@@ -905,11 +926,7 @@ Transfer.prototype.handle = async function (req, res, generation) {
           }
           var status = await self.status(true);
           if (finished) return;
-          if (
-            status &&
-            ((status.metrics && status.metrics.queuedBytes) ||
-              status.queuedBytes) > 0
-          ) {
+          if (waitForRecorder(status)) {
             if (downloadSample) downloadSample.recordingWaitMs += 25;
             timer = setTimeout(priority, 25);
             return;

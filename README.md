@@ -46,7 +46,7 @@ Record your drives automatically, review all four cameras simultaneously, and ex
 
 ## Current release
 
-Install the BimmerVision app and recorder service together through MGU Store. Both are **0.2.104**. Open **Recordings** in iDrive while parked with recording disabled to play saved clips. Press the knob to play or pause and turn it to seek. [Release notes](RELEASE_NOTES.md)
+Install the BimmerVision app and recorder service together through MGU Store. Both are **0.2.105**. You can view saved clips on your phone while the car continues recording. Open **Recordings** in iDrive while parked with recording disabled to play saved clips. Press the knob to play or pause and turn it to seek. [Release notes](RELEASE_NOTES.md)
 
 ## Features
 

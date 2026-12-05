@@ -302,6 +302,7 @@ RemoteBackupUI.prototype.render = async function () {
   );
   await this.property("BACKUP_ACCOUNT", "Visible", configured);
   await this.property("BACKUP_ACCOUNT", "Enabled", configured);
+  await this.text("BACKUP_WIFI_GUIDANCE", "We recommend BimmerVision Web for backups.\nEnable in-car backup only when parked near fast Wi-Fi.");
   var status = b.state || "Set up Google Drive to enable remote backup";
   if (b.remainingDrives != null)
     status += " · " + b.remainingDrives + " drives remaining";

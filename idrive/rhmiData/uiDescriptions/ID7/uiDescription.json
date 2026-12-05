@@ -337,6 +337,28 @@
             }
           ]
         },
+        "245": {
+          "type": "label",
+          "name": "BACKUP_WIFI_GUIDANCE",
+          "properties": {
+            "Visible": {
+              "value": 1,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 0,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "value": "We recommend BimmerVision Web for backups.\nEnable in-car backup only when parked near fast Wi-Fi.",
+                "type": "Text"
+              }
+            }
+          ]
+        },
         "213": {
           "type": "label",
           "name": "BACKUP_STATUS",

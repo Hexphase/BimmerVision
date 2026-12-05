@@ -1,4 +1,11 @@
-# BimmerVision 0.2.104
+# BimmerVision 0.2.105
+
+Update BimmerVision and BimmerVision Recorder to **0.2.105** in MGU Store.
+
+- Fixed a phone transfer bug that could stall downloads near 1% and prevent viewing saved videos while recording was enabled. You can now open a completed clip in the phone app or car-hosted web player while the car continues recording.
+- The iDrive Remote Backup menu now recommends BimmerVision Web for backups and advises enabling in-car backup only when parked near fast Wi-Fi. The note stays visible after setup.
+
+## BimmerVision 0.2.104
 
 Update BimmerVision and BimmerVision Recorder together in MGU Store. Both components are version **0.2.104**.
 

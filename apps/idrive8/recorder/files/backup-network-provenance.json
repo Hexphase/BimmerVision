@@ -1,0 +1,19 @@
+{
+  "source": "recorder/native/backup-wifi-curl.c",
+  "sourceSha256": "7a8387d150234fbf9b2464ad37c33bac142aa21f75769d7becb69cc2916f0e91",
+  "sha256": "ba3e299fd7d6d3b42385bf8c2bae682edb7fd8085282923977fad1fefe7c5658",
+  "compiler": "Zig 0.14.0-dev.2456+a68119f8f",
+  "flags": [
+    "cc",
+    "-target",
+    "x86_64-linux-musl",
+    "-Os",
+    "-static",
+    "-s",
+    "-Wall",
+    "-Wextra",
+    "-Werror"
+  ],
+  "platform": "Linux x86-64, static musl",
+  "privileges": "Root launcher; drops to dedicated backup UID with only CAP_NET_RAW; no setuid bit"
+}

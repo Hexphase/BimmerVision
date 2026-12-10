@@ -1,0 +1,93 @@
+{
+  "id": "bimmervision-diagnostics-collector",
+  "kind": "tool",
+  "version": "0.2.12",
+  "title": "BimmerVision Diagnostics Collector",
+  "description": "Parked camera capture with USB reports",
+  "optional": true,
+  "uninstallable": true,
+  "mguHmi": [
+    "ID7"
+  ],
+  "requires": {
+    "mgu-deploy": "0.8.18",
+    "mgu-updater": "0.8.45"
+  },
+  "files": [
+    {
+      "path": "LICENSE",
+      "mode": "0644",
+      "sha256": "e602b8d3224bad721ba8aa1f6dad4ca305051801cdf2bca0038f60855226e1e8",
+      "from": "files/LICENSE"
+    },
+    {
+      "path": "alarm-evidence.js",
+      "mode": "0644",
+      "sha256": "601a9758a0c98a73a21b8478cbd062708a84585c87a65a4684b53fca9e4cbdec",
+      "from": "files/alarm-evidence.js"
+    },
+    {
+      "path": "compatibility.js",
+      "mode": "0644",
+      "sha256": "c00ff835227560f764630ae1fc5d3f1c92c7d6ee6930869b9870f812af410381",
+      "from": "files/compatibility.js"
+    },
+    {
+      "path": "io.js",
+      "mode": "0644",
+      "sha256": "79f2d0c1608b1567ed7a90abfff8dce570f14a9019a1290490a3f424ee95ec71",
+      "from": "files/io.js"
+    },
+    {
+      "path": "observe.js",
+      "mode": "0644",
+      "sha256": "8f85b2d276e28f7831397c1c129dc6b79137b269af62855f7586330775599b0d",
+      "from": "files/observe.js"
+    },
+    {
+      "path": "previews.js",
+      "mode": "0644",
+      "sha256": "e28ba789dec9fff5cb78836a600537a2878ee38167a708d63b16623640bc39fe",
+      "from": "files/previews.js"
+    },
+    {
+      "path": "service.js",
+      "mode": "0644",
+      "sha256": "28349a6c52fbcf40788892b22d6a7cf2ecb6a8265f27ffba670d183c003fcd34",
+      "from": "files/service.js"
+    },
+    {
+      "path": "session.js",
+      "mode": "0644",
+      "sha256": "7d6423445140995fde60e43a97ce4b3da2cb01c3d375871f45936be0b503c691",
+      "from": "files/session.js"
+    },
+    {
+      "path": "sleep-monitor.js",
+      "mode": "0644",
+      "sha256": "55adefd3075beab90f491e50a7b5b9bd83829cb81093cd1ca7ebdd2e90580f72",
+      "from": "files/sleep-monitor.js"
+    },
+    {
+      "path": "usb.js",
+      "mode": "0644",
+      "sha256": "43daa0f88ce0646e881919ebba7fb6655c14b85b38c9a16cd1e67ed92317e8e0",
+      "from": "files/usb.js"
+    }
+  ],
+  "units": [
+    {
+      "name": "bimmervision-diagnostics-collector.service",
+      "from": "units/bimmervision-diagnostics-collector.service"
+    }
+  ],
+  "enable": [
+    {
+      "unit": "bimmervision-diagnostics-collector.service",
+      "target": "multi-user.target"
+    }
+  ],
+  "restart": [
+    "bimmervision-diagnostics-collector.service"
+  ]
+}

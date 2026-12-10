@@ -38,6 +38,10 @@
             "Focusable": {
               "value": 3,
               "type": "UInt"
+            },
+            "Preview": {
+              "type": "UInt",
+              "value": 1002
             }
           },
           "rows": [
@@ -60,6 +64,10 @@
             "Focusable": {
               "value": 3,
               "type": "UInt"
+            },
+            "Preview": {
+              "type": "UInt",
+              "value": 1003
             }
           },
           "rows": [
@@ -82,6 +90,10 @@
             "Focusable": {
               "value": 3,
               "type": "UInt"
+            },
+            "Preview": {
+              "type": "UInt",
+              "value": 1004
             }
           },
           "rows": [
@@ -104,6 +116,10 @@
             "Focusable": {
               "value": 3,
               "type": "UInt"
+            },
+            "Preview": {
+              "type": "UInt",
+              "value": 1005
             }
           },
           "rows": [
@@ -126,6 +142,10 @@
             "Focusable": {
               "value": 3,
               "type": "UInt"
+            },
+            "Preview": {
+              "type": "UInt",
+              "value": 1007
             }
           },
           "rows": [
@@ -222,6 +242,10 @@
             "Focusable": {
               "value": 3,
               "type": "UInt"
+            },
+            "Preview": {
+              "type": "UInt",
+              "value": 1006
             }
           },
           "rows": [
@@ -247,6 +271,94 @@
               "Text": {
                 "value": "",
                 "type": "Text"
+              }
+            }
+          ]
+        },
+        "1002": {
+          "type": "preview",
+          "name": "HOME_ALL_PREVIEW",
+          "rows": [
+            {
+              "Description": {
+                "type": "Text",
+                "value": ""
+              },
+              "Illustration": {
+                "type": "ResourceId",
+                "value": "recorder-idle-offline.png"
+              }
+            }
+          ]
+        },
+        "1003": {
+          "type": "preview",
+          "name": "HOME_FRONT_PREVIEW",
+          "rows": [
+            {
+              "Description": {
+                "type": "Text",
+                "value": ""
+              }
+            }
+          ]
+        },
+        "1004": {
+          "type": "preview",
+          "name": "HOME_REAR_PREVIEW",
+          "rows": [
+            {
+              "Description": {
+                "type": "Text",
+                "value": ""
+              }
+            }
+          ]
+        },
+        "1005": {
+          "type": "preview",
+          "name": "HOME_LEFT_PREVIEW",
+          "rows": [
+            {
+              "Description": {
+                "type": "Text",
+                "value": ""
+              }
+            }
+          ]
+        },
+        "1006": {
+          "type": "preview",
+          "name": "HOME_REMOTE_PREVIEW",
+          "rows": [
+            {
+              "Description": {
+                "type": "Text",
+                "value": ""
+              }
+            }
+          ]
+        },
+        "1007": {
+          "type": "preview",
+          "name": "HOME_RIGHT_PREVIEW",
+          "rows": [
+            {
+              "Illustration": {
+                "type": "ResourceId",
+                "value": "bimmervision2.png"
+              }
+            }
+          ]
+        },
+        "1008": {
+          "name": "RECORDING_ALERT_PREVIEW",
+          "type": "preview",
+          "rows": [
+            {
+              "Description": {
+                "type": "Text",
+                "value": ""
               }
             }
           ]
@@ -304,6 +416,10 @@
             "Focusable": {
               "value": 3,
               "type": "UInt"
+            },
+            "Preview": {
+              "value": 25,
+              "type": "UInt"
             }
           },
           "rows": [
@@ -326,6 +442,10 @@
             "Focusable": {
               "value": 3,
               "type": "UInt"
+            },
+            "Preview": {
+              "value": 26,
+              "type": "UInt"
             }
           },
           "rows": [
@@ -337,34 +457,12 @@
             }
           ]
         },
-        "245": {
-          "type": "label",
-          "name": "BACKUP_WIFI_GUIDANCE",
-          "properties": {
-            "Visible": {
-              "value": 1,
-              "type": "UInt"
-            },
-            "Focusable": {
-              "value": 0,
-              "type": "UInt"
-            }
-          },
-          "rows": [
-            {
-              "Text": {
-                "value": "We recommend BimmerVision Web for backups.\nEnable in-car backup only when parked near fast Wi-Fi.",
-                "type": "Text"
-              }
-            }
-          ]
-        },
         "213": {
           "type": "label",
           "name": "BACKUP_STATUS",
           "properties": {
             "Visible": {
-              "value": 1,
+              "value": 0,
               "type": "UInt"
             },
             "Focusable": {
@@ -392,6 +490,10 @@
             "Focusable": {
               "value": 3,
               "type": "UInt"
+            },
+            "Preview": {
+              "value": 27,
+              "type": "UInt"
             }
           },
           "rows": [
@@ -418,6 +520,10 @@
             "Focusable": {
               "value": 3,
               "type": "UInt"
+            },
+            "Preview": {
+              "value": 28,
+              "type": "UInt"
             }
           },
           "rows": [
@@ -438,7 +544,7 @@
           "name": "BACKUP_AUTO_HINT",
           "properties": {
             "Visible": {
-              "value": 1,
+              "value": 0,
               "type": "UInt"
             },
             "Focusable": {
@@ -488,6 +594,10 @@
             "Focusable": {
               "value": 3,
               "type": "UInt"
+            },
+            "Preview": {
+              "value": 35,
+              "type": "UInt"
             }
           },
           "rows": [
@@ -531,6 +641,10 @@
             },
             "Focusable": {
               "value": 3,
+              "type": "UInt"
+            },
+            "Preview": {
+              "value": 36,
               "type": "UInt"
             }
           },
@@ -576,6 +690,10 @@
             "Focusable": {
               "value": 3,
               "type": "UInt"
+            },
+            "Preview": {
+              "value": 37,
+              "type": "UInt"
             }
           },
           "rows": [
@@ -619,6 +737,10 @@
             },
             "Focusable": {
               "value": 3,
+              "type": "UInt"
+            },
+            "Preview": {
+              "value": 38,
               "type": "UInt"
             }
           },
@@ -664,6 +786,10 @@
             "Focusable": {
               "value": 3,
               "type": "UInt"
+            },
+            "Preview": {
+              "value": 39,
+              "type": "UInt"
             }
           },
           "rows": [
@@ -708,6 +834,10 @@
             "Focusable": {
               "value": 3,
               "type": "UInt"
+            },
+            "Preview": {
+              "value": 31,
+              "type": "UInt"
             }
           },
           "rows": [
@@ -730,6 +860,10 @@
             "Focusable": {
               "value": 3,
               "type": "UInt"
+            },
+            "Preview": {
+              "value": 32,
+              "type": "UInt"
             }
           },
           "rows": [
@@ -746,7 +880,7 @@
           "name": "BACKUP_SLEEP_NOTICE",
           "properties": {
             "Visible": {
-              "value": 1,
+              "value": 0,
               "type": "UInt"
             },
             "Focusable": {
@@ -806,6 +940,10 @@
             "Focusable": {
               "value": 3,
               "type": "UInt"
+            },
+            "Preview": {
+              "value": 34,
+              "type": "UInt"
             }
           },
           "rows": [
@@ -827,6 +965,10 @@
             },
             "Focusable": {
               "value": 3,
+              "type": "UInt"
+            },
+            "Preview": {
+              "value": 30,
               "type": "UInt"
             }
           },
@@ -854,6 +996,10 @@
             "Focusable": {
               "value": 3,
               "type": "UInt"
+            },
+            "Preview": {
+              "value": 29,
+              "type": "UInt"
             }
           },
           "rows": [
@@ -874,7 +1020,7 @@
           "name": "BACKUP_PAUSE_HINT",
           "properties": {
             "Visible": {
-              "value": 1,
+              "value": 0,
               "type": "UInt"
             },
             "Focusable": {
@@ -896,7 +1042,7 @@
           "name": "BACKUP_STATIONARY_HINT",
           "properties": {
             "Visible": {
-              "value": 1,
+              "value": 0,
               "type": "UInt"
             },
             "Focusable": {
@@ -918,7 +1064,7 @@
           "name": "BACKUP_LOCKED_HINT",
           "properties": {
             "Visible": {
-              "value": 1,
+              "value": 0,
               "type": "UInt"
             },
             "Focusable": {
@@ -931,6 +1077,250 @@
               "Text": {
                 "value": "Only upload locked drives and horn-protected clips.\nLock recordings under USB storage → Recorded Drives.",
                 "type": "Text"
+              }
+            }
+          ]
+        },
+        "20": {
+          "type": "button",
+          "name": "BACKUP_PHONE",
+          "properties": {
+            "Visible": {
+              "value": 1,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 3,
+              "type": "UInt"
+            },
+            "Preview": {
+              "value": 23,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "value": "BimmerVision phone app",
+                "type": "Text"
+              }
+            }
+          ]
+        },
+        "21": {
+          "type": "button",
+          "name": "BACKUP_OVERVIEW",
+          "properties": {
+            "Visible": {
+              "value": 1,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 3,
+              "type": "UInt"
+            },
+            "Preview": {
+              "value": 24,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "value": "iDrive backup status",
+                "type": "Text"
+              }
+            }
+          ]
+        },
+        "23": {
+          "type": "preview",
+          "name": "BACKUP_PHONE_DETAIL",
+          "rows": [
+            {
+              "Description": {
+                "type": "Text",
+                "value": "We recommend the BimmerVision phone app for remote backup. Select to connect your phone."
+              }
+            }
+          ]
+        },
+        "24": {
+          "type": "preview",
+          "name": "BACKUP_OVERVIEW_DETAIL",
+          "rows": [
+            {
+              "Description": {
+                "type": "Text",
+                "value": "Checking iDrive backup status…"
+              }
+            }
+          ]
+        },
+        "25": {
+          "type": "preview",
+          "name": "BACKUP_SETUP_DETAIL",
+          "rows": [
+            {
+              "Description": {
+                "type": "Text",
+                "value": "Connect your Google Drive account to back up from iDrive."
+              }
+            }
+          ]
+        },
+        "26": {
+          "type": "preview",
+          "name": "BACKUP_ACCOUNT_DETAIL",
+          "rows": [
+            {
+              "Description": {
+                "type": "Text",
+                "value": "Manage the Google Drive account used by iDrive."
+              }
+            }
+          ]
+        },
+        "27": {
+          "type": "preview",
+          "name": "BACKUP_AUTO_DETAIL",
+          "rows": [
+            {
+              "Description": {
+                "type": "Text",
+                "value": "Automatically upload queued recordings over Wi-Fi. Car uploads pause while a phone is connected."
+              }
+            }
+          ]
+        },
+        "28": {
+          "type": "preview",
+          "name": "BACKUP_PAUSE_DETAIL",
+          "rows": [
+            {
+              "Description": {
+                "type": "Text",
+                "value": "Pauses recording during stationary uploads. Recording resumes when moving."
+              }
+            }
+          ]
+        },
+        "29": {
+          "type": "preview",
+          "name": "BACKUP_STATIONARY_DETAIL",
+          "rows": [
+            {
+              "Description": {
+                "type": "Text",
+                "value": "Wait until the car is stopped before uploading."
+              }
+            }
+          ]
+        },
+        "30": {
+          "type": "preview",
+          "name": "BACKUP_LOCKED_DETAIL",
+          "rows": [
+            {
+              "Description": {
+                "type": "Text",
+                "value": "Upload only locked drives and horn-protected clips."
+              }
+            }
+          ]
+        },
+        "31": {
+          "type": "preview",
+          "name": "BACKUP_PREVIOUS_DRIVES_DETAIL",
+          "rows": [
+            {
+              "Description": {
+                "type": "Text",
+                "value": "Show the previous five drives."
+              }
+            }
+          ]
+        },
+        "32": {
+          "type": "preview",
+          "name": "BACKUP_NEXT_DRIVES_DETAIL",
+          "rows": [
+            {
+              "Description": {
+                "type": "Text",
+                "value": "Show the next five drives."
+              }
+            }
+          ]
+        },
+        "34": {
+          "type": "preview",
+          "name": "BACKUP_BACK_DETAIL",
+          "rows": [
+            {
+              "Description": {
+                "type": "Text",
+                "value": "Return to BimmerVision."
+              }
+            }
+          ]
+        },
+        "35": {
+          "type": "preview",
+          "name": "BACKUP_DRIVE_0_DETAIL",
+          "rows": [
+            {
+              "Description": {
+                "type": "Text",
+                "value": "Queued drive"
+              }
+            }
+          ]
+        },
+        "36": {
+          "type": "preview",
+          "name": "BACKUP_DRIVE_1_DETAIL",
+          "rows": [
+            {
+              "Description": {
+                "type": "Text",
+                "value": "Queued drive"
+              }
+            }
+          ]
+        },
+        "37": {
+          "type": "preview",
+          "name": "BACKUP_DRIVE_2_DETAIL",
+          "rows": [
+            {
+              "Description": {
+                "type": "Text",
+                "value": "Queued drive"
+              }
+            }
+          ]
+        },
+        "38": {
+          "type": "preview",
+          "name": "BACKUP_DRIVE_3_DETAIL",
+          "rows": [
+            {
+              "Description": {
+                "type": "Text",
+                "value": "Queued drive"
+              }
+            }
+          ]
+        },
+        "39": {
+          "type": "preview",
+          "name": "BACKUP_DRIVE_4_DETAIL",
+          "rows": [
+            {
+              "Description": {
+                "type": "Text",
+                "value": "Queued drive"
               }
             }
           ]
@@ -1292,47 +1682,31 @@
       "name": "CONNECT_PHONE",
       "properties": {
         "ParentState": {
-          "value": 1,
+          "value": 900,
           "type": "UInt"
         }
       },
       "components": {
         "503": {
-          "type": "label",
+          "type": "preview",
           "name": "PHONE_STATUS",
-          "properties": {
-            "Visible": {
-              "value": 1,
-              "type": "UInt"
-            },
-            "Focusable": {
-              "value": 0,
-              "type": "UInt"
-            }
-          },
           "rows": [
             {
-              "Text": {
-                "value": "SID_HOME_STATUS",
-                "type": "StringId"
+              "Description": {
+                "type": "Text",
+                "value": ""
               }
             }
           ]
         },
         "509": {
-          "type": "image",
+          "type": "preview",
           "name": "PHONE_QR",
-          "properties": {
-            "Visible": {
-              "value": 0,
-              "type": "UInt"
-            }
-          },
           "rows": [
             {
-              "Graphic": {
-                "value": "pairing-qr.png",
-                "type": "ResourceId"
+              "Illustration": {
+                "type": "ResourceId",
+                "value": "pairing-qr.png"
               }
             }
           ]
@@ -1382,17 +1756,243 @@
             "Focusable": {
               "value": 3,
               "type": "UInt"
+            },
+            "Preview": {
+              "value": 523,
+              "type": "UInt"
             }
           },
           "rows": [
             {
               "Text": {
-                "value": "Use the Wi-Fi network the car is connected to",
+                "value": "Use shared Wi-Fi",
                 "type": "Text"
               },
               "eParam_RowSelected": {
                 "value": false,
                 "type": "Bool"
+              }
+            }
+          ]
+        },
+        "516": {
+          "type": "checkBox",
+          "name": "PHONE_TAILSCALE",
+          "properties": {
+            "Visible": {
+              "value": 1,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 3,
+              "type": "UInt"
+            },
+            "Preview": {
+              "type": "UInt",
+              "value": 517
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "value": "Allow Tailscale access",
+                "type": "Text"
+              },
+              "eParam_RowSelected": {
+                "value": false,
+                "type": "Bool"
+              }
+            }
+          ]
+        },
+        "517": {
+          "type": "preview",
+          "name": "PHONE_TAILSCALE_STATUS",
+          "rows": [
+            {
+              "Description": {
+                "type": "Text",
+                "value": ""
+              }
+            }
+          ]
+        },
+        "515": {
+          "type": "checkBox",
+          "name": "PHONE_CONTINUOUS",
+          "properties": {
+            "Visible": {
+              "value": 1,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 3,
+              "type": "UInt"
+            },
+            "Preview": {
+              "value": 522,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "value": "Allow background phone access",
+                "type": "Text"
+              },
+              "eParam_RowSelected": {
+                "value": false,
+                "type": "Bool"
+              }
+            }
+          ]
+        },
+        "522": {
+          "type": "preview",
+          "name": "RECONNECT_HINT",
+          "rows": [
+            {
+              "Description": {
+                "value": "Connected devices stay connected while active. Saved phones can reconnect while the head unit is awake. Pair new devices here.",
+                "type": "Text"
+              }
+            }
+          ]
+        },
+        "523": {
+          "type": "preview",
+          "name": "WIFI_HINT",
+          "rows": [
+            {
+              "Description": {
+                "value": "Use this when the car and phone are on the same Wi-Fi network.",
+                "type": "Text"
+              }
+            }
+          ]
+        },
+        "525": {
+          "type": "label",
+          "name": "PAIR_HEADER",
+          "rows": [
+            {
+              "Text": {
+                "value": "Connect Phone",
+                "type": "Text"
+              }
+            }
+          ],
+          "properties": {
+            "Focusable": {
+              "value": 0,
+              "type": "UInt"
+            }
+          }
+        },
+        "526": {
+          "type": "button",
+          "name": "PAIR_SHOW",
+          "rows": [
+            {
+              "Text": {
+                "value": "Pair a phone",
+                "type": "Text"
+              }
+            }
+          ],
+          "properties": {
+            "Focusable": {
+              "value": 3,
+              "type": "UInt"
+            },
+            "Preview": {
+              "value": 509,
+              "type": "UInt"
+            }
+          }
+        },
+        "528": {
+          "type": "button",
+          "name": "PAIR_DETAILS",
+          "properties": {
+            "Focusable": {
+              "type": "UInt",
+              "value": 3
+            },
+            "Preview": {
+              "type": "UInt",
+              "value": 503
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "type": "Text",
+                "value": "Pairing details"
+              }
+            }
+          ]
+        },
+        "530": {
+          "type": "button",
+          "name": "DISCONNECT_CAR",
+          "rows": [
+            {
+              "Text": {
+                "value": "Disconnect device",
+                "type": "Text"
+              }
+            }
+          ],
+          "properties": {
+            "Focusable": {
+              "value": 3,
+              "type": "UInt"
+            },
+            "Preview": {
+              "value": 532,
+              "type": "UInt"
+            },
+            "Visible": {
+              "type": "UInt",
+              "value": 0
+            }
+          }
+        },
+        "531": {
+          "type": "button",
+          "name": "DISCONNECT_TAIL",
+          "rows": [
+            {
+              "Text": {
+                "value": "Disconnect Tailscale browser",
+                "type": "Text"
+              }
+            }
+          ],
+          "properties": {
+            "Focusable": {
+              "value": 3,
+              "type": "UInt"
+            },
+            "Preview": {
+              "value": 532,
+              "type": "UInt"
+            },
+            "Visible": {
+              "type": "UInt",
+              "value": 0
+            }
+          }
+        },
+        "532": {
+          "name": "SESSION_ACTIVITY",
+          "type": "preview",
+          "rows": [
+            {
+              "Description": {
+                "type": "Text",
+                "value": ""
               }
             }
           ]
@@ -1409,6 +2009,28 @@
         }
       },
       "components": {
+        "604": {
+          "type": "label",
+          "name": "ABOUT_CREDIT",
+          "properties": {
+            "Visible": {
+              "value": 1,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 0,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "value": "perception-receiver is a renamed copy of hmictl, IterioDev's metadata tool.",
+                "type": "Text"
+              }
+            }
+          ]
+        },
         "603": {
           "type": "label",
           "name": "ABOUT_STATUS",
@@ -1443,6 +2065,104 @@
             }
           ]
         },
+        "606": {
+          "type": "button",
+          "name": "ABOUT_WIDGET_TAP",
+          "properties": {
+            "Visible": {
+              "value": 1,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 3,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "value": "SID_ABOUT_WIDGET_TAP",
+                "type": "StringId"
+              }
+            }
+          ]
+        },
+        "614": {
+          "type": "dropDownMenu",
+          "name": "ABOUT_PHONE_LIST",
+          "properties": {
+            "Visible": {
+              "value": 1,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 3,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "ItemText": {
+                "value": "No saved phones",
+                "type": "Text"
+              }
+            }
+          ],
+          "cells": {
+            "SelectedItem": {
+              "value": 0,
+              "type": "UInt"
+            },
+            "HeaderText": {
+              "value": "Saved phones",
+              "type": "Text"
+            }
+          }
+        },
+        "615": {
+          "type": "button",
+          "name": "ABOUT_REMOVE_PHONE",
+          "properties": {
+            "Visible": {
+              "type": "UInt",
+              "value": 0
+            },
+            "Focusable": {
+              "type": "UInt",
+              "value": 3
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "value": "Confirm removal",
+                "type": "Text"
+              }
+            }
+          ]
+        },
+        "605": {
+          "type": "button",
+          "name": "ABOUT_FORGET",
+          "properties": {
+            "Visible": {
+              "value": 1,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 3,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "value": "SID_ABOUT_FORGET",
+                "type": "StringId"
+              }
+            }
+          ]
+        },
         "611": {
           "type": "button",
           "name": "ABOUT_BACK",
@@ -1461,6 +2181,28 @@
               "Text": {
                 "value": "SID_HOME_AUTO",
                 "type": "StringId"
+              }
+            }
+          ]
+        },
+        "616": {
+          "type": "label",
+          "name": "ABOUT_HELP",
+          "properties": {
+            "Visible": {
+              "value": 1,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 0,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "type": "Text",
+                "value": "For help and troubleshooting, visit\nhttps://BimmerVision.App/Help"
               }
             }
           ]
@@ -1504,6 +2246,10 @@
             "Focusable": {
               "value": 3,
               "type": "UInt"
+            },
+            "Preview": {
+              "value": 41,
+              "type": "UInt"
             }
           },
           "rows": [
@@ -1525,6 +2271,10 @@
             },
             "Focusable": {
               "value": 3,
+              "type": "UInt"
+            },
+            "Preview": {
+              "value": 42,
               "type": "UInt"
             }
           },
@@ -1548,6 +2298,10 @@
             "Focusable": {
               "value": 3,
               "type": "UInt"
+            },
+            "Preview": {
+              "value": 43,
+              "type": "UInt"
             }
           },
           "rows": [
@@ -1569,6 +2323,10 @@
             },
             "Focusable": {
               "value": 3,
+              "type": "UInt"
+            },
+            "Preview": {
+              "value": 44,
               "type": "UInt"
             }
           },
@@ -1592,6 +2350,10 @@
             "Focusable": {
               "value": 3,
               "type": "UInt"
+            },
+            "Preview": {
+              "value": 45,
+              "type": "UInt"
             }
           },
           "rows": [
@@ -1613,6 +2375,10 @@
             },
             "Focusable": {
               "value": 3,
+              "type": "UInt"
+            },
+            "Preview": {
+              "value": 46,
               "type": "UInt"
             }
           },
@@ -1665,6 +2431,10 @@
             },
             "Focusable": {
               "value": 3,
+              "type": "UInt"
+            },
+            "Preview": {
+              "value": 47,
               "type": "UInt"
             }
           },
@@ -1892,12 +2662,1114 @@
               }
             }
           ]
+        },
+        "41": {
+          "type": "preview",
+          "name": "USB_ALL_DETAIL",
+          "rows": [
+            {
+              "Description": {
+                "type": "Text",
+                "value": ""
+              }
+            }
+          ]
+        },
+        "42": {
+          "type": "preview",
+          "name": "USB_FRONT_DETAIL",
+          "rows": [
+            {
+              "Description": {
+                "type": "Text",
+                "value": ""
+              }
+            }
+          ]
+        },
+        "43": {
+          "type": "preview",
+          "name": "USB_REAR_DETAIL",
+          "rows": [
+            {
+              "Description": {
+                "type": "Text",
+                "value": ""
+              }
+            }
+          ]
+        },
+        "44": {
+          "type": "preview",
+          "name": "USB_LEFT_DETAIL",
+          "rows": [
+            {
+              "Description": {
+                "type": "Text",
+                "value": ""
+              }
+            }
+          ]
+        },
+        "45": {
+          "type": "preview",
+          "name": "USB_RIGHT_DETAIL",
+          "rows": [
+            {
+              "Description": {
+                "type": "Text",
+                "value": ""
+              }
+            }
+          ]
+        },
+        "46": {
+          "type": "preview",
+          "name": "USB_AUTO_DETAIL",
+          "rows": [
+            {
+              "Description": {
+                "type": "Text",
+                "value": ""
+              }
+            }
+          ]
+        },
+        "47": {
+          "type": "preview",
+          "name": "USB_DELETE_DETAIL",
+          "rows": [
+            {
+              "Description": {
+                "type": "Text",
+                "value": ""
+              }
+            }
+          ]
         }
       },
       "properties": {
         "ParentState": {
           "value": 1,
           "type": "UInt"
+        }
+      }
+    },
+    "800": {
+      "type": "state",
+      "name": "PARKED_RECORDINGS",
+      "components": {
+        "810": {
+          "type": "title",
+          "name": "PLAY_TITLE",
+          "rows": [
+            {
+              "Text": {
+                "value": "Recorded Drives",
+                "type": "Text"
+              }
+            }
+          ]
+        },
+        "811": {
+          "type": "label",
+          "name": "PLAY_STATUS",
+          "properties": {
+            "Visible": {
+              "value": 1,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 0,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "value": "Loading recorded drives…",
+                "type": "Text"
+              }
+            }
+          ]
+        },
+        "813": {
+          "type": "button",
+          "name": "PLAY_TOGGLE",
+          "properties": {
+            "Visible": {
+              "value": 1,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 3,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "value": "Older drives",
+                "type": "Text"
+              }
+            }
+          ]
+        },
+        "814": {
+          "type": "slider",
+          "name": "PLAY_SEEK",
+          "properties": {
+            "Visible": {
+              "value": 1,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 3,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "TextDescription": {
+                "value": "",
+                "type": "Text"
+              },
+              "TextDescriptionVisible": {
+                "value": true,
+                "type": "Bool"
+              },
+              "MiddleIndicatorVisible": {
+                "value": false,
+                "type": "Bool"
+              },
+              "MinValue": {
+                "value": 0,
+                "type": "SInt"
+              },
+              "MaxValue": {
+                "value": 100,
+                "type": "SInt"
+              },
+              "NumberOfSteps": {
+                "value": 100,
+                "type": "SInt"
+              }
+            }
+          ]
+        },
+        "815": {
+          "type": "button",
+          "name": "PLAY_OLDER",
+          "properties": {
+            "Visible": {
+              "value": 1,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 3,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "value": "Older drives",
+                "type": "Text"
+              }
+            }
+          ]
+        },
+        "816": {
+          "type": "button",
+          "name": "PLAY_NEWER",
+          "properties": {
+            "Visible": {
+              "value": 1,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 3,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "value": "Newer drives",
+                "type": "Text"
+              }
+            }
+          ]
+        },
+        "817": {
+          "type": "button",
+          "name": "PLAY_BACK",
+          "properties": {
+            "Visible": {
+              "value": 1,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 3,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "value": "Back",
+                "type": "Text"
+              }
+            }
+          ]
+        },
+        "820": {
+          "type": "button",
+          "name": "PLAY_CLIP_0",
+          "properties": {
+            "Visible": {
+              "value": 0,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 3,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "value": "",
+                "type": "Text"
+              }
+            }
+          ]
+        },
+        "821": {
+          "type": "button",
+          "name": "PLAY_CLIP_1",
+          "properties": {
+            "Visible": {
+              "value": 0,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 3,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "value": "",
+                "type": "Text"
+              }
+            }
+          ]
+        },
+        "822": {
+          "type": "button",
+          "name": "PLAY_CLIP_2",
+          "properties": {
+            "Visible": {
+              "value": 0,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 3,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "value": "",
+                "type": "Text"
+              }
+            }
+          ]
+        },
+        "823": {
+          "type": "button",
+          "name": "PLAY_CLIP_3",
+          "properties": {
+            "Visible": {
+              "value": 0,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 3,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "value": "",
+                "type": "Text"
+              }
+            }
+          ]
+        },
+        "824": {
+          "type": "button",
+          "name": "PLAY_CLIP_4",
+          "properties": {
+            "Visible": {
+              "value": 0,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 3,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "value": "",
+                "type": "Text"
+              }
+            }
+          ]
+        },
+        "825": {
+          "type": "button",
+          "name": "PLAY_CLIP_5",
+          "properties": {
+            "Visible": {
+              "value": 0,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 3,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "value": "",
+                "type": "Text"
+              }
+            }
+          ]
+        },
+        "826": {
+          "type": "button",
+          "name": "PLAY_CLIP_6",
+          "properties": {
+            "Visible": {
+              "value": 0,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 3,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "value": "",
+                "type": "Text"
+              }
+            }
+          ]
+        },
+        "827": {
+          "type": "button",
+          "name": "PLAY_CLIP_7",
+          "properties": {
+            "Visible": {
+              "value": 0,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 3,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "value": "",
+                "type": "Text"
+              }
+            }
+          ]
+        },
+        "828": {
+          "type": "button",
+          "name": "PLAY_CLIP_8",
+          "properties": {
+            "Visible": {
+              "value": 0,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 3,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "value": "",
+                "type": "Text"
+              }
+            }
+          ]
+        },
+        "829": {
+          "type": "button",
+          "name": "PLAY_CLIP_9",
+          "properties": {
+            "Visible": {
+              "value": 0,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 3,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "value": "",
+                "type": "Text"
+              }
+            }
+          ]
+        },
+        "831": {
+          "type": "button",
+          "name": "LIST_LOCK",
+          "properties": {
+            "Focusable": {
+              "value": 3,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "value": "Lock recording",
+                "type": "Text"
+              }
+            }
+          ]
+        },
+        "832": {
+          "type": "button",
+          "name": "LIST_DELETE",
+          "properties": {
+            "Focusable": {
+              "value": 3,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "value": "Delete recording",
+                "type": "Text"
+              }
+            }
+          ]
+        },
+        "833": {
+          "type": "button",
+          "name": "CLIP_CANCEL",
+          "properties": {
+            "Visible": {
+              "value": 0,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 3,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "value": "Cancel",
+                "type": "Text"
+              }
+            }
+          ]
+        },
+        "834": {
+          "type": "button",
+          "name": "CLIP_CONFIRM",
+          "properties": {
+            "Visible": {
+              "value": 0,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 3,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "value": "Delete recording",
+                "type": "Text"
+              }
+            }
+          ]
+        }
+      },
+      "properties": {
+        "ParentState": {
+          "value": 1,
+          "type": "UInt"
+        },
+        "OptionComponents": {
+          "value": "831, 832",
+          "type": "Text"
+        }
+      }
+    },
+    "850": {
+      "type": "state",
+      "name": "PARKED_VIDEO",
+      "components": {
+        "853": {
+          "type": "title",
+          "name": "VIDEO_TITLE",
+          "rows": [
+            {
+              "Text": {
+                "value": "Recording",
+                "type": "Text"
+              }
+            }
+          ]
+        },
+        "861": {
+          "type": "button",
+          "name": "VIDEO_LOCK",
+          "properties": {
+            "Focusable": {
+              "value": 3,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "value": "Lock recording",
+                "type": "Text"
+              }
+            }
+          ]
+        },
+        "862": {
+          "type": "button",
+          "name": "VIDEO_DELETE",
+          "properties": {
+            "Focusable": {
+              "value": 3,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "value": "Delete recording",
+                "type": "Text"
+              }
+            }
+          ]
+        }
+      },
+      "properties": {
+        "ParentState": {
+          "value": 800,
+          "type": "UInt"
+        },
+        "OptionComponents": {
+          "value": "861, 862",
+          "type": "Text"
+        }
+      }
+    },
+    "900": {
+      "type": "state",
+      "name": "PHONE_HUB",
+      "properties": {
+        "ParentState": {
+          "type": "UInt",
+          "value": 1
+        }
+      },
+      "components": {
+        "902": {
+          "type": "label",
+          "name": "PHONE_HUB_TITLE",
+          "properties": {
+            "Visible": {
+              "type": "UInt",
+              "value": 1
+            },
+            "Focusable": {
+              "type": "UInt",
+              "value": 0
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "type": "Text",
+                "value": "Phone & Transfers"
+              }
+            }
+          ]
+        },
+        "903": {
+          "type": "button",
+          "name": "HUB_PAIR",
+          "properties": {
+            "Visible": {
+              "type": "UInt",
+              "value": 1
+            },
+            "Focusable": {
+              "type": "UInt",
+              "value": 3
+            },
+            "Preview": {
+              "type": "UInt",
+              "value": 910
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "type": "Text",
+                "value": "Connect Phone"
+              }
+            }
+          ]
+        },
+        "910": {
+          "type": "preview",
+          "name": "PREVIEW_PAIR",
+          "rows": [
+            {
+              "Description": {
+                "type": "Text",
+                "value": "Open pairing to connect your phone."
+              }
+            }
+          ]
+        },
+        "904": {
+          "type": "button",
+          "name": "HUB_TAIL",
+          "properties": {
+            "Visible": {
+              "type": "UInt",
+              "value": 1
+            },
+            "Focusable": {
+              "type": "UInt",
+              "value": 3
+            },
+            "Preview": {
+              "type": "UInt",
+              "value": 911
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "type": "Text",
+                "value": "Tailscale access"
+              }
+            }
+          ]
+        },
+        "911": {
+          "type": "preview",
+          "name": "PREVIEW_TAIL",
+          "rows": [
+            {
+              "Description": {
+                "type": "Text",
+                "value": "Checking access…"
+              }
+            }
+          ]
+        },
+        "905": {
+          "type": "button",
+          "name": "HUB_RATE",
+          "properties": {
+            "Visible": {
+              "type": "UInt",
+              "value": 1
+            },
+            "Focusable": {
+              "type": "UInt",
+              "value": 3
+            },
+            "Preview": {
+              "type": "UInt",
+              "value": 912
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "type": "Text",
+                "value": "Transfer speed"
+              }
+            }
+          ]
+        },
+        "912": {
+          "type": "preview",
+          "name": "PREVIEW_RATE",
+          "rows": [
+            {
+              "Description": {
+                "type": "Text",
+                "value": "Checking transfer activity…"
+              }
+            }
+          ]
+        },
+        "915": {
+          "type": "button",
+          "name": "HUB_DEVICES",
+          "properties": {
+            "Visible": {
+              "type": "UInt",
+              "value": 1
+            },
+            "Focusable": {
+              "type": "UInt",
+              "value": 3
+            },
+            "Preview": {
+              "type": "UInt",
+              "value": 916
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "type": "Text",
+                "value": "Paired devices"
+              }
+            }
+          ]
+        },
+        "916": {
+          "type": "preview",
+          "name": "PREVIEW_DEVICES",
+          "rows": [
+            {
+              "Description": {
+                "type": "Text",
+                "value": "Saved phones and browser approval"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "940": {
+      "type": "state",
+      "name": "TAILNET_DETAIL",
+      "properties": {
+        "ParentState": {
+          "type": "UInt",
+          "value": 900
+        }
+      },
+      "components": {
+        "942": {
+          "type": "label",
+          "name": "TAILNET_DETAIL_TITLE",
+          "properties": {
+            "Visible": {
+              "type": "UInt",
+              "value": 1
+            },
+            "Focusable": {
+              "type": "UInt",
+              "value": 0
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "type": "Text",
+                "value": "Tailscale access"
+              }
+            }
+          ]
+        },
+        "943": {
+          "type": "checkBox",
+          "name": "TAILNET_CHECK",
+          "properties": {
+            "Visible": {
+              "type": "UInt",
+              "value": 1
+            },
+            "Focusable": {
+              "type": "UInt",
+              "value": 3
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "type": "Text",
+                "value": "Allow Tailscale access"
+              }
+            }
+          ]
+        },
+        "944": {
+          "type": "label",
+          "name": "TAILNET_INFO",
+          "properties": {
+            "Visible": {
+              "type": "UInt",
+              "value": 1
+            },
+            "Focusable": {
+              "type": "UInt",
+              "value": 0
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "type": "Text",
+                "value": ""
+              }
+            }
+          ]
+        }
+      }
+    },
+    "960": {
+      "type": "state",
+      "name": "RATE_DETAIL",
+      "properties": {
+        "ParentState": {
+          "type": "UInt",
+          "value": 900
+        }
+      },
+      "components": {
+        "962": {
+          "type": "label",
+          "name": "RATE_DETAIL_TITLE",
+          "properties": {
+            "Visible": {
+              "type": "UInt",
+              "value": 1
+            },
+            "Focusable": {
+              "type": "UInt",
+              "value": 0
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "type": "Text",
+                "value": "Transfer speed"
+              }
+            }
+          ]
+        },
+        "963": {
+          "type": "label",
+          "name": "RATE_INFO",
+          "properties": {
+            "Visible": {
+              "type": "UInt",
+              "value": 1
+            },
+            "Focusable": {
+              "type": "UInt",
+              "value": 0
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "type": "Text",
+                "value": ""
+              }
+            }
+          ]
+        },
+        "965": {
+          "type": "label",
+          "name": "RATE_METRICS",
+          "properties": {
+            "Visible": {
+              "type": "UInt",
+              "value": 1
+            },
+            "Focusable": {
+              "type": "UInt",
+              "value": 0
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "type": "Text",
+                "value": ""
+              }
+            }
+          ]
+        }
+      }
+    },
+    "980": {
+      "type": "state",
+      "name": "PAIRED_DEVICES",
+      "properties": {
+        "ParentState": {
+          "type": "UInt",
+          "value": 900
+        }
+      },
+      "components": {
+        "982": {
+          "type": "label",
+          "name": "DEV_TITLE",
+          "properties": {
+            "Visible": {
+              "type": "UInt",
+              "value": 1
+            },
+            "Focusable": {
+              "type": "UInt",
+              "value": 0
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "type": "Text",
+                "value": "Paired devices"
+              }
+            }
+          ]
+        },
+        "983": {
+          "type": "dropDownMenu",
+          "name": "DEV_PHONE_LIST",
+          "properties": {
+            "Visible": {
+              "value": 1,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 3,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "ItemText": {
+                "value": "No saved phones",
+                "type": "Text"
+              }
+            }
+          ],
+          "cells": {
+            "SelectedItem": {
+              "value": 0,
+              "type": "UInt"
+            },
+            "HeaderText": {
+              "value": "Saved phones",
+              "type": "Text"
+            }
+          }
+        },
+        "984": {
+          "type": "button",
+          "name": "DEV_REMOVE_PHONE",
+          "properties": {
+            "Visible": {
+              "type": "UInt",
+              "value": 0
+            },
+            "Focusable": {
+              "type": "UInt",
+              "value": 3
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "value": "Confirm removal",
+                "type": "Text"
+              }
+            }
+          ]
+        },
+        "985": {
+          "type": "button",
+          "name": "DEV_FORGET",
+          "properties": {
+            "Visible": {
+              "value": 1,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 3,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "value": "SID_ABOUT_FORGET",
+                "type": "StringId"
+              }
+            }
+          ]
+        },
+        "986": {
+          "type": "label",
+          "name": "DEV_STATUS",
+          "properties": {
+            "Visible": {
+              "type": "UInt",
+              "value": 1
+            },
+            "Focusable": {
+              "type": "UInt",
+              "value": 0
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "type": "Text",
+                "value": ""
+              }
+            }
+          ]
         }
       }
     }

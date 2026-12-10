@@ -1,0 +1,13 @@
+[Unit]
+Description=BimmerVision Diagnostics USB collector
+After=local-fs.target oapcontroller.service
+RequiresMountsFor=/var/opt
+StartLimitIntervalSec=0
+[Service]
+ExecStart=/usr/bin/node /var/opt/bimmervision-diagnostics-collector/current/service.js
+Restart=on-failure
+RestartSec=15
+UMask=0077
+LimitCORE=0
+[Install]
+WantedBy=multi-user.target

@@ -7,7 +7,8 @@ if(args.length&&!releaseMode)throw Error('Use --release-dir with an absolute ext
 if(process.env.BV_GOOGLE_DEVICE_CLIENT_FILE&&!releaseMode)throw Error('Device client provisioning requires --release-dir outside every source checkout.');
 function canonical(value){if(!path.isAbsolute(value))throw Error('Release paths must be absolute.');let at=path.resolve(value),parts=[];while(!fs.existsSync(at)){parts.unshift(path.basename(at));at=path.dirname(at);}return path.join(fs.realpathSync(at),...parts);}
 function outsideCheckout(value){let at=value;for(;;){if(at===fs.realpathSync(root)||fs.existsSync(path.join(at,'.git')))throw Error('Provisioned release paths must stay outside source checkouts.');const next=path.dirname(at);if(next===at)break;at=next;}return value;}
-let output=root,deviceClient;
+// Keep per-component source build products separate from the multi-app Store catalog.
+let output=path.join(root, 'dist', 'stable'),deviceClient;
 if(releaseMode){
  output=outsideCheckout(canonical(args[1]));
  if(fs.existsSync(output)&&(!fs.statSync(output).isDirectory()||fs.readdirSync(output).length))throw Error('Release output directory must be empty.');
@@ -33,10 +34,10 @@ for (const file of ['package.json', 'npm-shrinkwrap.json']) {
 const recorderVersion = require('../recorder/files/version.json').version;
 const rhmi = JSON.parse(appFile('rhmiData/application.json')).application;
 const storeApp = require('../idrive/mgu-app.json');
-if (rhmi.version !== version || recorderVersion !== version || storeApp.version !== version ||
-    storeApp.requires['bimmervision-recorder'] !== version ||
-    require('../mgu-repo.json').components.find(c => c.id === 'bimmervision').requires['bimmervision-recorder'] !== version) {
-  throw Error('App, recorder, and Store dependency versions must match');
+if (rhmi.version !== version || storeApp.version !== version ||
+    storeApp.requires['bimmervision-recorder'] !== recorderVersion ||
+    require('../mgu-repo.json').components.find(c => c.id === 'bimmervision').requires['bimmervision-recorder'] !== recorderVersion) {
+  throw Error('The app metadata and Store recorder dependency must match their component versions');
 }
 const entryArtwork = rhmi.entryPoints[0].icon;
 if (entryArtwork !== 'bimmervision2.png' ||
@@ -47,7 +48,7 @@ if (entryArtwork !== 'bimmervision2.png' ||
 function walk(dir,prefix=''){return fs.readdirSync(dir).sort().flatMap(n=>{if(n.startsWith('.'))return [];const file=path.join(dir,n),st=fs.lstatSync(file),rel=prefix+n;if(st.isSymbolicLink())throw Error('Symlink in release input: '+rel);return st.isDirectory()?walk(file,rel+'/'):[{name:rel,data:fs.readFileSync(file),mode:st.mode&0o111?0o755:0o644}];});}
 function tar(entries){const chunks=[];for(const f of entries.sort((a,b)=>a.name.localeCompare(b.name))){let h=Buffer.alloc(512),name=f.name;if(Buffer.byteLength(name)>100)throw Error('Archive path too long: '+name);h.write(name,0,100);function oct(n,at,len){h.write(n.toString(8).padStart(len-1,'0')+'\0',at,len,'ascii');}oct(f.mode||0o644,100,8);oct(0,108,8);oct(0,116,8);oct(f.data.length,124,12);oct(1794528000,136,12);h.fill(32,148,156);h[156]=48;h.write('ustar\0',257,6);h.write('00',263,2);const sum=h.reduce((a,b)=>a+b,0);h.write(sum.toString(8).padStart(6,'0')+'\0 ',148,8,'ascii');chunks.push(h,f.data,Buffer.alloc((512-f.data.length%512)%512));}chunks.push(Buffer.alloc(1024));return zlib.gzipSync(Buffer.concat(chunks),{level:9});}
 function json(file,value){fs.writeFileSync(path.join(output,file),JSON.stringify(value,null,2)+'\n');}
-if(releaseMode)fs.mkdirSync(output,{recursive:true,mode:0o700});
+fs.mkdirSync(output,{recursive:true,mode:0o700});
 const appName = `bimmervision@${version}.tgz`;
 fs.writeFileSync(path.join(output, appName), app);
 const wifiProof=JSON.parse(fs.readFileSync(path.join(root,'recorder/files/backup-network-provenance.json')));if(sha(fs.readFileSync(path.join(root,'recorder/files/backup-wifi-curl')))!==wifiProof.sha256||sha(fs.readFileSync(path.join(root,'recorder/native/backup-wifi-curl.c')))!==wifiProof.sourceSha256)throw Error('Wi-Fi launcher source/binary provenance mismatch');
@@ -56,8 +57,8 @@ const files=walk(path.join(root,'recorder/files')).map(f=>({...f,mode:['receiver
 for(const f of files){if(f.name==='google-device-client.json')throw Error('Device client identity must not exist in recorder source.');if(/(^|\/)(hardware\.json|key\.pem|cert\.pem)$/.test(f.name)||/(^|\/)tls\//.test(f.name)||f.data.includes(Buffer.from('-----BEGIN PRIVATE KEY-----'))||f.data.includes(Buffer.from('-----BEGIN RSA PRIVATE KEY-----')))throw Error('Private car data in release: '+f.name);}
 if(deviceClient)files.push({name:'google-device-client.json',data:Buffer.from(JSON.stringify(deviceClient)+'\n'),mode:0o644});
 const c={id:'bimmervision-recorder',kind:'tool',version:recorderVersion,title:'BimmerVision Recorder',description:'Required recorder service for BimmerVision. Sets up this car automatically; never includes another car’s credentials.',optional:true,uninstallable:true,mguHmi:['ID7'],requires:{'mgu-deploy':'0.8.18','mgu-updater':'0.8.45','mgu-uplink':'0.7.12'},internet:true,uids:'data/backup-network-uid',files:files.map(f=>({path:f.name,mode:f.mode.toString(8).padStart(4,'0'),sha256:sha(f.data)})),units:[{name:'bimmervision-recorder.service'}],enable:[{unit:'bimmervision-recorder.service',target:'multi-user.target'}],recmgr:['bimmervision-recorder'],crashNames:['receiver','perception-rece'],restart:['bimmervision-recorder.service'],activate:['node','activate.js'],check:['check.js']};
-if(!releaseMode)json('recorder/component.json',{...c,files:c.files.map(f=>({...f,from:'files/'+f.path})),units:c.units.map(u=>({...u,from:'units/'+u.name}))});const toolName=`bimmervision-recorder@${recorderVersion}.tgz`,tool=tar([{name:'component.json',data:Buffer.from(JSON.stringify(c,null,2)+'\n'),mode:0o644},...files.map(f=>({...f,name:'files/'+f.name})),...walk(path.join(root,'recorder/units')).map(f=>({...f,name:'units/'+f.name}))]);fs.writeFileSync(path.join(output,toolName),tool);
-const prefix=releaseMode?`https://github.com/Hexphase/BimmerVision/releases/download/v${version}/`:'https://raw.githubusercontent.com/Hexphase/BimmerVision/main/',icon=fs.readFileSync(path.join(root,'store-icon.png'));
+const toolName=`bimmervision-recorder@${recorderVersion}.tgz`,tool=tar([{name:'component.json',data:Buffer.from(JSON.stringify(c,null,2)+'\n'),mode:0o644},...files.map(f=>({...f,name:'files/'+f.name})),...walk(path.join(root,'recorder/units')).map(f=>({...f,name:'units/'+f.name}))]);fs.writeFileSync(path.join(output,toolName),tool);
+const prefix=releaseMode?`https://github.com/Hexphase/BimmerVision/releases/download/v${version}/`:(process.env.BV_SOURCE_ASSET_BASE || './').replace(/\/?$/, '/'),icon=fs.readFileSync(path.join(root,'store-icon.png'));
 json('catalog.json',{schema:2,components:[{id:'bimmervision',kind:'app',title:'BimmerVision',version,description:JSON.parse(fs.readFileSync(path.join(root,'idrive/mgu-app.json'))).description,mguHmi:['ID7'],requires:{'bimmervision-recorder':recorderVersion},artifact:{name:appName,size:app.length,sha256:sha(app),url:prefix+appName},icon:prefix+'store-icon.png',iconSha256:sha(icon)},{id:c.id,kind:'tool',title:c.title,version:recorderVersion,description:c.description,mguHmi:c.mguHmi,requires:c.requires,optional:true,uninstallable:true,artifact:{name:toolName,size:tool.length,sha256:sha(tool),url:prefix+toolName}}]});
-if(releaseMode)fs.writeFileSync(path.join(output,'store-icon.png'),icon);
+fs.writeFileSync(path.join(output,'store-icon.png'),icon);
 fs.writeFileSync(path.join(output,'CAR-SHA256SUMS'),sha(app)+'  '+appName+'\n'+sha(tool)+'  '+toolName+'\n'+(releaseMode?sha(icon)+'  store-icon.png\n'+sha(fs.readFileSync(path.join(output,'catalog.json')))+'  catalog.json\n':''));console.log(`Built ${appName} (${app.length} bytes) and required ${toolName} (${tool.length} bytes).`);

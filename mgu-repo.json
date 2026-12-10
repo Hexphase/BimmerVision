@@ -9,19 +9,81 @@
       "manifest": "mgu-app.json",
       "icon": "store-icon.png",
       "requires": {
-        "bimmervision-recorder": "0.2.105"
+        "bimmervision-recorder": "0.2.121"
       },
       "build": {
         "node": "idrive/build-store.js",
         "output": "idrive/store-output.tgz"
-      }
+      },
+      "mguHmi": [
+        "ID7"
+      ]
     },
     {
       "id": "bimmervision-recorder",
       "kind": "tool",
       "title": "BimmerVision Recorder",
       "path": "recorder",
-      "optional": true
+      "optional": true,
+      "mguHmi": [
+        "ID7"
+      ]
+    },
+    {
+      "id": "bimmervision-diagnostics",
+      "kind": "app",
+      "title": "BimmerVision Diagnostics",
+      "path": "apps/diagnostics/idrive",
+      "manifest": "mgu-app.json",
+      "icon": "store-icon.png",
+      "requires": {
+        "bimmervision-diagnostics-collector": "0.2.12"
+      },
+      "build": {
+        "node": "apps/diagnostics/idrive/build-store.js",
+        "output": "apps/diagnostics/idrive/store-output.tgz"
+      },
+      "mguHmi": [
+        "ID7"
+      ]
+    },
+    {
+      "id": "bimmervision-diagnostics-collector",
+      "kind": "tool",
+      "title": "BimmerVision Diagnostics Collector",
+      "path": "apps/diagnostics/collector",
+      "optional": true,
+      "mguHmi": [
+        "ID7"
+      ]
+    },
+    {
+      "id": "bimmervision-id8-beta",
+      "kind": "app",
+      "title": "BimmerVision iDrive 8 Beta",
+      "path": "apps/idrive8/idrive",
+      "manifest": "mgu-app.json",
+      "icon": "store-icon.png",
+      "requires": {
+        "bimmervision-id8-recorder": "0.2.106"
+      },
+      "build": {
+        "node": "apps/idrive8/idrive/build-store.js",
+        "output": "apps/idrive8/idrive/store-output.tgz"
+      },
+      "mguHmi": [
+        "ID8"
+      ]
+    },
+    {
+      "id": "bimmervision-id8-recorder",
+      "kind": "tool",
+      "title": "BimmerVision iDrive 8 Beta Recorder",
+      "path": "apps/idrive8/recorder",
+      "optional": true,
+      "mguHmi": [
+        "ID8"
+      ]
     }
   ]
 }

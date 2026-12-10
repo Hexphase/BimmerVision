@@ -3,7 +3,7 @@
 var fs=require('fs'),io=require('./io'),path=require('path'),crypto=require('crypto'),crc32=require('./archive').crc32;
 function Overview(options){this.cache=new Map();this.queue=Promise.resolve();this.generation=0;this.cacheDir=options&&options.cacheDir;}
 Overview.prototype.cancel=function(){this.generation++;this.cache.clear();};
-Overview.prototype.index=async function(file,manifest){
+Overview.prototype.index=async function(file,manifest,readAt){
  await io.safePath(file,'file');
  var st=await io.stat(file),signature=[st.dev,st.ino,st.size,st.mtimeMs,st.ctimeMs,manifest.startMonotonicUs].join(':'),old=this.cache.get(file),self=this;
  if(old&&old.signature===signature)return old.result||{route:[],endpoints:null,routeStatus:'indexing'};
@@ -14,16 +14,19 @@ Overview.prototype.index=async function(file,manifest){
   var cacheFile=self.cacheDir&&path.join(self.cacheDir,crypto.createHash('sha256').update(file).digest('hex')+'.json');
   try{
    if(cacheFile){try{var cs=await io.safePath(cacheFile,'file');if(cs.size<=2097152){var saved=JSON.parse(await io.readFile(cacheFile,'utf8'));if(saved.signature===signature&&saved.version===2&&Array.isArray(saved.result.route)){entry.result=saved.result;return;}}}catch(ignore){}}
-   entry.result=await scan(file,manifest,st.size,function(){return generation!==self.generation;});entry.result.routeStatus='ready';
+   entry.result=await scan(file,manifest,st.size,function(){return generation!==self.generation;},readAt);entry.result.routeStatus='ready';
    if(cacheFile&&generation===self.generation){try{await io.ensureDir(self.cacheDir);await io.atomicJSON(cacheFile,{version:2,signature:signature,result:entry.result});}catch(ignore){}}
-  }catch(e){entry.result={route:[],endpoints:null,routeStatus:'unavailable'};}
+  }catch(e){
+   if(readAt&&e.statusCode===403&&self.cache.get(file)===entry)self.cache.delete(file);
+   else entry.result={route:[],endpoints:null,routeStatus:'unavailable'};
+  }
  });
  return {route:[],endpoints:null,routeStatus:'indexing'};
 };
-async function scan(file,manifest,size,cancelled){
+async function scan(file,manifest,size,cancelled,readAt){
  var fd=await io.open(file,fs.constants.O_RDONLY|(fs.constants.O_NOFOLLOW||0));
  var route=[],endpoints=null,window=Buffer.alloc(0),windowAt=0,pos=16,records=0,lastTime=-1;
- async function read(at,n){if(at<windowAt||at+n>windowAt+window.length){windowAt=at;window=await io.readAt(fd,Math.min(Math.max(1048576,n),size-at),at);}return window.slice(at-windowAt,at-windowAt+n);}
+ async function read(at,n){if(at<windowAt||at+n>windowAt+window.length){windowAt=at;window=await (readAt||io.readAt)(fd,Math.min(Math.max(1048576,n),size-at),at);}return window.slice(at-windowAt,at-windowAt+n);}
  try{
   var archive=await read(0,16);
   if(archive.length!==16||archive.toString('ascii',0,4)!=='BVR1'||archive.readUInt32LE(4)!==1||archive.readUInt32LE(8)!==16)return {route:route,endpoints:endpoints};

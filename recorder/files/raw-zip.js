@@ -36,16 +36,17 @@ RawZip.prototype.prepare=async function(){
  }catch(e){await this.close();throw e;}
 };
 RawZip.prototype.close=async function(){var fds=this.handles;this.handles=[];for(var i=0;i<fds.length;i++)await io.close(fds[i]);};
-RawZip.prototype.write=async function(write,check,scanRead){
+RawZip.prototype.write=async function(write,check,scanRead,readAt){
+ readAt=readAt||io.readAt;
  var zip=new Zip(write),self=this;check=check||async function(){};scanRead=scanRead||check;
  for(var i=0;i<this.items.length;i++){
   var item=this.items[i];
-  await zip.entry(this.folder+item.name,async function(sink){for(var pos=0;pos<item.size;pos+=CHUNK){await check();var b=await io.readAt(item.fd,Math.min(CHUNK,item.size-pos),pos);if(b.length!==Math.min(CHUNK,item.size-pos))throw Error('Recording read interrupted');await sink(b);}});
+  await zip.entry(this.folder+item.name,async function(sink){for(var pos=0;pos<item.size;pos+=CHUNK){await check();var b=await readAt(item.fd,Math.min(CHUNK,item.size-pos),pos);if(b.length!==Math.min(CHUNK,item.size-pos))throw Error('Recording read interrupted');await sink(b);}});
  }
  await zip.entry(this.folder+'metadata.jsonl',async function(sink){
   var fd=self.capture.fd,size=self.capture.size,pos=16,windowAt=-1,window=Buffer.alloc(0);
   async function read(at,n){
-   if(at<windowAt||at+n>windowAt+window.length){await check();windowAt=at;window=await io.readAt(fd,Math.min(Math.max(65536,n),size-at),at);await scanRead(window.length);}
+   if(at<windowAt||at+n>windowAt+window.length){await check();windowAt=at;window=await readAt(fd,Math.min(Math.max(65536,n),size-at),at);await scanRead(window.length);}
    var out=window.slice(at-windowAt,at-windowAt+n);if(out.length!==n)throw Error('Truncated recording');return out;
   }
   while(pos<size){

@@ -1,7 +1,7 @@
 {
   "id": "bimmervision-recorder",
   "kind": "tool",
-  "version": "0.2.105",
+  "version": "0.2.121",
   "title": "BimmerVision Recorder",
   "description": "Required recorder service for BimmerVision. Sets up this car automatically; never includes another car’s credentials.",
   "optional": true,
@@ -110,7 +110,7 @@
     {
       "path": "backup-service.js",
       "mode": "0644",
-      "sha256": "f7827f49a94511638b36327ae86ac7a138c0f119a554d3c81a5705ff8ca473ca",
+      "sha256": "e1fa7530d519d3a70002f6dd6d6c3349f5f345013a5a102afae5e6694356d4fe",
       "from": "files/backup-service.js"
     },
     {
@@ -162,6 +162,12 @@
       "from": "files/camera-control.js"
     },
     {
+      "path": "car-settings.js",
+      "mode": "0644",
+      "sha256": "6db3078f7235a109369a8656ef500e036c511cede0aae8018e662480d37c89c8",
+      "from": "files/car-settings.js"
+    },
+    {
       "path": "check.js",
       "mode": "0644",
       "sha256": "2a8d0c6c804ea58c3c61c447c11991f9b0cd6adfbebaaf6f5a1129f2967d21d1",
@@ -176,7 +182,7 @@
     {
       "path": "diagnostic-session.js",
       "mode": "0644",
-      "sha256": "e5d390181c230d491e18019c5a6f3ce6538968f2e1dedfbfd6bc7f89bf576f91",
+      "sha256": "a8784c70b7c72351e8e5b6bf92b1c19fcf2bdc3756a0e64c57fa36c091666bb5",
       "from": "files/diagnostic-session.js"
     },
     {
@@ -194,13 +200,13 @@
     {
       "path": "head-unit-resources.js",
       "mode": "0644",
-      "sha256": "b5112ca80dcb3a20c6db25865e576ba3348e9199e7285a792d346f38fbb1b345",
+      "sha256": "1e3f9032f93570985fd1203012c2f76c58ab278bcf684c21ba7264903f069e2c",
       "from": "files/head-unit-resources.js"
     },
     {
       "path": "horn-lock.js",
       "mode": "0644",
-      "sha256": "24e7e2495ef50eee9ad72a6d3d21826a19ecea6cb6dc9c424b4f5f05495a2b53",
+      "sha256": "9a522bf1761353e1fb93cc95056a74e3b871e0d7549cf13714a024e0b737f8cd",
       "from": "files/horn-lock.js"
     },
     {
@@ -212,19 +218,19 @@
     {
       "path": "io.js",
       "mode": "0644",
-      "sha256": "79f2d0c1608b1567ed7a90abfff8dce570f14a9019a1290490a3f424ee95ec71",
+      "sha256": "8bb67d3363b4042f8de50a3f514fedaea0d002d6cb385c249ffd26249f31b597",
       "from": "files/io.js"
     },
     {
       "path": "library.js",
       "mode": "0644",
-      "sha256": "88426a93810d6c9c8e28b126dcb87fb225dd5c2e55c6a4030808c1ec9ab1ecf2",
+      "sha256": "f5e2307a6e519fbc8558a7078d4a2b9160a8de4838d3c0d3d9839143fbab4df5",
       "from": "files/library.js"
     },
     {
       "path": "main.js",
       "mode": "0644",
-      "sha256": "2edf50b98f8e8275be8c599dfa2c6a90e82fee4ec9c352698e1af071f9883dca",
+      "sha256": "7d0a47009a22e349ed8c8904bd08a51f30651072b4d586c002f19db2f6ff4b14",
       "from": "files/main.js"
     },
     {
@@ -236,7 +242,7 @@
     {
       "path": "mobile-web/app.js",
       "mode": "0644",
-      "sha256": "4eb4979ce142b4d0ee89b2e9ba8d65172950be4edae3db03d3a5852a385c1b72",
+      "sha256": "c2c3e208d8a52ee0cc76ac99802066a399afe723b1092050ed1df7b2c8775ce1",
       "from": "files/mobile-web/app.js"
     },
     {
@@ -332,7 +338,7 @@
     {
       "path": "mobile-web/camera-store.js",
       "mode": "0644",
-      "sha256": "e149259f3002d4e807b1620aad412496f1ee3033d2bfa426f2ec31d50ed24ee8",
+      "sha256": "181a8afcd6c9324081ffc97b8822659bdee41f38d0cbdc16f3dbd09c2a378e5e",
       "from": "files/mobile-web/camera-store.js"
     },
     {
@@ -350,7 +356,7 @@
     {
       "path": "mobile-web/car-source.js",
       "mode": "0644",
-      "sha256": "dfd7ed6e3cc0b6ff4330829fc8f956aa25a6bc4eebd7bcde6d71b461082a786e",
+      "sha256": "76442c8efa4cabea4f1566da817d9ada594ecb83b9eab829811766c5aff80d41",
       "from": "files/mobile-web/car-source.js"
     },
     {
@@ -680,7 +686,7 @@
     {
       "path": "pack.js",
       "mode": "0644",
-      "sha256": "7010976c9a3ddbbb1a7eb61df2e8ccd872f1ce5e3e945e578c82ead1a52c386b",
+      "sha256": "b7b3c4ad58e88ba8673ca854b855fd946eafba742f85d5b7a1048bd18e864953",
       "from": "files/pack.js"
     },
     {
@@ -698,7 +704,7 @@
     {
       "path": "parked-playback.js",
       "mode": "0644",
-      "sha256": "e6f3db8975dce8381278f9c0e4ae1a67fec821ff8144babec3a8e958a6b84647",
+      "sha256": "18aa9fc42058250b92ce88d003446235cf04523ca46fe8b58965ba76bdfce050",
       "from": "files/parked-playback.js"
     },
     {
@@ -728,13 +734,13 @@
     {
       "path": "phone-backup.js",
       "mode": "0644",
-      "sha256": "36f1ae7c28cb26d5a517ab85705d3ae283b5ce715b4e2fe286ccf42df1d7068f",
+      "sha256": "2bc78b5878bb57db176f0c566d6e566e114714f03c0bb307f8c7d7db735c045f",
       "from": "files/phone-backup.js"
     },
     {
       "path": "phone-lease.js",
       "mode": "0644",
-      "sha256": "40364ce07a66f1c1658bd76a42baed2607550f0e43ddbf7300a35c3b4cf1be96",
+      "sha256": "0a6bdee4d21a17fdf7441bbad6207cb8a2ffcf21d864c090a2f41c95b1717414",
       "from": "files/phone-lease.js"
     },
     {
@@ -746,7 +752,7 @@
     {
       "path": "raw-zip.js",
       "mode": "0644",
-      "sha256": "13b0ef542b8ab73391d2eef30ad0a774ee7ec917e9e1bb31d3923b50583b4702",
+      "sha256": "5c426d0327c1d7c7a7f2aca30534be9190791a53a79c26d563d3fbfd481ce53d",
       "from": "files/raw-zip.js"
     },
     {
@@ -758,26 +764,32 @@
     {
       "path": "recorded-drives.js",
       "mode": "0644",
-      "sha256": "616374af1e9a3bde1df1e99ce346ddeb2a643ab89c5639f19c04c1c585f4a655",
+      "sha256": "08fe24cb4679940827726ca7123229bc6f0577931889c2d275d469ce3e5b073a",
       "from": "files/recorded-drives.js"
     },
     {
       "path": "recorder.js",
       "mode": "0644",
-      "sha256": "ecdfbce194d06a22ad038debbc367d18148fa202f40099f1f3404f8487bec060",
+      "sha256": "fe2099c0d5a32866d0f2d1369f3937c157a46d1c72184cfb73b4088395dd9016",
       "from": "files/recorder.js"
     },
     {
       "path": "recording-overview.js",
       "mode": "0644",
-      "sha256": "d08be34bb622bbb9e24a5d639ab0dc5ccc6eb50abf384468c94015033b43cdbc",
+      "sha256": "414b9fec65fa8250afa9e1669812da34185d1e2115299be87521a115ce9f0c69",
       "from": "files/recording-overview.js"
     },
     {
       "path": "recording-preference.js",
       "mode": "0644",
-      "sha256": "75da7e035856c0954138519c2babd57742a5a0d2ddedbc2992d68573ff984c04",
+      "sha256": "b1346c951474eee5f4a9fb442964130dca433fc57f4a299cec4fb07c90a019cb",
       "from": "files/recording-preference.js"
+    },
+    {
+      "path": "recording-read-budget.js",
+      "mode": "0644",
+      "sha256": "b49cbbc2d305382a08f5e6bb06b9e34887a13b21ec1f47dbb951a7fb8ece3b63",
+      "from": "files/recording-read-budget.js"
     },
     {
       "path": "recovery.js",
@@ -786,9 +798,15 @@
       "from": "files/recovery.js"
     },
     {
+      "path": "remembered-iphones.js",
+      "mode": "0644",
+      "sha256": "31d1dece587a84c507a056524ff2499da13c223f3f47952dd46b9167af5e6f55",
+      "from": "files/remembered-iphones.js"
+    },
+    {
       "path": "remote-backup.js",
       "mode": "0644",
-      "sha256": "c85c65101b846d4dab7d2925ac5462d901eb876b91bc58780470e5656ee5cbc8",
+      "sha256": "12a8230f8dffd020cebb69f486248958864c6958f6ad3d4955b50488f5c987b0",
       "from": "files/remote-backup.js"
     },
     {
@@ -816,6 +834,12 @@
       "from": "files/support-diagnostics.js"
     },
     {
+      "path": "tailscale-access.js",
+      "mode": "0644",
+      "sha256": "5d80a4479108d13a10db01dea6b12ae1db1161af119eb7b1b39e9e84512d053c",
+      "from": "files/tailscale-access.js"
+    },
+    {
       "path": "telemetry.js",
       "mode": "0644",
       "sha256": "19b8bc362f03a1bea4405e0a4c3e1844baa2a823b5944e33d240b73093bb25a0",
@@ -824,13 +848,13 @@
     {
       "path": "transfer.js",
       "mode": "0644",
-      "sha256": "3a5d194ea36c9406a5a5d981f9baf55fd7feeb6c01eb8b5f2b2ccd67e657863c",
+      "sha256": "6e944404bca4d88fe3b81fcb57b9611c6d0ffce8e9130f99ec93c4f4b93b087a",
       "from": "files/transfer.js"
     },
     {
       "path": "usb-speed-test.js",
       "mode": "0644",
-      "sha256": "a02327ebd20e1c4c04f72943fe2008605c952f97319af25cf4630ef143ae850b",
+      "sha256": "57ee369e2be9a8a15fcee0fa868cd27d33a0ccbbd9165750c630a982d20a76f1",
       "from": "files/usb-speed-test.js"
     },
     {
@@ -842,7 +866,7 @@
     {
       "path": "version.json",
       "mode": "0644",
-      "sha256": "c407d928d6d0840f1eeb5a82308f9463b075c08710f3e55bb2b8399cb9d1dca6",
+      "sha256": "4e840a8ef6f39012a62fc2228a2e94c8a87670c37d11958b1a8cc407d219832c",
       "from": "files/version.json"
     }
   ],

@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "id": "bimmervision-diagnostics",
+  "title": "BimmerVision Diagnostics",
+  "version": "0.2.12",
+  "description": "Check recording compatibility, camera streams, alarm evidence and head-unit deep sleep. Export diagnostic reports to USB.",
+  "mguHmi": [
+    "ID7"
+  ],
+  "requires": {
+    "bimmervision-diagnostics-collector": "0.2.12"
+  }
+}

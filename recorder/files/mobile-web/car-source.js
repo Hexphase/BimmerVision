@@ -23,8 +23,9 @@ class CarSource {
  async ensureSession({pairingCode,signal}={}){
   const params=new URLSearchParams(this.location.search),code=pairingCode||params.get('code');
   const probe=await this.fetch('/api/v1/capabilities',{signal});
-  await probe.body?.cancel();
-  if(!probe.ok){
+  if(probe.ok)this.applyCapabilities(await probe.json().catch(()=>({})));
+  else {
+   await probe.body?.cancel();
    if(probe.status!==401&&probe.status!==403)throw Error('The car could not open its recordings. Retry the connection.');
    if(!code||!/^\d{8}$/.test(code))throw Error('Open Connect Phone in iDrive and use its current address and pairing code.');
    let clientId=get(this.local,'bimmervision_client_id');
@@ -35,10 +36,16 @@ class CarSource {
    const response=await this.fetch('/api/v1/pair',{method:'POST',signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({code,clientId})});
    const info=await response.json().catch(()=>({}));
    if(!response.ok)throw Error(info.error||'Pairing failed. Reopen Connect Phone in iDrive.');
-   if(typeof info.token!=='string'||!info.token||typeof info.csrf!=='string'||!info.csrf)throw Error('Invalid pairing response. Reopen Connect Phone in iDrive.');
-   this.token=info.token;this.csrf=info.csrf;put(this.session,'bimmervision_bearer',this.token);put(this.session,'bimmervision_csrf',this.csrf);
+   if(!info.cookieSession && (typeof info.token!=='string'||!info.token||typeof info.csrf!=='string'||!info.csrf))throw Error('Invalid pairing response. Reopen Connect Phone in iDrive.');
+   this.applyCapabilities(info);
+   this.token=info.cookieSession?'':info.token;this.csrf=info.cookieSession?'':info.csrf;
+   put(this.session,'bimmervision_bearer',this.token);put(this.session,'bimmervision_csrf',this.csrf);
   }
   if(code){params.delete('code');const query=params.toString();this.history.replaceState({},'',this.location.pathname+(query?'?'+query:'')+(this.location.hash||''));}
+ }
+ applyCapabilities(value){
+  this.readOnly=value.readOnly===true;
+  this.canDelete=!this.readOnly;
  }
  close(){}
 }

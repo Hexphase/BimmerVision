@@ -265,7 +265,8 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   async function ensureCarSession() { /* Selected source owns pairing. */ }
   async function allowUsbLock(source){
-    if(source?.kind!=='usb' || source.canLock)return true;
+    if(source?.kind!=='usb')return source?.readOnly!==true;
+    if(source.canLock)return true;
     const dialog=document.getElementById('usbWriteDialog');
     if(dialog.open)return false;
     const choose=document.getElementById('usbWriteChoose'),cancel=document.getElementById('usbWriteCancel');
@@ -442,6 +443,21 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   // 5. Fetch USB Recordings & Group as Drives
   let libraryLoading=null, librarySignature=null;
+  let browserOverviews=new Map(), pendingOverviews=[];
+  function mergeBrowserOverviews(clips) {
+    const next=new Map();
+    for(const clip of clips){
+      const signature=[clip.bytes,clip.startMonotonicUs,clip.endMonotonicUs].join(':');
+      const cached=browserOverviews.get(clip.id);
+      if(clip.routeStatus==='indexing' && cached?.signature===signature)Object.assign(clip,cached.overview);
+      if(clip.routeStatus && clip.routeStatus!=='indexing'){
+        next.set(clip.id,{signature,overview:{route:clip.route,endpoints:clip.endpoints,routeStatus:clip.routeStatus}});
+      }
+    }
+    browserOverviews=next;
+    pendingOverviews=clips.filter(clip=>clip.routeStatus==='indexing')
+      .sort((a,b)=>String(b.startedAt||'').localeCompare(String(a.startedAt||''))).map(clip=>clip.id);
+  }
   function recordedLocationStatus(drive) {
     if (drive.segments.some(({clip}) => clip.routeStatus === 'indexing')) return 'Reading recorded location…';
     if (drive.segments.some(({clip}) => clip.routeStatus === 'failed')) return 'Could not read recorded location';
@@ -460,12 +476,18 @@ document.addEventListener("DOMContentLoaded", async () => {
     if(window.BVSourceManager.source!==librarySource)return;
     player.nativeAvailable = BimmerVisionPlayer.useNativePreview(capabilities.nativePreview === true, window.isSecureContext, typeof VideoDecoder !== "undefined", new URLSearchParams(location.search).get("playback") === "native");
     await ensureCarSession();
-    const res = await apiFetch("/api/v1/recordings");
+    const carCatalog=librarySource.kind==='car';
+    const selectedIds=new Set((selectedDrive?.segments||[]).map(seg=>seg.clip.id));
+    const priority=pendingOverviews.filter(id=>selectedIds.has(id));
+    const batch=priority.concat(pendingOverviews.filter(id=>!selectedIds.has(id))).slice(0,8);
+    const path=carCatalog ? '/api/v1/recordings?view=browser'+(batch.length?'&overview='+batch.join(','):'') : '/api/v1/recordings';
+    const res = await apiFetch(path);
     if (!res.ok) throw new Error("Could not reach car server API");
     const data = await res.json();
     if(window.BVSourceManager.source!==librarySource)return;
     if(quiet && !viewRecordings.classList.contains('active'))return;
     const rawClips = (data.recordings || []).filter(clip=>clip.complete===true);
+    if(carCatalog)mergeBrowserOverviews(rawClips);
     const signature=JSON.stringify(rawClips.map(c=>[c.id,c.locked,c.bytes,c.durationSeconds,c.routeStatus,(c.route||[]).length,c.endpoints,c.metrics]));
     if(onlyChanged && signature===librarySignature)return;
     librarySignature=signature;
@@ -632,6 +654,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
   window.BVSourceManager.subscribe(()=>{
     loadToken++;player.cancelLoad();hideLoadingModal();
+    browserOverviews.clear();pendingOverviews=[];
     activeClip=null;activeDrive=null;selectedDrive=null;detectedDrives=[];librarySignature=null;updatePlaybackBackup();
     homeTripTotals=null;renderHomeTrips();
     window.BVRecordingBackupAction.update(overviewBackupBtn,null,window.BVSourceManager.source?.kind);
@@ -655,7 +678,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     selectedDrive = drive;
-    window.BVRecordingBackupAction.update(overviewBackupBtn,drive,window.BVSourceManager.source?.kind);
+    const source = window.BVSourceManager.source;
+    window.BVRecordingBackupAction.update(overviewBackupBtn,drive,source?.kind==='car'&&source.readOnly?null:source?.kind);
     overviewPlayBtn.disabled=false;
 
     const isDriveLocked = drive.segments.length > 0 && drive.segments.every(s => s.clip.locked);
@@ -846,7 +870,9 @@ document.addEventListener("DOMContentLoaded", async () => {
   function updatePlaybackBackup() {
     const button = document.getElementById('backupPlaybackBtn');
     const kind = window.BVSourceManager.source?.kind;
-    const eligible = ['car','usb'].includes(kind) && activeClip?.complete === true &&
+    const tailnet = kind === 'car' && window.BVSourceManager.readOnly;
+    button.hidden = tailnet;
+    const eligible = !tailnet && ['car','usb'].includes(kind) && activeClip?.complete === true &&
       typeof activeClip.id === 'string' &&
       detectedDrives.some(drive => drive.segments.some(segment => segment.clip.id === activeClip.id));
     button.disabled = !eligible;
@@ -1343,7 +1369,8 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   let continueLocally=false, savingIdentity=false, localFallbackMapping=null;
   async function markClipIdentified(clipId) {
-    await cameraStore.save(clipId,player.cameraMapping);
+    const source = window.BVSourceManager.source;
+    await cameraStore.save(clipId,player.cameraMapping,source?.kind==='car'&&source.readOnly);
     sessionConfirmedClips.add(clipId);
   }
 

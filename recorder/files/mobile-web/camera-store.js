@@ -11,11 +11,15 @@ class CameraStore {
     const fallback=local?.mapping||local;
     return CameraStore.valid(fallback)?fallback:null;
   }
-  async save(id,mapping){
+  async save(id,mapping,browserOnly){
     const m={schemaVersion:1,confirmed:true,phase0:mapping.phase0,phase1:mapping.phase1,flipHalves:mapping.flipHalves};
     if(!CameraStore.valid(m))throw new Error('Confirm both camera pairs before saving.');
     let savedLocally=false;
     try{this.storage.setItem(this.key(id),JSON.stringify({mapping:m,pending:true}));savedLocally=true;}catch(_){}
+    if(browserOnly){
+      if(!savedLocally)throw new Error('Camera assignments could not be saved in this browser.');
+      return m;
+    }
     try{const r=await this.fetcher(`/api/v1/recordings/${encodeURIComponent(id)}/mapping.json`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(m)});if(!r.ok)throw new Error('HTTP '+r.status);}
     catch(cause){const error=new Error(savedLocally?'Camera assignments saved in this browser only. The server save failed.':'Camera assignments could not be saved. Check the connection and retry.');error.savedLocally=savedLocally;throw error;}
     try{this.storage.setItem(this.key(id),JSON.stringify({mapping:m,pending:false}));}catch(_){}

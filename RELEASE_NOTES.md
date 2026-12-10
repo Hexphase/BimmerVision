@@ -1,3 +1,11 @@
+# BimmerVision multi-app release
+
+- **BimmerVision 0.2.140 for iDrive 7** pairs with recorder 0.2.121. This release includes the split-screen home and storage views, recording widget, manual phone pairing, live session status, faster browser catalog, adaptive transfers and per-device disconnect controls.
+- **BimmerVision Diagnostics 0.2.12 for iDrive 7** adds top-level alarm and deep-sleep monitors. A shared parked capture records available head-unit evidence for both views. Finish the session to review findings or export a USB report.
+- **BimmerVision iDrive 8 Beta 0.2.106** has separate app and recorder IDs restricted to ID8. The beta targets x86-64 head units with factory Surround View. Live recording on iDrive 8 still requires vehicle verification.
+
+The root Store catalog includes all three apps and their matching tool dependencies. Each release has its own GitHub tag and downloadable artifacts.
+
 # BimmerVision 0.2.105
 
 Update BimmerVision and BimmerVision Recorder to **0.2.105** in MGU Store.

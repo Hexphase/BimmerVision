@@ -169,6 +169,7 @@ QRDisplay.prototype.connect = function () {
             w: p.readInt32LE(36),
             h: p.readInt32LE(40),
           };
+          self.caps=p.readUInt32LE(8);
           if (b.w >= 16 && b.h >= 100) self.box = b;
           if (self.readyLog !== flags) {
             self.readyLog = flags;
@@ -190,6 +191,8 @@ QRDisplay.prototype.connect = function () {
             self.offerEmbed = true;
           }
         }
+        if(type===0x4d520103 && p.length>=4 && self.onDial)self.onDial(p[0],p.readUInt16BE(1),p[3]);
+        if (type === 105 && p.length >= 12 && self.onTouch) self.onTouch(p.readUInt32LE(0), p.readFloatLE(4), p.readFloatLE(8));
         if (type === 103)
           self.report("renderer-error: " + p.toString("utf8").slice(0, 200));
         if (type === 0x4d520102 && p.length >= 12) {

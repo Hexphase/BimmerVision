@@ -1,0 +1,35 @@
+name: iDrive 8 Beta test result
+description: Report a successful test or a problem with BimmerVision iDrive 8 Beta.
+title: "[iDrive 8 Beta] "
+body:
+  - type: input
+    id: vehicle
+    attributes:
+      label: BMW model, model year, and full iDrive software version
+      placeholder: Model and year, software version shown in iDrive
+    validations:
+      required: true
+  - type: input
+    id: beta
+    attributes:
+      label: Beta version shown under Beta feedback
+    validations:
+      required: true
+  - type: dropdown
+    id: results
+    attributes:
+      label: What recorded?
+      options:
+        - All four views
+        - Some views
+        - No video
+        - The app or recorder could not start
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: What happened and did capture resume after closing the parking view?
+      description: Attach the latest diagnostic log from BimmerVision-iD8-Beta-Logs on your USB drive if available. Review the files before uploading. A screenshot of the status helps if you could not get a log.
+    validations:
+      required: true

@@ -1,0 +1,29 @@
+{
+  "name": "bimmervision-id8-beta",
+  "version": "0.2.106",
+  "description": "Experimental BimmerVision build for x86-64 iDrive 8 with factory Surround View. Camera compatibility is being tested. Report results at Hexphase/BimmerVision.",
+  "main": "src/app.js",
+  "license": "SEE LICENSE IN LICENSE",
+  "engines": {
+    "node": ">=8.9.4"
+  },
+  "mguHmi": [
+    "ID8"
+  ],
+  "oapAppSettings": {
+    "maxDiskUsage": 20971520,
+    "cpuLimit": 20,
+    "memoryThresholdKB": 98304,
+    "priority": "PRIO_LOW",
+    "visibility": "FOREGROUND",
+    "latencyClass": "LOW_PRIO_BACKGROUND",
+    "loggingId": "CAMS",
+    "userLoginRequired": false,
+    "backgroundPriority": 200,
+    "someipManifest": "manifest.json",
+    "startUpGroups": [
+      909,
+      929
+    ]
+  }
+}

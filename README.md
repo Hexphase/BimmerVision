@@ -44,9 +44,21 @@ Record your drives automatically, review all four cameras simultaneously, and ex
 </tr>
 </table>
 
-## Current release
+## Apps in MGU Store
 
-Install the BimmerVision app and recorder service together through MGU Store. Both are **0.2.105**. You can view saved clips on your phone while the car continues recording. Open **Recordings** in iDrive while parked with recording disabled to play saved clips. Press the knob to play or pause and turn it to seek. [Release notes](RELEASE_NOTES.md)
+Add **Hexphase/BimmerVision** as a GitHub source and select the **Releases** channel. Refresh the Store catalog. Select an app to install it with its matching companion.
+
+| App | Head unit | Release |
+| --- | --- | --- |
+| BimmerVision | iDrive 7 | [0.2.140](https://github.com/Hexphase/BimmerVision/releases/tag/v0.2.140), recorder 0.2.121 |
+| BimmerVision Diagnostics | iDrive 7 | [0.2.12](https://github.com/Hexphase/BimmerVision/releases/tag/diagnostics-v0.2.12), collector 0.2.12 |
+| BimmerVision iDrive 8 Beta | x86-64 iDrive 8 with factory Surround View | [0.2.106 prerelease](https://github.com/Hexphase/BimmerVision/releases/tag/id8-v0.2.106), beta recorder 0.2.106 |
+
+**Diagnose a parked car.** Open BimmerVision Diagnostics. The first item checks compatibility. Choose **Alarm trigger monitor** or **Head-unit deep sleep monitor** to start a parked capture. After returning to the car, finish monitoring in either view, review the findings, and export the report to USB. A cause can be identified only when the available logs report it. [Diagnostics instructions](apps/diagnostics/README.md)
+
+**Pair a phone manually.** On iDrive 7, open **Phone & Transfers → Connect Phone → Pairing details** for the IP address, port and eight-digit code. The connected-device view shows transfer activity and lets you disconnect the device.
+
+See the [release notes](RELEASE_NOTES.md) and [iDrive 8 beta testing instructions](apps/idrive8/README.md).
 
 ## Features
 
@@ -167,7 +179,7 @@ BimmerVision requires:
 
 **A standard rear-view camera alone is not sufficient.** BimmerVision requires the multi-camera Surround View system.
 
-**iDrive 8 and newer systems have not been tested.** These systems may handle camera access differently and should not be assumed compatible.
+**iDrive 8 has a separate experimental build.** Live camera operation still needs verification on an iDrive 8 vehicle. See the beta entry above for supported hardware and testing instructions.
 
 Compatibility and telemetry availability may vary between BMW models and configurations.
 
@@ -417,3 +429,9 @@ Located in the United States, I’m a Full Time Student, with a Day job as an An
 ---
 
 **BimmerVision — Every camera. Every drive.**
+
+### Repository and release layout
+
+The root `mgu-repo.json` declares every app and companion for MGU Store source builds. Stable iDrive 7 sources are in `idrive/` and `recorder/`. Diagnostics and iDrive 8 have independent projects under `apps/diagnostics/` and `apps/idrive8/`.
+
+Each app has a versioned GitHub release with its own packages and Store icon. Generate the combined catalog from those exact release assets with `node scripts/store-catalog.js <stable-assets> <diagnostics-assets> <id8-assets>`. Save the result as the root `catalog.json` and upload the same file as `catalog.json` on the existing `catalog` release after the versioned assets are available. The Releases channel reads that shared index.

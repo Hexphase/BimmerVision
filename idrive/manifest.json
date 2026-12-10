@@ -122,6 +122,12 @@
       "methods": [
         "playFile"
       ]
+    },
+    "de.bmw.infrastructure.VehicleInformation": {
+      "attributes": {
+        "DataPowerTrain2": "s"
+      },
+      "instances": "1"
     }
   },
   "services": {

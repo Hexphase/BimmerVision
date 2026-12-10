@@ -31,7 +31,7 @@ class ParkedPlayback{
    }catch(e){}finally{if(proxy)await proxy.shutdown().catch(()=>{});this.connecting=false}
  }
  stop(){
-   this.epoch++;this.key=null;
+   this.epoch++;this.key=null;this.playing=null;
    if(this.worker){this.worker.kill();this.worker=null}
    if(this.file){try{fs.unlinkSync(this.file)}catch(e){}this.file=null}
    this.state={};
@@ -40,6 +40,13 @@ class ParkedPlayback{
  close(){this.stop();this.denied=null;this.gearEpoch=(this.gearEpoch||0)+1;this.gear=null;
    if(this.proxy){this.proxy.shutdown().catch(()=>{});this.proxy=null}}
  available(status){return allowed(status,this.gear,clock())}
+ lockReader(command,library){
+   const clip=this.playing;
+   if(!clip||clip.library!==library||clip.volume!==command.volumeToken||clip.id!==command.clipId||
+      !this.state.file||this.state.key!==command.playbackKey||this.key!==command.playbackKey)
+     throw Error('The playing recording changed.');
+   return clip.reader;
+ }
  async releasePlayer(){
    const closed=this.workerClosed;
    this.stop();
@@ -78,6 +85,7 @@ class ParkedPlayback{
      this.file='/dev/shm/mgu-video-bv-'+crypto.randomBytes(12).toString('hex')+'.frame';
      const frame=fs.openSync(this.file,'wx+',384);fds.unshift(frame);
      worker=cp.spawn(process.execPath,[path.join(__dirname,'parked-feed.js')],{uid:65534,gid:44,stdio:['ignore','ignore','ignore'].concat(fds,'ipc')});
+     this.playing={library:lib,id:cmd.id,volume:cmd.volume,reader:release};
      this.worker=worker;this.workerClosed=new Promise(resolve=>worker.once('close',resolve));let wrote=false;
      worker.on('message',msg=>{if(epoch===this.epoch&&Number.isFinite(msg.position)&&msg.position>=cmd.seek-.1){
        wrote=true;this.state={key:cmd.key,position:msg.position,quad:msg.quad===true,file:this.file};}});

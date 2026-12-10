@@ -16,7 +16,7 @@ function auditBuffer(name,buffer,{depth=0,expectedDeviceIdentity=null}={}){
  if(buffer.length>MAX_FILE){add('oversized-audit-input',name);return out;}
  if(depth>6){add('archive-recursion-limit',name);return out;}
  // The homepage demo is the exact video already distributed by BimmerVision-Web.
- const publicDemo = /^(?:recorder\/)?files\/mobile-web\/assets\/dashcam-demo\.mp4$/.test(original)
+ const publicDemo = /^(?:apps\/idrive8\/)?(?:recorder\/)?files\/mobile-web\/assets\/dashcam-demo\.mp4$/.test(original)
    && crypto.createHash('sha256').update(buffer).digest('hex') === '432e5f0242661b003f4c022ffe16802e236a9b2baf38b933d33733bb028968e7';
  if(!publicDemo && /\.(?:bvr|m4v|mp4|mov|jsonl|pcap|pcapng)$/i.test(name))add('recording-or-capture-file',name);
  if(/(?:^|\/)(?:hardware\.json|google-drive-client\.json|google-device-client\.json|state\.json|state\.bak|key\.pem|cert\.pem)$/i.test(name))add('private-runtime-file',name);
@@ -41,8 +41,11 @@ function auditBuffer(name,buffer,{depth=0,expectedDeviceIdentity=null}={}){
  const credentials=/(?:["']?(?:access_token|refresh_token|client_secret|accessToken|refreshToken|clientSecret|bearer|csrf|password)["']?)\s*[:=]\s*["']([^"'\r\n]{16,4096})["']/g;
  while((m=credentials.exec(text))){if((m[1]===SYNTHETIC_DEVICE||hash(m[1])==='1ba8ed1e956b'&&/(?:^|\/)tests\/google-device-provisioning\.test\.js$/.test(original)||/^(?:FAKE|TEST|EXAMPLE|PLACEHOLDER)/i.test(m[1])||/^(?:candidate-refresh|expired-candidate)$/.test(m[1])&&/(?:^|\/)tests\/google-drive\.test\.js$/.test(original))&&fixture(original))add('synthetic-credential-fixture',m[1],m.index,'review');else add('credential-field-payload',m[1],m.index);}
  const vins=/(?<![A-Za-z0-9])[A-HJ-NPR-Z0-9]{13}[0-9]{4}(?![A-Za-z0-9])/g;while((m=vins.exec(text)))if(/[A-HJ-NPR-Z]/.test(m[0])&&validVIN(m[0]))add('vehicle-identification-number',m[0],m.index);
+ // This exact upstream AUTHORS file accompanies Broadway's BSD license.
+ const broadwayAttribution = /(?:^|\/)src\/lib\/broadway\/AUTHORS$/.test(original) &&
+   crypto.createHash('sha256').update(buffer).digest('hex') === '37210199d882c38457bd1851360a42f5bab81ae13e854482f0c3ad7ff75c7120';
  const emails=/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
- while((m=emails.exec(text))){const value=m[0],domain=value.split('@')[1].toLowerCase();if(/@\d+\.\d+\.\d+\.tgz$/.test(value)||/(^|\.)(example\.(com|org|net)|invalid|test)$/.test(domain))continue;const publicContact=['b745bde917ea','68de8dca0982'].includes(hash(value))&&(/(?:^|\/)(privacy|terms)\.html$/.test(original)&&hash(value)==='b745bde917ea'||/(?:^|\/)vendor\/spark-md5-LICENSE$/.test(original)&&hash(value)==='68de8dca0982');add(publicContact?'required-public-contact-or-attribution':'email-address',value,m.index,publicContact?'review':'blocker');}
+ while((m=emails.exec(text))){const value=m[0],domain=value.split('@')[1].toLowerCase();if(/@\d+\.\d+\.\d+\.tgz$/.test(value)||/(^|\.)(example\.(com|org|net)|invalid|test)$/.test(domain))continue;const publicContact=broadwayAttribution||['b745bde917ea','68de8dca0982'].includes(hash(value))&&(/(?:^|\/)(privacy|terms)\.html$/.test(original)&&hash(value)==='b745bde917ea'||/(?:^|\/)vendor\/spark-md5-LICENSE$/.test(original)&&hash(value)==='68de8dca0982');add(publicContact?'required-public-contact-or-attribution':'email-address',value,m.index,publicContact?'review':'blocker');}
  const ips=/(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])/g;
  while((m=ips.exec(text))){const v=m[0],a=v.split('.').map(Number);if(a.some(x=>x>255))continue;if(a[0]===127||v==='0.0.0.0'||v==='255.255.255.255'||a[0]===192&&a[1]===0&&a[2]===2||a[0]===198&&a[1]===51&&a[2]===100||a[0]===203&&a[1]===0&&a[2]===113)continue;
   if(v===DNS&&/(?:^|\/)privacy\.html$/.test(original))continue;

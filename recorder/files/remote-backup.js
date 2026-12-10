@@ -117,7 +117,7 @@ RemoteBackup.prototype.cancel = function () {
   });
   this.clipReaders.clear();
 };
-RemoteBackup.prototype.command = async function (command, network) {
+RemoteBackup.prototype.command = async function (command, network, authorize) {
   if (
     !command ||
     typeof command.id !== "string" ||
@@ -143,8 +143,9 @@ RemoteBackup.prototype.command = async function (command, network) {
     this.cancel();
     await this.google.disconnect();
   } else if (command.action === "settings") {
+    if (authorize) authorize();
     if (!this.data.account) throw Error("Set up Remote Backup first");
-    var s = this.data.settings;
+    var previous = this.data.settings, s = Object.assign({},previous);
     if (typeof command.autoUpload === "boolean") {
       s.autoUpload = command.autoUpload;
       if (!s.autoUpload) this.cancel();
@@ -158,7 +159,9 @@ RemoteBackup.prototype.command = async function (command, network) {
       this.cancel();
       this.scanAt = 0;
     }
-    await this.save();
+    this.data.settings = s;
+    try { await this.save(); }
+    catch (error) { if (this.data.settings===s) this.data.settings=previous; throw error; }
   } else if (command.action === "retry") {
     this.retryAt = 0;
     this.quotaAt = 0;

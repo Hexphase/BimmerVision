@@ -6,6 +6,8 @@
   "SID_HOME_REAR": "Connect Phone",
   "SID_HOME_LEFT": "",
   "SID_HOME_RIGHT": "",
+  "SID_ABOUT_WIDGET_TAP": "Widget tap: Open app",
+  "SID_ABOUT_FORGET": "Forget paired phones",
   "SID_HOME_AUTO": "Back",
   "SID_HOME_TITLE": "BimmerVision",
   "SID_HOME_DELETE": "Delete all recordings…",

@@ -1,6 +1,6 @@
 "use strict";
 var fs = require("fs");
-var path = require("path");
+var io = require("./io");
 function checksum(buf) {
   var sum = 0;
   for (var i = 0; i < 512; i++) sum += buf[i];
@@ -33,37 +33,31 @@ function entry(file, name) {
     });
   });
 }
-function writeFile(res, file, size, pad) {
-  return new Promise(function (resolve, reject) {
-    var read = 0;
-    var rs = fs.createReadStream(file, {
-      highWaterMark: 65536,
-      flags: fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW,
-    });
-    rs.on("data", function (chunk) {
-      read += chunk.length;
-      if (!res.write(chunk)) rs.pause();
-    });
-    res.on("drain", function () {
-      rs.resume();
-    });
-    rs.on("end", function () {
-      if (read !== size) {
-        reject(new Error("Recording read interrupted"));
-        return;
-      }
-      if (pad) res.write(Buffer.alloc(pad));
-      resolve();
-    });
-    rs.on("error", reject);
-  });
+async function writeFile(res, file, size, pad, readAt) {
+  var fd = await io.open(file,fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0));
+  try {
+    for (var pos = 0; pos < size;) {
+      var bytes = await readAt(fd,Math.min(65536,size-pos),pos);
+      if (!bytes.length) throw Error("Recording read interrupted");
+      pos += bytes.length;
+      if (!res.write(bytes)) await new Promise(function(resolve,reject) {
+        function clean(){res.removeListener("drain",drained);res.removeListener("close",closed);res.removeListener("error",failed);}
+        function drained(){clean();resolve();}
+        function closed(){failed(Error("Download cancelled"));}
+        function failed(e){clean();reject(e);}
+        res.once("drain",drained);res.once("close",closed);res.once("error",failed);
+        if(res.destroyed)closed();
+      });
+    }
+    if (pad) res.write(Buffer.alloc(pad));
+  } finally { await io.close(fd); }
 }
 module.exports = {
-  bundle: async function (res, files) {
+  bundle: async function (res, files, readAt) {
     for (var i = 0; i < files.length; i++) {
       var item = await entry(files[i].path, files[i].name);
       res.write(header(item.name, item.size));
-      await writeFile(res, item.file, item.size, item.pad);
+      await writeFile(res, item.file, item.size, item.pad, readAt || io.readAt);
     }
     res.write(Buffer.alloc(1024));
   },

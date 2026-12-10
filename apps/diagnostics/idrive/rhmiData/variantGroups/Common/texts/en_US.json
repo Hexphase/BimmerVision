@@ -1,0 +1,10 @@
+{
+  "SID_HOME_TITLE": "BimmerVision Diagnostics",
+  "SID_CAMERAS_TITLE": "BimmerVision Diagnostics",
+  "SID_HOME_STATUS": "Choose a diagnostic while parked.",
+  "SID_HOME_ALL": "Check car compatibility",
+  "SID_HOME_FRONT": "Alarm trigger monitor",
+  "SID_HOME_REAR": "Head-unit deep sleep monitor",
+  "SID_HOME_LEFT": "Camera diagnostics",
+  "SID_HOME_MORE": "Recorder, USB and parked history"
+}

@@ -22,8 +22,8 @@ async function measure(guard,space,now,checkIntent){
    if(now()-began>=15000000)break;
   }
   await guard.check(fd);
-  var rate=total/Math.max(1,now()-began),worstFlushMs=Math.round(worstFlushUs/1000);
-  return {bytes:total,mbps:Math.round(rate*10)/10,worstFlushMs:worstFlushMs,
+  var measuredAtUs=now(),rate=total/Math.max(1,measuredAtUs-began),worstFlushMs=Math.round(worstFlushUs/1000);
+  return {bytes:total,measuredAtUs:measuredAtUs,mbps:Math.round(rate*10)/10,worstFlushMs:worstFlushMs,
     result:rate<3?'slow':rate<10||worstFlushMs>=2000?'limited':'headroom'};
  }finally{
   if(fd!==null)try{await io.close(fd);}catch(ignore){}

@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "components": [
+    {
+      "id": "bimmervision-diagnostics",
+      "kind": "app",
+      "title": "BimmerVision Diagnostics",
+      "path": "idrive",
+      "manifest": "mgu-app.json",
+      "icon": "store-icon.png",
+      "requires": {
+        "bimmervision-diagnostics-collector": "0.2.12"
+      },
+      "build": {
+        "node": "idrive/build-store.js",
+        "output": "idrive/store-output.tgz"
+      }
+    },
+    {
+      "id": "bimmervision-diagnostics-collector",
+      "kind": "tool",
+      "title": "BimmerVision Diagnostics Collector",
+      "path": "collector",
+      "optional": true
+    }
+  ]
+}

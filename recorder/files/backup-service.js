@@ -145,22 +145,30 @@ BackupService.prototype.sampleUploadPermission = function () {
   if (this.lastUploadPermission === false && allowed && this.worker) this.worker.retryAt = 0;
   this.lastUploadPermission = allowed;
 };
-BackupService.prototype.command = function (value) {
+BackupService.prototype.command = function (value, authorize) {
   var self = this, phoneMutation = this.phoneMutation, queueMutation = this.queueMutation;
   if (!value) return Promise.resolve();
   var next = this.commands.then(async function () {
     if (phoneMutation) await phoneMutation;
     if (queueMutation) await queueMutation;
+    if (authorize) {
+      authorize();
+      if (self.closed) throw Error("Remote backup stopped.");
+      var status = self.status();
+      if (!status.configured || (typeof value.pauseRecording==="boolean" && !status.autoUpload))
+        throw Object.assign(Error("Remote backup settings changed."),{statusCode:409});
+    }
     if (self.closed) return;
     if (value.id === self.worker.data.lastCommandId) return;
     try {
       if (value.action === "setup") await self.refreshWifi();
-      await self.worker.command(value, self.wifi);
+      await self.worker.command(value, self.wifi, authorize);
       self.message = "";
     } catch (e) {
       self.message = /Wi-Fi|Set up|credentials/.test(e.message)
         ? e.message
         : "Remote backup command could not be completed";
+      if (authorize) { if(e.statusCode)throw e; throw Object.assign(Error(self.message),{statusCode:409}); }
     }
   });
   next = this.wakeAfter(next);
@@ -171,11 +179,11 @@ BackupService.prototype.queueRequest = function (body, mutate) {
   if (!this.queue) this.queue = new (require("./backup-queue").Queue)(this);
   return mutate ? this.wakeAfter(this.queue.change(body)) : this.queue.status();
 };
-BackupService.prototype.phoneRequest = function(action, jobId, body) {
-  var result = this.handlePhoneRequest(action, jobId, body);
+BackupService.prototype.phoneRequest = function(action, jobId, body, readAt) {
+  var result = this.handlePhoneRequest(action, jobId, body, readAt);
   return action === "status" ? result : this.wakeAfter(result);
 };
-BackupService.prototype.handlePhoneRequest = async function(action, jobId, body) {
+BackupService.prototype.handlePhoneRequest = async function(action, jobId, body, readAt) {
   if (!this.phone) throw Error("Phone backup unavailable");
   if (action === "status") {
     if (this.queueMutation) await this.queueMutation;
@@ -213,7 +221,7 @@ BackupService.prototype.handlePhoneRequest = async function(action, jobId, body)
       return await this.phone.register(jobId, body);
     } finally {this.mutations--; if(this.phoneMutation === registerMutation) this.phoneMutation = null; finishRegister();}
   }
-  if (action !== "claim" && action !== "enqueue") return this.phone[action](jobId, body);
+  if (action !== "claim" && action !== "enqueue") return this.phone[action](jobId, body, readAt);
   if (this.queueEditing && this.queueMutation) await this.queueMutation;
   var self = this, commands = this.commands, queueMutation = this.queueMutation, finishMutation;
   if (this.mutations || this.phone.live()) throw Error("A phone upload or library change is already active");

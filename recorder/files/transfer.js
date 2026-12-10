@@ -4,6 +4,8 @@ var fs = require("fs");
 var crypto = require("crypto");
 var browser = require("./browser");
 var pack = require("./pack");
+var fileIO = require("./io");
+var RecordingReadBudget = require("./recording-read-budget").RecordingReadBudget;
 var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // Only these user-owned HTTPS sites can connect directly to the car API.
 var HOSTED_ORIGINS = ["https://hexphase.github.io", "https://bimmervision.app"];
@@ -41,8 +43,19 @@ function fingerprint(cert) {
     .update(Buffer.from(match[1].replace(/\s/g, ""), "base64"))
     .digest("hex");
 }
+var phones = require("./remembered-iphones");
+var DIGEST = /^[a-f0-9]{64}$/;
+function nativePhone(req) {
+  return req.headers["x-bv-iphone"] === "1" && !req.headers.origin && !req.headers.cookie &&
+    !req.headers.referer && !Object.keys(req.headers).some(function (name) { return name.indexOf("sec-fetch-") === 0; });
+}
 function Transfer(o) {
+  this.disconnectedPhones = new Set();
+  this.rememberedPhonesFile = o.rememberedPhonesFile;
   this.library = o.library;
+  this.tailnet = o.tailnet || null;
+  this.reads = o.reads || {active:0};
+  this.carSettings = o.carSettings || null;
   this.backup = o.backup || null;
   this.lease = o.lease || null;
   this.mapTiles = new (require("./map-tiles").MapTiles)();
@@ -76,9 +89,12 @@ function Transfer(o) {
   this.localQueue = Promise.resolve();
   this.local = null;
   this.streams = new Set();
+  this.phoneResponses = new Map();
   this.lastDownload = null;
+  this.pairPhase = "waiting";
+  this.pairStartedAt = 0;
+  this.pairAttempt = 0;
   this.viewerUntil = 0;
-  this.active = 0;
   this.generation = 0;
   this.current = null;
   this.session = null;
@@ -90,6 +106,75 @@ function Transfer(o) {
   this.desiredVisit = null;
   this.stopping = null;
 }
+Object.defineProperty(Transfer.prototype, "active", {
+  get:function(){return this.reads.active;},
+  set:function(value){this.reads.active=value;}
+});
+// Read only as much as the current recording policy permits. All production
+// download formats share the same pacing queue, including phone-backup ranges.
+Transfer.prototype.fileReader = function (key, check, verify, sample) {
+  var self = this, yielded = false;
+  if (!this.reads.evidence || this.reads.evidence.key !== key)
+    this.reads.evidence = {key:key, budget:new RecordingReadBudget()};
+  var budget = this.reads.evidence.budget;
+  function wait(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); }
+  function yieldToWriter(state) {
+    if (!state) return false;
+    if (state.finalizing) return true;
+    var queued = Math.max(state.queuedBytes || 0, state.metrics && state.metrics.queuedBytes || 0);
+    if (!queued) return false;
+    if (!yielded) { yielded = true; return true; }
+    return !state.activeId || queued > RECORDING_BACKLOG_BYTES;
+  }
+  async function chunk(fd, maximum, pos, checkSource) {
+    var state;
+    for (;;) {
+      check();
+      if (checkSource) await checkSource();
+      if (!yieldToWriter(await self.status(true))) {
+        var checking = self.now();
+        if (verify) await verify();
+        if (sample) sample.metadataCheckMs += Math.max(0,self.now()-checking);
+        state = await self.status(true);
+        if (!yieldToWriter(state)) break;
+      }
+      if (sample) sample.recordingWaitMs += 25;
+      await wait(25);
+    }
+    check();
+    var limit = self.devMode ? 0 : self.explicitBandwidth ? self.bandwidth : budget.limit(state, self.now());
+    // Continue checking capture pressure at least every 256 KiB while recording.
+    var active = state && (state.activeId || state.recordingTransferActive);
+    var size = Math.min(maximum, limit ? Math.max(32768,limit/32) : active ? 262144 : 1048576);
+    var started = self.now(), bytes = await fileIO.readAt(fd,size,pos), ended = self.now();
+    if (bytes.length !== size) throw failure(503,"Recording read interrupted");
+    if (size >= 32768) budget.observe(size,ended-started,ended);
+    if (sample) {
+      sample.limitBytesPerSecond = limit || null;
+      sample.readBytesPerSecond = Math.round(budget.readBytesPerSecond);
+      if (limit) sample.paced = true;
+    }
+    if (limit) {
+      var turn = (self.reads.pacing || Promise.resolve()).then(function () {
+        return wait(Math.ceil(size*1000/limit));
+      });
+      self.reads.pacing = turn;
+      await turn;
+    }
+    check();
+    return bytes;
+  }
+  async function readAt(fd, size, pos, checkSource) {
+    var parts = [], done = 0;
+    while (done < size) {
+      var bytes = await chunk(fd,size-done,pos+done,checkSource);
+      if (bytes.length === size) return bytes;
+      parts.push(bytes); done += bytes.length;
+    }
+    return Buffer.concat(parts,done);
+  }
+  return {chunk:chunk,readAt:readAt};
+};
 Transfer.prototype.refreshLease = function (id, fallback) {
   var at = fallback;
   if (this.lease) { var latest = this.lease(); if (!latest || latest.visit !== id) return null; at = latest.atMs; }
@@ -97,6 +182,7 @@ Transfer.prototype.refreshLease = function (id, fallback) {
   return typeof at === "number" && isFinite(at) && at <= now && now - at < 3000 ? at : null;
 };
 Transfer.prototype.alive = function () {
+  if (this.tailnet) return this.tailnet.isCurrent(this);
   if (this.devMode) return true;
   if (this.current) { var fresh = this.refreshLease(this.current, this.lastBeat); if (fresh !== null) this.lastBeat = fresh; else { this.stop(); return false; } }
   if (this.current && this.now() - this.lastBeat >= 3000) {
@@ -156,8 +242,11 @@ Transfer.prototype.visit = function (id, observedAtMs) {
       });
       function onRequest(req, res) {
         self.handle(req, res, generation).catch(function (e) {
-          if (req.method === "POST" && (req.url || "").split("?")[0] === "/api/v1/pair" && self.onPair)
-            self.onPair(e.statusCode || 500);
+          if (req.method === "POST" && (req.url || "").split("?")[0] === "/api/v1/pair") {
+            if (self.generation === generation && !self.session && self.pairPhase === "connecting")
+              self.pairPhase = "failed";
+            if (self.onPair) self.onPair(e.statusCode || 500);
+          }
           if (!res.headersSent)
             self.json(res, e.statusCode || 500, {
               error: e.statusCode ? e.message : "Transfer unavailable",
@@ -294,6 +383,8 @@ Transfer.prototype.stop = function (preserveVisit) {
   if (!preserveVisit) this.desiredVisit = null;
   if (this.stopping) return this.stopping;
   this.current = null;
+  this.pairPhase = "waiting";
+  this.pairStartedAt = 0;
   this.code = "";
   this.viewerUntil = 0;
   this.fp = "";
@@ -345,6 +436,7 @@ Transfer.prototype.stop = function (preserveVisit) {
   return this.stopping;
 };
 Transfer.prototype.acceptHost = function (req) {
+  if (this.tailnet) return req.headers.host === this.tailnet.authority();
   var host = req.headers.host || "";
   if (this.devMode || /^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(host)) return true;
   var address=this.requestHost(req);
@@ -354,28 +446,122 @@ Transfer.prototype.acceptHost = function (req) {
     host === address
   );
 };
+// Count response payloads for this authenticated session across ranged reads,
+ // ZIP/TAR exports and phone backup chunks. The recorder never scans a file for UI metrics.
+Transfer.prototype.trackViewerResponse = function (session, response) {
+  const now = this.now;
+  const sample = session.traffic || (session.traffic = {buckets:[], open:0, last:0});
+  sample.open++;
+  const originalWrite = response.write, originalEnd = response.end;
+  function count(chunk) {
+    if (!chunk || response.statusCode >= 400) return;
+    const bytes = Buffer.isBuffer(chunk) ? chunk.length : Buffer.byteLength(chunk);
+    const time = now(), second = Math.floor(time / 1000);
+    sample.last = time;
+    sample.buckets = sample.buckets.filter(b => second - b.second < 4);
+    const last = sample.buckets[sample.buckets.length-1];
+    if (last && last.second === second) last.bytes += bytes;
+    else sample.buckets.push({second:second, bytes:bytes, first:time});
+  }
+  response.write = function(chunk) { count(chunk); return originalWrite.apply(this,arguments); };
+  response.end = function(chunk) { count(chunk); return originalEnd.apply(this,arguments); };
+  function done() {
+    response.removeListener("close",done); response.removeListener("finish",done);
+    sample.open--;
+  }
+  response.once("finish",done); response.once("close",done);
+};
+Transfer.prototype.viewerTraffic = function () {
+  const sample = this.session && this.session.traffic, now = this.now();
+  if (!sample || (!sample.open && (!sample.last || now-sample.last>1500))) return null;
+  const buckets = sample.buckets.filter(b => Math.floor(now/1000)-b.second<4);
+  const bytes = buckets.reduce((sum,b) => sum+b.bytes,0);
+  return {bytesPerSecond:bytes / Math.max(1,buckets.length ? (now-buckets[0].first)/1000 : 1)};
+};
+Transfer.prototype.forceDisconnect = function (handle) {
+  if (!handle || !this.session || this.session.handle !== handle) return false;
+  if (this.session.rememberedId) this.disconnectedPhones.add(this.session.rememberedId);
+  this.session = null;
+  this.viewerUntil = 0;
+  this.lastDownload = null;
+  this.backupHandoff = null;
+  this.claimed = false;
+  this.pairPhase = "disconnected";
+  this.code = code();
+  if (this.backup && this.backup.phone) this.backup.phone.revoke();
+  this.streams.forEach(s => s.destroy());
+  this.sockets.forEach(s => s.destroy());
+  return true;
+};
 Transfer.prototype.viewerConnected = function (on) {
-  return !!this.session && this.viewerUntil > this.now() && (on === undefined ? this.alive() : on);
+  return !!this.session && (this.viewerUntil > this.now() || !!(this.session.traffic && this.session.traffic.open)) && (on === undefined ? this.alive() : on);
+};
+Transfer.prototype.connectionPhase = function (on) {
+  if (!on) return "waiting";
+  if (this.pairPhase === "connecting" && this.now() - this.pairStartedAt >= 90000) return "failed";
+  // A catalog scan may legitimately outlive a foreground heartbeat interval.
+  if (this.session && !this.session.catalogRequests && !this.viewerConnected(on) &&
+      this.pairPhase !== "failed") return "disconnected";
+  return this.pairPhase;
+};
+Transfer.prototype.beginPairing = function () {
+  if (this.connectionPhase(true) !== "connecting") {
+    this.pairStartedAt = this.now();
+    this.pairAttempt++;
+  }
+  this.pairPhase = "connecting";
+};
+Transfer.prototype.savedSessionValid = function (registered) {
+  var s=this.session;
+  if (!s || !s.rememberedId || !s.rememberedDigest || !this.rememberedPhonesFile) return false;
+  if (!this.active && !this.streams.size && this.now()-this.viewerUntil>75000) return false;
+  return equal((registered || phones.read(this.rememberedPhonesFile))[s.rememberedId],s.rememberedDigest);
+};
+Transfer.prototype.canContinueSession = function () {
+  const session = this.session;
+  if (!session) return false;
+  if (session.rememberedId) return this.savedSessionValid();
+  return !session.backupViewer && (session.nativeClient || session.browserViewer) &&
+    (this.viewerConnected(true) || session.catalogRequests > 0);
+};
+Transfer.prototype.backgroundOnly = function () {
+  var access=this.lease && this.lease();
+  return !!(access && access.background);
 };
 Transfer.prototype.info = function () {
-  var on = this.alive();
+  var on = this.alive(), access=this.lease && this.lease(), showCode=on && !(access && access.background) && !this.claimed;
+  var viewerConnected = this.viewerConnected(on);
   return {
     on: on,
+    visit: access && access.screenVisit || this.current,
+    connectionPhase: this.connectionPhase(on),
+    pairAttempt: this.pairAttempt,
+    catalogStarted: !!(this.session && (this.session.catalogRequests || this.session.catalogLoaded)),
     endpoint: on ? "https://" + this.host + ":" + this.boundHttpsPort : "",
     url:
-      on && !this.claimed
+      showCode
         ? "http://" + this.host + ":" + this.boundHttpPort + "/?code=" + this.code
         : "",
     localAddress: on && (this.local||this.primaryLocal) ? "http://"+(this.local?this.local.host:this.host)+":"+this.boundHttpPort : "",
-    localUrl: on && (this.local||this.primaryLocal) && !this.claimed ? "http://"+(this.local?this.local.host:this.host)+":"+this.boundHttpPort+"/?code="+this.code : "",
-    code: on && !this.claimed ? this.code : "",
+    localUrl: showCode && (this.local||this.primaryLocal) ? "http://"+(this.local?this.local.host:this.host)+":"+this.boundHttpPort+"/?code="+this.code : "",
+    code: showCode ? this.code : "",
     download: this.lastDownload ? Object.assign({}, this.lastDownload, {
       elapsedMs: Math.max(0,(this.lastDownload.endedAtMs || this.now())-this.lastDownload.startedAtMs),
       bytesPerSecond: this.lastDownload.sentBytes / Math.max(0.001,((this.lastDownload.endedAtMs || this.now())-this.lastDownload.startedAtMs)/1000)
     }) : null,
     fingerprint: on ? this.fp : "",
+    iphoneVerification: on && this.session && this.session.iphoneCommitment && !this.session.rememberedId ?
+      crypto.createHash("sha256").update(this.fp + this.session.iphoneCommitment).digest("hex").slice(0, 10).toUpperCase() : "",
     paired: !!this.session,
-    viewerConnected: this.viewerConnected(on),
+    sessionHandle: on && this.session ? this.session.handle : null,
+    clientKind: on && this.session ? (this.session.browserViewer ? "browser" : (this.session.nativeClient || this.session.rememberedId || this.session.iphoneCommitment) ? "phone" : "device") : null,
+    phoneGoogleBackup: !!(on && this.session && this.session.googleBackupUntil > this.now()),
+    viewerTraffic: this.viewerTraffic(),
+    viewerConnected: viewerConnected,
+    browserConnected: !!(viewerConnected && this.session.browserViewer),
+    phoneConnected: !!(on && this.session && !this.session.browserViewer &&
+      (viewerConnected || this.session.catalogRequests > 0) &&
+      (this.session.nativeClient || this.session.iphoneCommitment || this.session.rememberedId)),
     error: "",
   };
 };
@@ -463,6 +649,7 @@ Transfer.prototype.cors = function (req, res) {
   return true;
 };
 Transfer.prototype.auth = function (req, mutation) {
+  if (this.tailnet) { this.tailnet.authorize(req); return this.session; }
   if (this.devMode && !mutation) {
     if (!this.session) {
       this.session = { token: secret(), csrf: secret(), clientId: "00000000-0000-4000-8000-000000000000" };
@@ -500,6 +687,33 @@ Transfer.prototype.auth = function (req, mutation) {
   }
   throw failure(401, "Invalid credentials");
 };
+Transfer.prototype.connectedSavedPhone = function(){
+  var s=this.session;
+  return s&&this.current&&(this.active||this.viewerConnected(true))?(s.sourcePhoneId||s.rememberedId||null):null;
+};
+Transfer.prototype.revokeSavedPhones = function(ids){
+  function removed(s){return s&&ids.includes((s.sourcePhoneId||s.rememberedId||s.clientId||"").toLowerCase());}
+  this.phoneResponses.forEach(function(s,response){if(removed(s))response.destroy();});
+  if(removed(this.session)){
+    this.session=null;this.viewerUntil=0;this.pairPhase="disconnected";this.claimed=false;
+    this.backupHandoff=null;this.code=code();
+    if(this.backup&&this.backup.phone)this.backup.phone.revoke();
+  }else if(removed(this.backupHandoff)){
+    this.backupHandoff=null;this.code=code();
+  }
+};
+Transfer.prototype.issueSession = function (clientId, confirmViewerReady, backupViewer) {
+  if (!this.devMode) {
+    this.claimed = true;
+    this.code = "";
+  }
+  this.beginPairing();
+  this.session = { handle:crypto.randomBytes(16).toString("hex"), token: secret(), csrf: secret(), clientId: clientId,
+    confirmViewerReady: confirmViewerReady, backupViewer: backupViewer,
+    catalogLoaded: false, catalogRequests: 0 };
+  this.pairPhase = "paired";
+  this.viewerUntil = this.now() + 15000;
+};
 Transfer.prototype.handle = async function (req, res, generation) {
   this.headers(res);
   if (req.socket && req.socket.setTimeout) req.socket.setTimeout(10000);
@@ -511,10 +725,19 @@ Transfer.prototype.handle = async function (req, res, generation) {
   live();
   if (!this.acceptHost(req)) throw failure(403, "Invalid host");
   var route = (req.url || "").split("?")[0];
-  if (route.indexOf("/api/v1/") === 0 && this.cors(req, res)) return;
-  if (req.method === "GET" || req.method === "HEAD") {
+  if (this.tailnet && await this.tailnet.route(req,res,route) !== false) return;
+  if (this.backgroundOnly() && route!=="/api/v1/iphone/reconnect" && route!=="/api/v1/iphone/forget") {
+    if (!this.canContinueSession() || route.indexOf("/api/v1/")!==0 ||
+        route==="/api/v1/pair" || route==="/api/v1/iphone/remember" || route==="/api/v1/phone-backup/link")
+      throw failure(403,"Open Connect Phone on iDrive to pair a new device");
+    this.auth(req,req.method!=="GET");
+  }
+  if (!this.tailnet && route.indexOf("/api/v1/") === 0 && this.cors(req, res)) return;
+  if ((!this.tailnet || route.indexOf("/api/v1/") !== 0) && (req.method === "GET" || req.method === "HEAD")) {
     var asset = browser.asset(route);
     if (asset) {
+      if (req.method === "GET" && !this.claimed && route === "/" && req.url === "/?code=" + this.code)
+        this.beginPairing();
       res.writeHead(200, {
         "Content-Type": asset.type,
         "Content-Length": Buffer.byteLength(asset.body),
@@ -535,13 +758,52 @@ Transfer.prototype.handle = async function (req, res, generation) {
   var tileMatch = /^\/api\/v1\/tiles\/(\d+)\/(\d+)\/(\d+)\.png$/.exec(route);
   if (tileMatch && req.method === "GET") {
     try {
-      var tileBytes = await this.mapTiles.read(tileMatch[1], tileMatch[2], tileMatch[3], req.headers.referer);
+      var tileBytes = await this.mapTiles.read(tileMatch[1], tileMatch[2], tileMatch[3], this.tailnet ? null : req.headers.referer);
       res.writeHead(200, {"Content-Type":"image/png","Content-Length":tileBytes.length,"Cache-Control":"public, max-age=604800"});
       res.end(tileBytes);
     } catch (error) {
       res.writeHead(503, {"Cache-Control":"no-store"});
       res.end();
     }
+    return;
+  }
+  if (route === "/api/v1/iphone/remember" || route === "/api/v1/iphone/reconnect" || route === "/api/v1/iphone/forget") {
+    if (req.method !== "POST" || !req.socket.encrypted || !nativePhone(req) || this.devMode || !this.rememberedPhonesFile)
+      throw failure(403, "Use the iPhone app on the car connection screen");
+    var phone = await this.body(req);
+    live();
+    if (typeof phone.clientId !== "string" || !UUID.test(phone.clientId) ||
+        typeof phone.secret !== "string" || !DIGEST.test(phone.secret)) throw failure(401, "Invalid iPhone pairing");
+    var id = phone.clientId.toLowerCase(), digest = crypto.createHash("sha256").update(phone.secret).digest("hex");
+    if (route === "/api/v1/iphone/remember") {
+      if(this.backgroundOnly())throw failure(403,"Open Connect Phone to remember an iPhone");
+      var activePhone = this.auth(req, true);
+      if (activePhone.clientId.toLowerCase() !== id || !equal(activePhone.iphoneCommitment, digest))
+        throw failure(401, "Pair this iPhone with the code first");
+      phones.change(this.rememberedPhonesFile, id, digest,phone.deviceName);
+      this.disconnectedPhones.delete(id);
+      activePhone.rememberedId = id;
+      activePhone.rememberedDigest = digest;
+    } else {
+      if (!equal(phones.read(this.rememberedPhonesFile)[id], digest)) throw failure(401, "Scan the code to pair this iPhone again");
+      if (route === "/api/v1/iphone/reconnect") {
+        if (this.backupHandoff || (this.claimed && (!this.session || this.session.rememberedId !== id)))
+          throw failure(409, "Another device is using this connection");
+        if (this.disconnectedPhones.has(id) && req.headers["x-bv-reconnect"] !== "manual")
+          throw failure(409, "Disconnected in iDrive. Tap Connect or scan the pairing code.");
+        this.disconnectedPhones.delete(id);
+        this.issueSession(id, true, false);
+        this.session.rememberedId = id;
+        this.session.rememberedDigest = digest;
+        if (this.onPair) this.onPair(200);
+        this.json(res, 200, {token: this.session.token, csrf: this.session.csrf, apiVersion: 1, capabilities:this.carSettings?{carSettingsVersion:1}:{}});
+        return;
+      }
+      this.disconnectedPhones.delete(id);
+      phones.change(this.rememberedPhonesFile, id, null);
+      this.revokeSavedPhones([id]);
+    }
+    this.json(res, 200, {ok:true});
     return;
   }
   if (route === "/api/v1/pair" && req.method === "POST") {
@@ -563,8 +825,10 @@ Transfer.prototype.handle = async function (req, res, generation) {
       res.setHeader("Retry-After", "60");
       throw failure(429, "Too many pairing attempts");
     }
+    if (!this.session) this.beginPairing();
     var body = await this.body(req);
     live();
+    if(this.backgroundOnly())throw failure(403,"Open Connect Phone to pair");
     local = this.addressAttempts[address] || [];
     if (this.attempts.length >= 20 || local.length >= 5)
       throw failure(429, "Too many pairing attempts");
@@ -583,13 +847,10 @@ Transfer.prototype.handle = async function (req, res, generation) {
         !equal(handoff.code, body.code) || req.headers.origin !== handoff.origin))
       throw failure(403, "Phone backup handoff expired or origin changed");
     this.backupHandoff = null;
-    if (!this.devMode) {
-      this.claimed = true;
-      this.code = "";
-  this.viewerUntil = 0;
-    }
-    this.session = { token: secret(), csrf: secret(), clientId: body.clientId };
-    this.viewerUntil = this.now() + 15000;
+    this.issueSession(body.clientId, body.confirmViewerReady === true, !!handoff);
+    this.session.browserViewer = !!(req.headers.origin || handoff);
+    this.session.nativeClient = !handoff && nativePhone(req);
+    if(handoff)this.session.sourcePhoneId=handoff.sourcePhoneId;
     if (this.hostedOrigin(req)) this.session.origin = req.headers.origin;
     if (req.headers.origin && !this.session.origin)
       res.setHeader(
@@ -600,6 +861,12 @@ Transfer.prototype.handle = async function (req, res, generation) {
           (req.socket && req.socket.encrypted ? "; Secure" : "")
       );
     var pairResult = { token: this.session.token, csrf: this.session.csrf, apiVersion: 1 };
+    if (!handoff && !this.devMode && this.rememberedPhonesFile && nativePhone(req) &&
+        typeof body.iphoneCommitment === "string" && DIGEST.test(body.iphoneCommitment)) {
+      this.session.iphoneCommitment = body.iphoneCommitment;
+      if(this.carSettings)pairResult.capabilities={carSettingsVersion:1};
+      pairResult.rememberPhone = { fingerprint: this.fp, port: this.boundHttpsPort };
+    }
     if (handoff && handoff.clipIds) pairResult.backupClipIds = handoff.clipIds.slice();
     if (this.onPair) this.onPair(200);
     this.json(res, 200, pairResult);
@@ -607,8 +874,24 @@ Transfer.prototype.handle = async function (req, res, generation) {
   }
   var mutation = req.method !== "GET";
   var session = this.auth(req, mutation);
+  if ((req.method === "GET" && /^\/api\/v1\/recordings\/[^/]+\/(capture\.bvr|raw\.zip|download)$/.test(route)) ||
+      (req.method === "POST" && /^\/api\/v1\/phone-backup\/[a-f0-9]{32}\/read$/.test(route)))
+    this.trackViewerResponse(session,res);
+  if(this.rememberedPhonesFile){
+    this.phoneResponses.set(res,session);
+    function done(){self.phoneResponses.delete(res);res.removeListener("finish",done);res.removeListener("close",done);}
+    res.once("finish",done);res.once("close",done);
+  }
+  function requireCurrentSession(){
+    live();
+    if(session!==self.session || res.destroyed || (req.socket && req.socket.destroyed))throw failure(401,"Session revoked");
+  }
   this.viewerUntil = this.now() + 15000;
   if (route === "/api/v1/viewer-heartbeat" && req.method === "GET") {
+    session.googleBackupUntil = (session.nativeClient || session.rememberedId) &&
+      req.headers["x-bv-activity"] === "google-drive-backup" ? this.now() + 15000 : 0;
+    if (session.catalogLoaded || (session.backupViewer && !session.catalogRequests))
+      this.pairPhase = "connected";
     this.json(res, 200, {connected:true});
     return;
   }
@@ -629,16 +912,46 @@ Transfer.prototype.handle = async function (req, res, generation) {
     this.code = code();
     this.claimed = false;
     this.backupHandoff = {code:this.code,visit:this.current,generation:this.generation,
-      origin:"https://bimmervision.app",clipIds:linkIds};
+      sourcePhoneId:session.sourcePhoneId||session.rememberedId||session.clientId,origin:"https://bimmervision.app",clipIds:linkIds};
     this.json(res, 200, {code:this.code});
     return;
   }
+  if (route === "/api/v1/settings") {
+    if (!this.carSettings) throw failure(404,"Settings unavailable");
+    if (req.method !== "GET" && req.method !== "PATCH") throw failure(405,"Method not allowed");
+    function authorizeSettings() {
+      live();
+      if (self.devMode || !req.socket.encrypted || !nativePhone(req) || session.origin || session.backupViewer)
+        throw failure(403,"Connect securely from the BimmerVision iPhone app.");
+      var proof=req.headers["x-bv-iphone-proof"];
+      if (req.socket.destroyed || res.destroyed || session !== self.session ||
+          !equal(req.headers.authorization,"Bearer "+session.token) || typeof proof!=="string" || !DIGEST.test(proof))
+        throw failure(401,"The paired iPhone session is no longer valid.");
+      var digest=crypto.createHash("sha256").update(proof).digest("hex");
+      if (session.rememberedId ? !equal(session.rememberedDigest,digest) || !self.savedSessionValid() :
+          !equal(session.iphoneCommitment,digest) || self.backgroundOnly())
+        throw failure(401,"Verify the iPhone pairing in iDrive.");
+    }
+    authorizeSettings();
+    var settingsBody=req.method==="PATCH" ? await this.body(req,1024) : null;
+    authorizeSettings();
+    var settingsResult=req.method==="PATCH" ? await this.carSettings.update(settingsBody,authorizeSettings) : await this.carSettings.read();
+    authorizeSettings();
+    this.json(res,200,settingsResult);
+    return;
+  }
   if (route === "/api/v1/capabilities" && req.method === "GET") {
-    this.json(res, 200, { apiVersion: 1, hostedViewer: true, phoneBackup: !!this.backup });
+    this.json(res, 200, this.tailnet ? {apiVersion:1,readOnly:true} :
+      {apiVersion:1,hostedViewer:true,phoneBackup:!!this.backup,carSettingsVersion:this.carSettings?1:0});
     return;
   }
   if (route === "/api/v1/logout" && req.method === "POST") {
     this.session = null;
+    this.pairPhase = req.url === "/api/v1/logout?setup=failed" ? "failed" : "disconnected";
+    this.viewerUntil = 0;
+    this.backupHandoff = null;
+    this.claimed = false;
+    this.code = code();
     if (this.backup && this.backup.phone) this.backup.phone.revoke();
     if (!session.origin) res.setHeader(
       "Set-Cookie",
@@ -677,7 +990,11 @@ Transfer.prototype.handle = async function (req, res, generation) {
     if (session !== this.session) throw failure(401, "Session revoked");
     if (req.socket && req.socket.setTimeout && /^(claim|enqueue|register)$/.test(phoneAction)) req.socket.setTimeout(phoneAction === "claim" ? 600000 : 120000);
     var phoneValue;
-    try { phoneValue = await this.backup.phoneRequest(phoneAction, phoneRoute[1], phoneBody); }
+    try {
+      var phoneReader = phoneAction === "read" ?
+        this.fileReader("backup-"+phoneRoute[1]+"-"+phoneBody.index,requireCurrentSession) : null;
+      phoneValue = await this.backup.phoneRequest(phoneAction, phoneRoute[1], phoneBody, phoneReader && phoneReader.readAt);
+    }
     catch (e) { throw failure(409, String(e.message || "Phone backup paused")); }
     live();
     if (session !== this.session) { if (this.backup.phone) this.backup.phone.revoke(); throw failure(401, "Session revoked"); }
@@ -689,7 +1006,13 @@ Transfer.prototype.handle = async function (req, res, generation) {
     var status = await this.status();
     live();
     if (session !== this.session) throw failure(401, "Session revoked");
-    this.json(res, 200, Object.assign({}, status, { apiVersion: 1 }));
+    var publicStatus=this.tailnet ? {apiVersion:1,state:status.activeId ? "Recording" : "",
+      recordingTransferActive:status.recordingTransferActive===true,
+      recordingWriteFaultLatched:status.recordingWriteFaultLatched===true,
+      transfer:{download:this.lastDownload ? this.info().download : null}}
+      : Object.assign({},status,{apiVersion:1});
+    delete publicStatus.savedPhones;delete publicStatus.forgetPhoneResult;delete publicStatus.tailscale;
+    this.json(res,200,publicStatus);
     return;
   }
   if (route === "/api/v1/speed-limit" && req.method === "GET") {
@@ -701,10 +1024,38 @@ Transfer.prototype.handle = async function (req, res, generation) {
     return;
   }
   if (route === "/api/v1/recordings" && req.method === "GET") {
-    var list = await this.library.list();
-    live();
-    if (session !== this.session) throw failure(401, "Session revoked");
-    this.json(res, 200, { apiVersion: 1, recordings: list });
+    if (req.socket && req.socket.setTimeout) req.socket.setTimeout(90000);
+    var tracking = !session.catalogLoaded;
+    if (tracking) {
+      session.catalogRequests++;
+      this.pairPhase = "loading";
+    }
+    function settleCatalog(outcome) {
+      if (!tracking) return;
+      tracking = false;
+      session.catalogRequests--;
+      if (generation !== self.generation || session !== self.session || session.catalogLoaded) return;
+      if (outcome === "finished") {
+        session.catalogLoaded = true;
+        self.viewerUntil = self.now() + 15000;
+        if (!session.confirmViewerReady) self.pairPhase = "connected";
+      } else if (!session.catalogRequests) self.pairPhase = outcome;
+    }
+    res.once("close", function () { settleCatalog("disconnected"); });
+    try {
+      var overviewReader = this.tailnet && this.fileReader("recording-overviews",live);
+      const query = require("querystring").parse(req.url.split("?").slice(1).join("?"));
+      const reader = overviewReader ? overviewReader.readAt : undefined;
+      var list = query.view === "browser" && this.library.listBrowser ?
+        await this.library.listBrowser(reader,query.overview) : await this.library.list(reader);
+      live();
+      if (session !== this.session) throw failure(401, "Session revoked");
+      res.once("finish", function () { settleCatalog("finished"); });
+      this.json(res, 200, { apiVersion: 1, recordings: list });
+    } catch (e) {
+      settleCatalog("failed");
+      throw e;
+    }
     return;
   }
   var match =
@@ -714,7 +1065,8 @@ Transfer.prototype.handle = async function (req, res, generation) {
   if (!match || !UUID.test(match[1])) throw failure(404, "Unknown endpoint");
   if (match[2] === "mapping.json" && req.method === "POST") {
     var mappingBody = await this.body(req);
-    var savedMapping = await this.library.setMapping(match[1], mappingBody);
+    requireCurrentSession();
+    var savedMapping = await this.library.setMapping(match[1], mappingBody,requireCurrentSession);
     live();
     this.json(res, 200, savedMapping);
     return;
@@ -722,13 +1074,14 @@ Transfer.prototype.handle = async function (req, res, generation) {
   if (match[2] === "lock" && req.method === "POST") {
     var rawBody = await this.body(req);
     var isLocked = Boolean(rawBody && rawBody.locked);
-    var lockResult = await this.library.setLocked(match[1], isLocked);
+    requireCurrentSession();
+    var lockResult = await this.library.setLocked(match[1], isLocked,undefined,requireCurrentSession);
     live();
     this.json(res, 200, lockResult);
     return;
   }
   if (req.method === "DELETE" && !match[2]) {
-    var removed = await this.library.remove(match[1]);
+    var removed = await this.library.remove(match[1],undefined,requireCurrentSession);
     live();
     this.json(res, 200, removed);
     return;
@@ -758,19 +1111,6 @@ Transfer.prototype.handle = async function (req, res, generation) {
     }
     return;
   }
-  var yieldedToRecorder = false;
-  function waitForRecorder(status) {
-    if (!status) return false;
-    var queued = (status.metrics && status.metrics.queuedBytes) || status.queuedBytes || 0;
-    if (!queued) return false;
-    // Give the writer one turn before reading alongside a normal active batch.
-    // A draining writer or a large backlog keeps priority on every check.
-    if (!yieldedToRecorder) {
-      yieldedToRecorder = true;
-      return true;
-    }
-    return !status.activeId || status.finalizing || queued > RECORDING_BACKLOG_BYTES;
-  }
   if (match[2] === "raw.zip") {
     if(this.active>=(this.devMode?16:1))throw failure(429,'A download is already active');
     this.active++;
@@ -784,33 +1124,21 @@ Transfer.prototype.handle = async function (req, res, generation) {
         live();if(closed||res.destroyed||session!==self.session)throw failure(401,'Download session closed');
         if(await self.library.resolve(match[1],'capture.bvr')!==capturePath)throw failure(503,'USB recording path changed');
       }
-      async function priorityRaw(){
-        for (;;) {
-          await checkRaw();
-          var state = await self.status(true);
-          if (!waitForRecorder(state)) return state;
-          await new Promise(function(resolve){setTimeout(resolve, 25);});
-        }
-      }
-      async function paceRaw(bytes,state){
-        if(!self.devMode&&(self.explicitBandwidth||!state||state.writeInProgress!==false||state.activeId)){
-          for(var left=bytes;left>0;left-=32768){await new Promise(function(r){setTimeout(r,Math.ceil(Math.min(left,32768)*1000/self.bandwidth));});await checkRaw();}
-        }
-      }
+      var rawReader=this.fileReader(capturePath,requireCurrentSession,checkRaw);
       async function writeRaw(b){
-        var state=await priorityRaw();
+        requireCurrentSession();
         if(!res.write(b))await new Promise(function(resolve,reject){
           function clean(){res.removeListener('drain',drained);res.removeListener('close',ended);res.removeListener('error',failed);}
           function drained(){clean();resolve();}function ended(){clean();reject(Error('Download cancelled'));}function failed(e){clean();reject(e);}
           res.once('drain',drained);res.once('close',ended);res.once('error',failed);
           if(closed||res.destroyed)ended();
         });
-        await paceRaw(b.length,state);
+
       }
       rawPackage=new (require('./raw-zip').RawZip)(rawFiles,'BimmerVision-'+match[1]);
       await rawPackage.prepare();await checkRaw();
       res.writeHead(200,{'Content-Type':'application/zip','Content-Disposition':'attachment; filename="BimmerVision-'+match[1]+'.zip"','Cache-Control':'no-store'});
-      await rawPackage.write(writeRaw,checkRaw,async function(bytes){await paceRaw(bytes,await priorityRaw());});
+      await rawPackage.write(writeRaw,checkRaw,null,rawReader.readAt);
       res.end();
     } finally {
       res.removeListener('close',rawClosed);
@@ -834,7 +1162,12 @@ Transfer.prototype.handle = async function (req, res, generation) {
           'attachment; filename="' + match[1] + '.tar"',
         "Cache-Control": "no-store",
       });
-      await pack.bundle(res, bundle);
+      var tarPath = await this.library.resolve(match[1],"capture.bvr");
+      var tarReader = this.fileReader(tarPath,requireCurrentSession,async function () {
+        if (await self.library.resolve(match[1],"capture.bvr") !== tarPath)
+          throw failure(503,"USB recording path changed");
+      });
+      await pack.bundle(res,bundle,tarReader.readAt);
       res.end();
     } finally {
       if (tarRelease) tarRelease();
@@ -845,18 +1178,40 @@ Transfer.prototype.handle = async function (req, res, generation) {
   var maxActive = this.devMode ? 16 : 1;
   if (this.active >= maxActive) throw failure(429, "A download is already active");
   this.active++;
-  var release = null,
-    source = null;
+  var release = null, fd = null, downloadSample = null;
+  this.streams.add(res);
+  var downloadClosed = false;
+  function onDownloadClose() { downloadClosed = true; }
+  res.once("close", onDownloadClose);
+  function checkDownload() {
+    live();
+    if (downloadClosed || res.destroyed || session !== self.session) throw failure(401, "Download session closed");
+  }
+  function writeChunk(bytes) {
+    if (res.write(bytes)) return;
+    return new Promise(function (resolve, reject) {
+      function cleanup() {
+        res.removeListener("drain", drained);
+        res.removeListener("close", closed);
+        res.removeListener("error", failed);
+      }
+      function drained() { cleanup(); resolve(); }
+      function closed() { failed(failure(401, "Download session closed")); }
+      function failed(error) { cleanup(); reject(error); }
+      res.once("drain", drained);
+      res.once("close", closed);
+      res.once("error", failed);
+      if (downloadClosed || res.destroyed) closed();
+    });
+  }
   try {
     release = await this.library.acquire(match[1]);
     var file = await this.library.resolve(match[1], match[2]);
     live();
     if (session !== this.session) throw failure(401, "Session revoked");
-    var stat = await new Promise(function (resolve, reject) {
-      fs.stat(file, function (e, s) {
-        e ? reject(e) : resolve(s);
-      });
-    });
+    fd = await fileIO.open(file, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0));
+    var stat = await fileIO.fstat(fd);
+    if (!stat.isFile()) throw failure(404, "Recording unavailable");
     var start = 0,
       end = stat.size - 1,
       range = req.headers.range;
@@ -898,119 +1253,35 @@ Transfer.prototype.handle = async function (req, res, generation) {
           : {}
       )
     );
-    var downloadSample = match[2] === "capture.bvr" ? {clipId:match[1],startedAtMs:self.now(),endedAtMs:null,totalBytes:Math.max(0,end-start+1),sentBytes:0,recordingWaitMs:0,metadataCheckMs:0,paced:false,complete:false} : null;
+    downloadSample = match[2] === "capture.bvr" ? {
+      clipId:match[1], startedAtMs:self.now(), endedAtMs:null,
+      totalBytes:Math.max(0,end-start+1), sentBytes:0, recordingWaitMs:0, metadataCheckMs:0,
+      limitBytesPerSecond:null, readBytesPerSecond:0, paced:false, complete:false
+    } : null;
     if (downloadSample) this.lastDownload = downloadSample;
-    var initialStatus = await this.status(true);
-    var idleRead = initialStatus && initialStatus.writeInProgress === false && !initialStatus.activeId;
-    live();
-    source = fs.createReadStream(file, {
-      start: start,
-      end: end,
-      // Bound idle reads to 1 MiB so full-download playback does not repeat
-      // filesystem/manifest verification for every tiny network fragment.
-      highWaterMark: this.devMode || (!this.explicitBandwidth && idleRead) ? 1048576 : 32768,
-      flags: fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW,
-    });
-    this.streams.add(source);
-    await new Promise(function (resolve, reject) {
-      var timer = null,
-        finished = false,
-        paced = true;
-      async function priority() {
-        if (finished) return;
-        try {
-          if (!self.alive() || session !== self.session) {
-            res.destroy();
-            done();
-            return;
-          }
-          var status = await self.status(true);
-          if (finished) return;
-          if (waitForRecorder(status)) {
-            if (downloadSample) downloadSample.recordingWaitMs += 25;
-            timer = setTimeout(priority, 25);
-            return;
-          }
-          // Full buffering must not inherit the capture-protection speed cap
-          // while the recorder explicitly reports no write in progress.
-          paced = !self.devMode && (self.explicitBandwidth || !status ||
-            status.writeInProgress !== false || !!status.activeId);
-          var checkStarted = self.now();
-          if ((await self.library.resolve(match[1], match[2])) !== file)
-            throw failure(503, "USB recording path changed");
-          if (downloadSample) {downloadSample.metadataCheckMs += Math.max(0,self.now()-checkStarted);downloadSample.paced = downloadSample.paced || paced;}
-          if (finished) return;
-          source.resume();
-        } catch (e) {
-          done(e);
-        }
-      }
-      function done(e) {
-        if (finished) return;
-        finished = true;
-        if(downloadSample){downloadSample.endedAtMs=self.now();downloadSample.complete=!e&&downloadSample.sentBytes===downloadSample.totalBytes;}
-        clearTimeout(timer);
-        source.destroy();
-        res.removeListener("close", closed);
-        e ? reject(e) : resolve();
-      }
-      function closed() {
-        done();
-      }
-      res.on("close", closed);
-      source.on("error", done);
-      source.on("end", function () {
-        res.end();
-        done();
-      });
-      source.on("close", function () {
-        if (!finished) {
-          res.destroy();
-          done();
-        }
-      });
-      source.on("data", function (chunk) {
-        source.pause();
-        if (!self.alive() || session !== self.session) {
-          res.destroy();
-          done();
-          return;
-        }
-        if (downloadSample) downloadSample.sentBytes += chunk.length;
-        var accepted = res.write(chunk),
-          elapsed = false,
-          drained = accepted;
-        function next() {
-          if (elapsed && drained && !finished) priority();
-        }
-        if (!accepted)
-          res.once("drain", function () {
-            drained = true;
-            next();
-          });
-        if (!paced) {
-          elapsed = true;
-          next();
-        } else {
-          timer = setTimeout(
-            function () {
-              elapsed = true;
-              next();
-            },
-            Math.ceil((chunk.length * 1000) / self.bandwidth)
-          );
-        }
-      });
-      source.pause();
-      timer = setTimeout(priority, 0);
-    });
-  } finally {
-    if (source) {
-      this.streams.delete(source);
-      source.destroy();
+    var reader = this.fileReader(file,checkDownload,async function () {
+      if (await self.library.resolve(match[1],match[2]) !== file)
+        throw failure(503,"USB recording path changed");
+    }, downloadSample);
+    for (var pos = start; pos <= end;) {
+      var bytes = await reader.chunk(fd,end-pos+1,pos);
+      await writeChunk(bytes);
+      pos += bytes.length;
+      if (downloadSample) downloadSample.sentBytes += bytes.length;
     }
-    if (release) release();
-    this.active--;
+    checkDownload();
+    if (downloadSample) downloadSample.complete = true;
+    res.end();
+  } finally {
+    if (downloadSample) downloadSample.endedAtMs = this.now();
+    res.removeListener("close", onDownloadClose);
+    this.streams.delete(res);
+    try {
+      if (fd !== null) await fileIO.close(fd);
+    } finally {
+      if (release) release();
+      this.active--;
+    }
   }
 };
-module.exports = { Transfer: Transfer };
+module.exports = { Transfer: Transfer, failure: failure, code: code, equal: equal };

@@ -1,0 +1,7 @@
+/dist/
+/apps/diagnostics/release/
+/apps/idrive8/bimmervision*.tgz
+/apps/idrive8/catalog.json
+/apps/idrive8/CAR-SHA256SUMS
+**/store-output.tgz
+.DS_Store

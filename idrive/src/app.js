@@ -53,9 +53,22 @@ async function start(options) {
     catch(e){if(health.deliveryFailed)health.deliveryFailed(notice.kind,monotonicMs());throw e;}
     finally{clearTimeout(timer);}
   }
+  var opening=null, uiReady=false, waitingForUI=null;
+  function openHome(id) {
+    if (closed) return;
+    if (typeof id==="string" && id) launchedEntry=id;
+    if (!uiReady) { pending=true; return; }
+    if (!opening) {
+      ui.entry=launchedEntry || config.entryUuid;
+      opening=ui.openMenu().catch(log).then(function(){opening=null;});
+    }
+    return opening;
+  }
+  var homeWidget=new (require("./home-widget").HomeWidget)(app,function(){return recording.read();},monotonicMs,openHome,log,recording);
   function close() {
     if (closed) return;
     closed = true;
+    homeWidget.close(); clearInterval(waitingForUI);
     if (timer) clearInterval(timer);
     timer = null;
     if (ui) ui.close();
@@ -66,73 +79,79 @@ async function start(options) {
       Promise.resolve(app.registerActive()).catch(log);
   }
   app.on("appStatusProxyReady", active);
-  app.on("entryPointExecute", function (id) {
-    if (closed) return;
-    pending = true;
-    if (typeof id === "string" && id) launchedEntry = id;
-    if (ui) {
-      ui.entry = launchedEntry || config.entryUuid;
-      ui.openMenu().catch(log);
-    }
-  });
+  app.on("entryPointExecute",openHome);
   app.on("shutdown", close);
   await app.start();
   if (closed) return { app: app, close: close };
   active();
-  for (var n = 0; !app.rhmiApplication && !closed && n < 90; n++)
-    await new Promise(function (resolve) {
-      setTimeout(resolve, 1000);
+  var acknowledged=false;
+  async function acknowledge() {
+    if (!acknowledged && app.initialized) {acknowledged=true;await app.initialized();}
+  }
+  // A placed tile can wake the app before its normal menu RHMI exists.
+  for (var n=0; !app.rhmiApplication && !homeWidget.component && !closed && n<90; n++)
+    await new Promise(function(resolve){setTimeout(resolve,1000);});
+  if (closed) return {app:app,close:close};
+  if (!app.rhmiApplication && homeWidget.component) {
+    await acknowledge();
+    waitingForUI=setInterval(function(){
+      if (!app.rhmiApplication || closed) return;
+      clearInterval(waitingForUI);waitingForUI=null;
+      initializeMenu().catch(log);
+    },500);
+    return {app:app,close:close,checkHealth:checkHealth};
+  }
+  if (!app.rhmiApplication) {close();throw new Error("Native RHMI screen unavailable");}
+  return initializeMenu();
+  async function initializeMenu() {
+    await acknowledge();
+    if (closed) return {app:app,close:close};
+    ui = new UI({
+      rhmi: app.rhmiApplication,
+      homeWidget: homeWidget,
+      chime: options.chime || (!options.app && function(){return require("./alert-chime").notify(app);}),
+      displayTimeZone: config.displayTimeZone,
+      onboarding: options.onboarding || (recording.preferenceDirectory ? new (require("./first-run-notice").Notice)(recording.preferenceDirectory,process.getuid()) : null),
+      report: log,
+      entry: launchedEntry || config.entryUuid,
+      recording: recording,
+      display: display,
+      preferExternalQr: config.qrBottomRight === true,
     });
-  if (closed) return { app: app, close: close };
-  if (!app.rhmiApplication) {
-    close();
-    throw new Error("Native RHMI screen unavailable");
+    await ui.initialize();
+    var points = app.entryPoints,
+      point = points && points.get && points.get(ui.entry);
+    if (point && point.setText && point.setIcon) {
+      await point.setText("SID_CAMERAS_TITLE");
+      await point.setIcon("bimmervision2.png");
+    }
+    uiReady=true;
+    if (
+      pending ||
+      ["ENTRY_POINT", "BOOKMARK", "LUM"].indexOf(String(app.startReason)) >= 0 ||
+      (process.argv.indexOf("--startReason") >= 0 &&
+        ["ENTRY_POINT", "BOOKMARK", "LUM"].indexOf(process.argv[process.argv.indexOf("--startReason") + 1]) >= 0)
+    )
+      await openHome();
+    if (options.openPage === "connect") await ui.press("HOME_LEFT");
+    if (closed) {
+      ui.close();
+      return { app: app, ui: ui, close: close };
+    }
+    timer = setInterval(function () {
+      if (closed) return;
+      // The phone visit lease must outlive slow RHMI/QR/alert painting.
+      try { ui.beat(); } catch (e) { log(e); }
+      if (painting) return;
+      painting = true;
+      checkHealth().then(function(){return ui.paint();})
+        .catch(log)
+        .then(function () {
+          painting = false;
+        });
+    }, 500);
+    return { app: app, ui: ui, close: close, checkHealth: checkHealth };
   }
-  if (app.initialized) await app.initialized();
-  if (closed) return { app: app, close: close };
-  ui = new UI({
-    rhmi: app.rhmiApplication,
-    chime: options.chime || (!options.app && function(){return require("./alert-chime").notify(app);}),
-    displayTimeZone: config.displayTimeZone,
-    onboarding: options.onboarding || (recording.preferenceDirectory ? new (require("./first-run-notice").Notice)(recording.preferenceDirectory,process.getuid()) : null),
-    report: log,
-    entry: launchedEntry || config.entryUuid,
-    recording: recording,
-    display: display,
-    preferExternalQr: config.qrBottomRight === true,
-  });
-  await ui.initialize();
-  var points = app.entryPoints,
-    point = points && points.get && points.get(ui.entry);
-  if (point && point.setText && point.setIcon) {
-    await point.setText("SID_CAMERAS_TITLE");
-    await point.setIcon("bimmervision2.png");
-  }
-  if (
-    pending ||
-    ["ENTRY_POINT", "BOOKMARK", "LUM"].indexOf(String(app.startReason)) >= 0 ||
-    (process.argv.indexOf("--startReason") >= 0 &&
-      ["ENTRY_POINT", "BOOKMARK", "LUM"].indexOf(process.argv[process.argv.indexOf("--startReason") + 1]) >= 0)
-  )
-    await ui.openMenu();
-  if (options.openPage === "connect") await ui.press("HOME_LEFT");
-  if (closed) {
-    ui.close();
-    return { app: app, ui: ui, close: close };
-  }
-  timer = setInterval(function () {
-    if (closed) return;
-    // The phone visit lease must outlive slow RHMI/QR/alert painting.
-    try { ui.beat(); } catch (e) { log(e); }
-    if (painting) return;
-    painting = true;
-    checkHealth().then(function(){return ui.paint();})
-      .catch(log)
-      .then(function () {
-        painting = false;
-      });
-  }, 500);
-  return { app: app, ui: ui, close: close, checkHealth: checkHealth };
 }
 if (require.main === module)
   start({

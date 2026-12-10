@@ -1,0 +1,865 @@
+{
+  "id": "bimmervision-id8-recorder",
+  "kind": "tool",
+  "version": "0.2.106",
+  "title": "BimmerVision iDrive 8 Beta Recorder",
+  "description": "Required recorder service for BimmerVision. Sets up this car automatically; never includes another car’s credentials.",
+  "optional": true,
+  "uninstallable": true,
+  "mguHmi": [
+    "ID8"
+  ],
+  "requires": {
+    "mgu-deploy": "0.8.18",
+    "mgu-updater": "0.8.45",
+    "mgu-uplink": "0.7.12"
+  },
+  "internet": true,
+  "uids": "data/backup-network-uid",
+  "files": [
+    {
+      "path": "LICENSE",
+      "mode": "0644",
+      "sha256": "cac6e1d4339c48930ce9627e12c3f6b45be33b1e3f0eb41d1bfe821c7550fda4",
+      "from": "files/LICENSE"
+    },
+    {
+      "path": "RECEIVER-PROVENANCE.json",
+      "mode": "0644",
+      "sha256": "3f93c5322b362a9ccd269427e37d85d05a3ff8ee75d9dfea7a7a5124d68c4c3f",
+      "from": "files/RECEIVER-PROVENANCE.json"
+    },
+    {
+      "path": "activate.js",
+      "mode": "0644",
+      "sha256": "19f3412da4520dde95c1eafe5c6fa88578d497e5ead36c2339c89147cb7effdc",
+      "from": "files/activate.js"
+    },
+    {
+      "path": "archive-linux-x64.node",
+      "mode": "0644",
+      "sha256": "bc8de4ec0b4a409df99c65677fd0b175132baff9a14f7bed8d91e29199026772",
+      "from": "files/archive-linux-x64.node"
+    },
+    {
+      "path": "archive.js",
+      "mode": "0644",
+      "sha256": "0cc4b01a23957107de78c386efd68768f9a79d89419b066a344649c1ea886fb9",
+      "from": "files/archive.js"
+    },
+    {
+      "path": "backup-ca-bundle.LICENSE",
+      "mode": "0644",
+      "sha256": "fab3dd6bdab226f1c08630b1dd917e11fcb4ec5e1e020e2c16f83a0a13863e85",
+      "from": "files/backup-ca-bundle.LICENSE"
+    },
+    {
+      "path": "backup-ca-bundle.pem",
+      "mode": "0644",
+      "sha256": "427c064216761a1e72a8b30f0d954d08cb6e4435a82091fb865afd20c8497285",
+      "from": "files/backup-ca-bundle.pem"
+    },
+    {
+      "path": "backup-ca-provenance.json",
+      "mode": "0644",
+      "sha256": "6266a2d62214c01d77b406e96a2d4439544c6e7af4a6f4293ea63593482064c4",
+      "from": "files/backup-ca-provenance.json"
+    },
+    {
+      "path": "backup-drives.js",
+      "mode": "0644",
+      "sha256": "dc1bcb4b7e73a8decdfb48069c9c0abcc9a303612da74b9bebfe233e81bca463",
+      "from": "files/backup-drives.js"
+    },
+    {
+      "path": "backup-http.js",
+      "mode": "0644",
+      "sha256": "0900a8a0627b58e1b63d8f137f772aa9cd573f3677186fe69e4be070fbf0be20",
+      "from": "files/backup-http.js"
+    },
+    {
+      "path": "backup-network-identity.js",
+      "mode": "0644",
+      "sha256": "ee48ec097a85a8aa96a8f9c4ff177f4e4d82ed8a6e73ca974047e0c3bd8bd103",
+      "from": "files/backup-network-identity.js"
+    },
+    {
+      "path": "backup-network-provenance.json",
+      "mode": "0644",
+      "sha256": "c52a5b61dc4770f446e4806fae10f24fac058f727c28633e61de1dad67668d9d",
+      "from": "files/backup-network-provenance.json"
+    },
+    {
+      "path": "backup-network.js",
+      "mode": "0644",
+      "sha256": "5acd0ab0fbba9630e91a506577049cc5f59a3b88ea354e1cecdc99627300671e",
+      "from": "files/backup-network.js"
+    },
+    {
+      "path": "backup-queue.js",
+      "mode": "0644",
+      "sha256": "2df52fd10cff5672e390070094e3ee4a992b98c82272116826e351be43a70bd5",
+      "from": "files/backup-queue.js"
+    },
+    {
+      "path": "backup-recording-policy.js",
+      "mode": "0644",
+      "sha256": "ac66b8a10d30a066b232df995f9b944e1f20db23d00ff11b74b41b1d3e0efcc3",
+      "from": "files/backup-recording-policy.js"
+    },
+    {
+      "path": "backup-service.js",
+      "mode": "0644",
+      "sha256": "f7827f49a94511638b36327ae86ac7a138c0f119a554d3c81a5705ff8ca473ca",
+      "from": "files/backup-service.js"
+    },
+    {
+      "path": "backup-speed-policy.js",
+      "mode": "0644",
+      "sha256": "49f8f8f75f5f17cffc974a9ae30cae8641a50c8c5a9f35192c99eb97e09dd1a6",
+      "from": "files/backup-speed-policy.js"
+    },
+    {
+      "path": "backup-state.js",
+      "mode": "0644",
+      "sha256": "b5c9487a266230c8dca1ef7f8cc60d3d77b39621f6045b6951efe81f0a3f509d",
+      "from": "files/backup-state.js"
+    },
+    {
+      "path": "backup-vehicle-state.js",
+      "mode": "0644",
+      "sha256": "925db828d5928a082c732b9cc714bbb4024c565cd43f083b8fe910a700234f2a",
+      "from": "files/backup-vehicle-state.js"
+    },
+    {
+      "path": "backup-wifi-curl",
+      "mode": "0755",
+      "sha256": "ba3e299fd7d6d3b42385bf8c2bae682edb7fd8085282923977fad1fefe7c5658",
+      "from": "files/backup-wifi-curl"
+    },
+    {
+      "path": "blind-spot.js",
+      "mode": "0644",
+      "sha256": "e651da3183a77b5a86f2d8d018ccd83186e8f3e6d764f178134833228d381774",
+      "from": "files/blind-spot.js"
+    },
+    {
+      "path": "bootstrap.js",
+      "mode": "0644",
+      "sha256": "58a5be8b0e43130d0cf99628fa3c31b60a3a0e19d195ce9a8f0c65adc2d8e36b",
+      "from": "files/bootstrap.js"
+    },
+    {
+      "path": "browser.js",
+      "mode": "0644",
+      "sha256": "3ec5f39d75c0b31b9df4f8b670ddbe0959a4fb0c48347ec49ce5e1b2a3d90539",
+      "from": "files/browser.js"
+    },
+    {
+      "path": "camera-control.js",
+      "mode": "0644",
+      "sha256": "8e2d2da502cffd96758b39259fab29637a067849b9b545e70cf68ac8585f2cb9",
+      "from": "files/camera-control.js"
+    },
+    {
+      "path": "check.js",
+      "mode": "0644",
+      "sha256": "2a8d0c6c804ea58c3c61c447c11991f9b0cd6adfbebaaf6f5a1129f2967d21d1",
+      "from": "files/check.js"
+    },
+    {
+      "path": "diagnostic-log.js",
+      "mode": "0644",
+      "sha256": "4fe8754fb7fbf535f60e0b3f7683cc14af88c566939cb2a106d7e480b1233daf",
+      "from": "files/diagnostic-log.js"
+    },
+    {
+      "path": "diagnostic-session.js",
+      "mode": "0644",
+      "sha256": "f996105f7c08acc6485aaf519d693cb48c8a1aa8bbee94806b387ccf9a21a842",
+      "from": "files/diagnostic-session.js"
+    },
+    {
+      "path": "drive-actions.js",
+      "mode": "0644",
+      "sha256": "dac61cc2e5da246d03301d47b12af70c3e60ea758a35b34097733f35ccb0a195",
+      "from": "files/drive-actions.js"
+    },
+    {
+      "path": "google-drive.js",
+      "mode": "0644",
+      "sha256": "e1fc4344564d84e8deb3fc9e32a4e919b92d8924ea967f1df62448efd791adbd",
+      "from": "files/google-drive.js"
+    },
+    {
+      "path": "head-unit-resources.js",
+      "mode": "0644",
+      "sha256": "b5112ca80dcb3a20c6db25865e576ba3348e9199e7285a792d346f38fbb1b345",
+      "from": "files/head-unit-resources.js"
+    },
+    {
+      "path": "horn-lock.js",
+      "mode": "0644",
+      "sha256": "24e7e2495ef50eee9ad72a6d3d21826a19ecea6cb6dc9c424b4f5f05495a2b53",
+      "from": "files/horn-lock.js"
+    },
+    {
+      "path": "horn.js",
+      "mode": "0644",
+      "sha256": "32ff963bcbbd4f39eb36c95ecf8fa2766717440c18b997444b89975c52960baf",
+      "from": "files/horn.js"
+    },
+    {
+      "path": "id8-camera.js",
+      "mode": "0644",
+      "sha256": "6b3d3f1bc33afde3c9a63974d1c81307ada2f25c98a953693fdc99bab85ad3da",
+      "from": "files/id8-camera.js"
+    },
+    {
+      "path": "io.js",
+      "mode": "0644",
+      "sha256": "79f2d0c1608b1567ed7a90abfff8dce570f14a9019a1290490a3f424ee95ec71",
+      "from": "files/io.js"
+    },
+    {
+      "path": "library.js",
+      "mode": "0644",
+      "sha256": "88426a93810d6c9c8e28b126dcb87fb225dd5c2e55c6a4030808c1ec9ab1ecf2",
+      "from": "files/library.js"
+    },
+    {
+      "path": "main.js",
+      "mode": "0644",
+      "sha256": "d50c32ec3deec46af5e81517662cbc31b51cf9f1f0e96275b7ddec70b9af2d62",
+      "from": "files/main.js"
+    },
+    {
+      "path": "map-tiles.js",
+      "mode": "0644",
+      "sha256": "b85c1a25ac8127762540052b183c1813f516163b441487808fb01268a479ccac",
+      "from": "files/map-tiles.js"
+    },
+    {
+      "path": "mobile-web/app.js",
+      "mode": "0644",
+      "sha256": "4eb4979ce142b4d0ee89b2e9ba8d65172950be4edae3db03d3a5852a385c1b72",
+      "from": "files/mobile-web/app.js"
+    },
+    {
+      "path": "mobile-web/assets/bimmervision-eye.png",
+      "mode": "0644",
+      "sha256": "22d57673393109884a4d1388061c9b7edca66bf66069be5f9cb1bebc6880391e",
+      "from": "files/mobile-web/assets/bimmervision-eye.png"
+    },
+    {
+      "path": "mobile-web/assets/bimmervision-wordmark.png",
+      "mode": "0644",
+      "sha256": "c87ea4d3e34a9063c7f4f4594af4601580a04d7d9b78add5f88ab345bc87348b",
+      "from": "files/mobile-web/assets/bimmervision-wordmark.png"
+    },
+    {
+      "path": "mobile-web/assets/bimmervision.ico",
+      "mode": "0644",
+      "sha256": "12ec5d746065bdb73cb1b871cfe847eae7a8659d313eb92cf9ae5a86f0ec46d2",
+      "from": "files/mobile-web/assets/bimmervision.ico"
+    },
+    {
+      "path": "mobile-web/assets/chevron.svg",
+      "mode": "0644",
+      "sha256": "436b64029e3e9d59378854c75b025c711dd14dab20a690ea6d4d9ea4e3e071c0",
+      "from": "files/mobile-web/assets/chevron.svg"
+    },
+    {
+      "path": "mobile-web/assets/dashcam-demo.jpg",
+      "mode": "0644",
+      "sha256": "c722b800d8dfa2572d02e2d83f284e9b0304f6671b361256b427220c791ea570",
+      "from": "files/mobile-web/assets/dashcam-demo.jpg"
+    },
+    {
+      "path": "mobile-web/assets/dashcam-demo.mp4",
+      "mode": "0644",
+      "sha256": "432e5f0242661b003f4c022ffe16802e236a9b2baf38b933d33733bb028968e7",
+      "from": "files/mobile-web/assets/dashcam-demo.mp4"
+    },
+    {
+      "path": "mobile-web/assets/sedan-topdown.png",
+      "mode": "0644",
+      "sha256": "0674b72f1e8d0a8122162c4f737a24b4fca5d1ea9f4b3001171ce6931b7263e8",
+      "from": "files/mobile-web/assets/sedan-topdown.png"
+    },
+    {
+      "path": "mobile-web/assets/vehicles/PROVENANCE.md",
+      "mode": "0644",
+      "sha256": "2d35d509bdc1e44e9303a7fe411a3acaa506bb9038b4aefa7ecf75ffca907c84",
+      "from": "files/mobile-web/assets/vehicles/PROVENANCE.md"
+    },
+    {
+      "path": "mobile-web/assets/vehicles/dashboard-sedan.webp",
+      "mode": "0644",
+      "sha256": "e23849adc21f56051be907ea33dcf984ec1f066b6902065055a543bb6aa5080c",
+      "from": "files/mobile-web/assets/vehicles/dashboard-sedan.webp"
+    },
+    {
+      "path": "mobile-web/assets/vehicles/home-driving.webp",
+      "mode": "0644",
+      "sha256": "90c298c0dc337e8975522e5864b36c9e27002c054f670c48cf09be4f5801b7b7",
+      "from": "files/mobile-web/assets/vehicles/home-driving.webp"
+    },
+    {
+      "path": "mobile-web/assets/vehicles/sedan-replay.bin.gz",
+      "mode": "0644",
+      "sha256": "408c8fe5e371b0b21a21eae3db2fe9bf7e7f412bb53e2f4b506959c1a412588b",
+      "from": "files/mobile-web/assets/vehicles/sedan-replay.bin.gz"
+    },
+    {
+      "path": "mobile-web/assets/vehicles/sedan.bin.gz",
+      "mode": "0644",
+      "sha256": "79151457d322b83097a8f49ca68ef2912bd39b0f45afb9e35915dbc75b99cf2c",
+      "from": "files/mobile-web/assets/vehicles/sedan.bin.gz"
+    },
+    {
+      "path": "mobile-web/assets/wheel-face.png",
+      "mode": "0644",
+      "sha256": "620c0beb05d7ffed64dedfcf7b238940edbdedb304612136a8d829f8d9692047",
+      "from": "files/mobile-web/assets/wheel-face.png"
+    },
+    {
+      "path": "mobile-web/assets/wheel-horn.png",
+      "mode": "0644",
+      "sha256": "336fdb2fcf877d074c193e7486a700e86d9a7f606b932a414389ea99b00c34df",
+      "from": "files/mobile-web/assets/wheel-horn.png"
+    },
+    {
+      "path": "mobile-web/bvr-parser.js",
+      "mode": "0644",
+      "sha256": "b44977392db536ca7a2e65cba70e017a1220cd177630742067b8cca4036128bd",
+      "from": "files/mobile-web/bvr-parser.js"
+    },
+    {
+      "path": "mobile-web/camera-store.js",
+      "mode": "0644",
+      "sha256": "e149259f3002d4e807b1620aad412496f1ee3033d2bfa426f2ec31d50ed24ee8",
+      "from": "files/mobile-web/camera-store.js"
+    },
+    {
+      "path": "mobile-web/car-backup-bridge.js",
+      "mode": "0644",
+      "sha256": "d1ed658affac7ce91b86902bbeb3868d821370fc5add9a8f51eff8021a005020",
+      "from": "files/mobile-web/car-backup-bridge.js"
+    },
+    {
+      "path": "mobile-web/car-source.css",
+      "mode": "0644",
+      "sha256": "0dc8513cd81489095c3ae2f2f61748a08bf125f3106204145e7baf02c72b0abc",
+      "from": "files/mobile-web/car-source.css"
+    },
+    {
+      "path": "mobile-web/car-source.js",
+      "mode": "0644",
+      "sha256": "dfd7ed6e3cc0b6ff4330829fc8f956aa25a6bc4eebd7bcde6d71b461082a786e",
+      "from": "files/mobile-web/car-source.js"
+    },
+    {
+      "path": "mobile-web/catalog-refresh.js",
+      "mode": "0644",
+      "sha256": "234fb1e3da2e679d6be13169b4f8adbb81f7970224b0c23565923291ca7e9c48",
+      "from": "files/mobile-web/catalog-refresh.js"
+    },
+    {
+      "path": "mobile-web/dark-osm-map.js",
+      "mode": "0644",
+      "sha256": "1001cdb3ae78eedbc02593916a7f90816af47ab53c652278a9d72fe34a09e715",
+      "from": "files/mobile-web/dark-osm-map.js"
+    },
+    {
+      "path": "mobile-web/dashboard.css",
+      "mode": "0644",
+      "sha256": "610f87cca8665406c078160eba64e1300ce1cec82f8cde3f1654eb5299ba4801",
+      "from": "files/mobile-web/dashboard.css"
+    },
+    {
+      "path": "mobile-web/drive-grouper.js",
+      "mode": "0644",
+      "sha256": "66b572cb9aec429ac7aedc41c9f948139d5f00d113d5622b50c610644e563db0",
+      "from": "files/mobile-web/drive-grouper.js"
+    },
+    {
+      "path": "mobile-web/drive-timeline.js",
+      "mode": "0644",
+      "sha256": "963b1d23338203ee107e649b1629f7f9d57dfe84353ea2ad6ebe75c9d0f9cb3a",
+      "from": "files/mobile-web/drive-timeline.js"
+    },
+    {
+      "path": "mobile-web/driving-history.mjs",
+      "mode": "0644",
+      "sha256": "5f6a5e74d38dbca6255f1450da9fae360762172fd0cf21e976a7f9365890239b",
+      "from": "files/mobile-web/driving-history.mjs"
+    },
+    {
+      "path": "mobile-web/driving-scene.js",
+      "mode": "0644",
+      "sha256": "75941ec28d3286fbf68b74d6250e502d5ad00d60fa20148b4ada169909ec0196",
+      "from": "files/mobile-web/driving-scene.js"
+    },
+    {
+      "path": "mobile-web/driving-view.css",
+      "mode": "0644",
+      "sha256": "101d51d87e9e38817df23a8113cd0ed80d78e66e149f38c3da311b8a42946f44",
+      "from": "files/mobile-web/driving-view.css"
+    },
+    {
+      "path": "mobile-web/driving-view.js",
+      "mode": "0644",
+      "sha256": "92926d72ef822ac9e26f4cd063b98993d54717561b22a8e473bcf21de0736cf1",
+      "from": "files/mobile-web/driving-view.js"
+    },
+    {
+      "path": "mobile-web/exporter.js",
+      "mode": "0644",
+      "sha256": "c52fef22b18e0f62ee0767a63c5722d540eecfc3d461233a68798e83fb15cd3f",
+      "from": "files/mobile-web/exporter.js"
+    },
+    {
+      "path": "mobile-web/google-drive-backup.js",
+      "mode": "0644",
+      "sha256": "ba41dad4b850d7f7f449814021be91e21eaff68ccac9bc832582cd1a2384a423",
+      "from": "files/mobile-web/google-drive-backup.js"
+    },
+    {
+      "path": "mobile-web/homepage.css",
+      "mode": "0644",
+      "sha256": "15ae3782e5428e327e13843605400be43f82e10d54a6e507170fcdc4987c5911",
+      "from": "files/mobile-web/homepage.css"
+    },
+    {
+      "path": "mobile-web/hosted.css",
+      "mode": "0644",
+      "sha256": "828d6908f378d639262498c907052ac37013c0a7f759409208861905a398acd0",
+      "from": "files/mobile-web/hosted.css"
+    },
+    {
+      "path": "mobile-web/index.html",
+      "mode": "0644",
+      "sha256": "71d440f079da4b38f2df0a2bda8aa8cfc05b02356457b035acfc80022331aa88",
+      "from": "files/mobile-web/index.html"
+    },
+    {
+      "path": "mobile-web/local-source.js",
+      "mode": "0644",
+      "sha256": "ff1b499a4f5a7a4a9abdeeab623c9410c5f4dc568378c1a2e81f83d600f666e5",
+      "from": "files/mobile-web/local-source.js"
+    },
+    {
+      "path": "mobile-web/mobile.css",
+      "mode": "0644",
+      "sha256": "9de59d37ae9ef864f5b9d841dae53f998a104ac5e40bfb490d7383a4ec05d4d0",
+      "from": "files/mobile-web/mobile.css"
+    },
+    {
+      "path": "mobile-web/more-menu.css",
+      "mode": "0644",
+      "sha256": "f0d40938ae6d33e83313afddc35b7faa2a62cf750d3430289dc9db2cc5510985",
+      "from": "files/mobile-web/more-menu.css"
+    },
+    {
+      "path": "mobile-web/more-menu.js",
+      "mode": "0644",
+      "sha256": "08746a9f079cb207eb8861a0564385d381a2a3edadf9aeda5cbf5f8a9d568d72",
+      "from": "files/mobile-web/more-menu.js"
+    },
+    {
+      "path": "mobile-web/mp4-muxer.js",
+      "mode": "0644",
+      "sha256": "6edd39c02a5b9d629e7e2d645f48e2058cb498919cbc4cee9a4b00b3eed1e6f0",
+      "from": "files/mobile-web/mp4-muxer.js"
+    },
+    {
+      "path": "mobile-web/perception-data.js",
+      "mode": "0644",
+      "sha256": "a678d8351439c1e33f4fc1edde054d193a81f22b6f84f121e00ec888639b3c78",
+      "from": "files/mobile-web/perception-data.js"
+    },
+    {
+      "path": "mobile-web/phone-backup-launch.js",
+      "mode": "0644",
+      "sha256": "16d5df558926bfe07798211a4e37acc2daa14391dc4a372e4ed656255a4488e6",
+      "from": "files/mobile-web/phone-backup-launch.js"
+    },
+    {
+      "path": "mobile-web/playback-layout.css",
+      "mode": "0644",
+      "sha256": "7b929638b7a948fc444fee459b6ca8828c39ac81a19d437daa832e7e13bfb656",
+      "from": "files/mobile-web/playback-layout.css"
+    },
+    {
+      "path": "mobile-web/playback-layout.js",
+      "mode": "0644",
+      "sha256": "fe558da282f1a8cc185400037ef42c0fbc06bc10063146f12f7c6b52364c983b",
+      "from": "files/mobile-web/playback-layout.js"
+    },
+    {
+      "path": "mobile-web/player.js",
+      "mode": "0644",
+      "sha256": "3b04020633d6a6fba76ef50870005a15736dd56766cda3549b0fc9fefd78563d",
+      "from": "files/mobile-web/player.js"
+    },
+    {
+      "path": "mobile-web/privacy.html",
+      "mode": "0644",
+      "sha256": "c5d7a7a36ffc05662dee9269c95603d130e072dccf6493a1bdc8d703b697873f",
+      "from": "files/mobile-web/privacy.html"
+    },
+    {
+      "path": "mobile-web/raw-download.js",
+      "mode": "0644",
+      "sha256": "abcee57655e64d3bf7ea4ef117b0a9e8180c6b295adf99a53659fd4fa7e583b9",
+      "from": "files/mobile-web/raw-download.js"
+    },
+    {
+      "path": "mobile-web/raw-zip.js",
+      "mode": "0644",
+      "sha256": "9dc5a942a2116557b796c7dcef87386f48c88da972fd4e2a4666ea71826da7f8",
+      "from": "files/mobile-web/raw-zip.js"
+    },
+    {
+      "path": "mobile-web/recording-backup-action.js",
+      "mode": "0644",
+      "sha256": "cf6b76661132f8296520d5e4fcbad2818e97a1c96d6cbb5f95b02ca44428602e",
+      "from": "files/mobile-web/recording-backup-action.js"
+    },
+    {
+      "path": "mobile-web/recording-cache.js",
+      "mode": "0644",
+      "sha256": "3b96908b9d35bcb24454459875fac9491e7bbd8d6c83207aca364b822a739c3a",
+      "from": "files/mobile-web/recording-cache.js"
+    },
+    {
+      "path": "mobile-web/recording-metadata.js",
+      "mode": "0644",
+      "sha256": "3eece939a8b875a75d6d2aa89999253cc637a7d8cd612fac17e66d13ccba252e",
+      "from": "files/mobile-web/recording-metadata.js"
+    },
+    {
+      "path": "mobile-web/recording-navigation.js",
+      "mode": "0644",
+      "sha256": "28664ced31e9c23b78927f9d030066bfc4661c8e37090294a5e679c164963924",
+      "from": "files/mobile-web/recording-navigation.js"
+    },
+    {
+      "path": "mobile-web/recording-notice.js",
+      "mode": "0644",
+      "sha256": "c4bb1b3449ef6af7e6cb37af9b2888a4f84567cdef30d5fb1cf7761399f1135f",
+      "from": "files/mobile-web/recording-notice.js"
+    },
+    {
+      "path": "mobile-web/recordings-layout.css",
+      "mode": "0644",
+      "sha256": "b227af2f079d7a17a4316ea94c2943e8094d295e22fc2f5321e9bfb5e8c41978",
+      "from": "files/mobile-web/recordings-layout.css"
+    },
+    {
+      "path": "mobile-web/release-checker.js",
+      "mode": "0644",
+      "sha256": "24434984efee4e1a66d6e4fcf913b573307abfe22a7d7d3f4c052b0dbc515731",
+      "from": "files/mobile-web/release-checker.js"
+    },
+    {
+      "path": "mobile-web/remote-backup-page.css",
+      "mode": "0644",
+      "sha256": "b09fc371a09e5396bed3877106bf0836a7ee7ca8edba4d27c408ba02dcfdb7ca",
+      "from": "files/mobile-web/remote-backup-page.css"
+    },
+    {
+      "path": "mobile-web/remote-backup-page.js",
+      "mode": "0644",
+      "sha256": "ab59d6e128850579c37e33779c59c2230d02673f0bb4ef684ce83fb4c08a99ad",
+      "from": "files/mobile-web/remote-backup-page.js"
+    },
+    {
+      "path": "mobile-web/road-estimation.js",
+      "mode": "0644",
+      "sha256": "98213195b7f4da7edf1846893e437f0b7eebe0dc8178f612f3c41c7ca2c5f32a",
+      "from": "files/mobile-web/road-estimation.js"
+    },
+    {
+      "path": "mobile-web/rtp-h264.js",
+      "mode": "0644",
+      "sha256": "9d4b7f1da23e2230700127f36778955f70fcaf8a1e048e215548f87518bef5d4",
+      "from": "files/mobile-web/rtp-h264.js"
+    },
+    {
+      "path": "mobile-web/sedan-selector.js",
+      "mode": "0644",
+      "sha256": "c71d46693f58a53aa12bda4b7af366b9bc7852e6fb2e7d7b771fa968219d5aae",
+      "from": "files/mobile-web/sedan-selector.js"
+    },
+    {
+      "path": "mobile-web/source-controller.js",
+      "mode": "0644",
+      "sha256": "113e03c67b589c2b827454d61693108a2c87df936c6de85513159c35a7ecf380",
+      "from": "files/mobile-web/source-controller.js"
+    },
+    {
+      "path": "mobile-web/source-manager.js",
+      "mode": "0644",
+      "sha256": "e98e43484ae76106e2c8daf5328002a656c0fad5e64ff1a04d527dd7be6029a2",
+      "from": "files/mobile-web/source-manager.js"
+    },
+    {
+      "path": "mobile-web/speed-limit-client.js",
+      "mode": "0644",
+      "sha256": "6232fd8d94106a70eaa8e98cab2d9b222b44d08ac7eef54a72eb607feab73e5a",
+      "from": "files/mobile-web/speed-limit-client.js"
+    },
+    {
+      "path": "mobile-web/standard-fleet.js",
+      "mode": "0644",
+      "sha256": "8335dd7f42a5f06379f16d29f4343f8840a3f02f8b31394f51e7b0f044680827",
+      "from": "files/mobile-web/standard-fleet.js"
+    },
+    {
+      "path": "mobile-web/style.css",
+      "mode": "0644",
+      "sha256": "5c221143d1ee5da88bae9f4eef7d00dd8330e7d3a10dc1a569ba8acfc82c0880",
+      "from": "files/mobile-web/style.css"
+    },
+    {
+      "path": "mobile-web/terms.html",
+      "mode": "0644",
+      "sha256": "b3318a5882cb6fc407082fc503b3230d8338057fcdae17349caea69a372f25dc",
+      "from": "files/mobile-web/terms.html"
+    },
+    {
+      "path": "mobile-web/traffic-signs.js",
+      "mode": "0644",
+      "sha256": "65c4564df362f3c33c3d5347d2baff6a4faa569e0616a3f04ef796df50ac7c8a",
+      "from": "files/mobile-web/traffic-signs.js"
+    },
+    {
+      "path": "mobile-web/vehicle-motion.js",
+      "mode": "0644",
+      "sha256": "4aa96072d2c6228ef29e5e1106cec6a3f99a2d664c195391e8a283a9d441c343",
+      "from": "files/mobile-web/vehicle-motion.js"
+    },
+    {
+      "path": "mobile-web/vendor/three/LICENSE",
+      "mode": "0644",
+      "sha256": "4c40a1ef62450b857c3b2aaf294936304cd552d965fbcd9d32d4c5bcf4ba4454",
+      "from": "files/mobile-web/vendor/three/LICENSE"
+    },
+    {
+      "path": "mobile-web/vendor/three/RoomEnvironment.js",
+      "mode": "0644",
+      "sha256": "625d0d8ac8690a73799ea0e2c577d6260162e0da97698c4fe9b03715909ac214",
+      "from": "files/mobile-web/vendor/three/RoomEnvironment.js"
+    },
+    {
+      "path": "mobile-web/vendor/three/three.module.min.js",
+      "mode": "0644",
+      "sha256": "08fd7545d13d2c7fb65ab691530a802dafefd638596501854f267d0fb13c39e7",
+      "from": "files/mobile-web/vendor/three/three.module.min.js"
+    },
+    {
+      "path": "mobile-web/viewer-connection.js",
+      "mode": "0644",
+      "sha256": "4efd58570a731551045bcdbe76d178031653c24a8113bb2b8d70eee9953d1cb7",
+      "from": "files/mobile-web/viewer-connection.js"
+    },
+    {
+      "path": "mobile-web/welcome.css",
+      "mode": "0644",
+      "sha256": "1359bc8fd9d0ae0c9696c38437c94c0f6da97fbe5e595209b3403ca97859035c",
+      "from": "files/mobile-web/welcome.css"
+    },
+    {
+      "path": "mobile-web/welcome.js",
+      "mode": "0644",
+      "sha256": "3e7452544b23fb81d1425462d0309de2466822608297f0cf7de927aa34362b6a",
+      "from": "files/mobile-web/welcome.js"
+    },
+    {
+      "path": "oem-signals.js",
+      "mode": "0644",
+      "sha256": "55d76d043a9a1f0dfea499258b0326c1a1e54d6914e51ddd6275f6cc7f54c8b9",
+      "from": "files/oem-signals.js"
+    },
+    {
+      "path": "pack.js",
+      "mode": "0644",
+      "sha256": "7010976c9a3ddbbb1a7eb61df2e8ccd872f1ce5e3e945e578c82ead1a52c386b",
+      "from": "files/pack.js"
+    },
+    {
+      "path": "parked-decoder",
+      "mode": "0755",
+      "sha256": "1c10d3a18616dea2f5cb4accee0ddda8f0d0bc49f973178855965c794b91663b",
+      "from": "files/parked-decoder"
+    },
+    {
+      "path": "parked-feed.js",
+      "mode": "0644",
+      "sha256": "2bdbbd4fc9c94eaa200229f5c95c90c983fc6a648fc252f6fe23be85e24a397d",
+      "from": "files/parked-feed.js"
+    },
+    {
+      "path": "parked-playback.js",
+      "mode": "0644",
+      "sha256": "e6f3db8975dce8381278f9c0e4ae1a67fec821ff8144babec3a8e958a6b84647",
+      "from": "files/parked-playback.js"
+    },
+    {
+      "path": "perception-schema.json",
+      "mode": "0644",
+      "sha256": "9214327af3946fcf07eeb6b1d3521afaba45aafd38d2aca86fdc6ecb37c380b8",
+      "from": "files/perception-schema.json"
+    },
+    {
+      "path": "phone-backup.js",
+      "mode": "0644",
+      "sha256": "36f1ae7c28cb26d5a517ab85705d3ae283b5ce715b4e2fe286ccf42df1d7068f",
+      "from": "files/phone-backup.js"
+    },
+    {
+      "path": "phone-lease.js",
+      "mode": "0644",
+      "sha256": "40364ce07a66f1c1658bd76a42baed2607550f0e43ddbf7300a35c3b4cf1be96",
+      "from": "files/phone-lease.js"
+    },
+    {
+      "path": "phone-network.js",
+      "mode": "0644",
+      "sha256": "dd6c140c456b26e3385ee643b7e75b7950929e52bd530fb43fa0442c30b77168",
+      "from": "files/phone-network.js"
+    },
+    {
+      "path": "raw-zip.js",
+      "mode": "0644",
+      "sha256": "13b0ef542b8ab73391d2eef30ad0a774ee7ec917e9e1bb31d3923b50583b4702",
+      "from": "files/raw-zip.js"
+    },
+    {
+      "path": "receiver",
+      "mode": "0755",
+      "sha256": "ac8bdc18c40a5864294193f92e817b4c1e5429c75a8ec335b9a5d9266ac10b80",
+      "from": "files/receiver"
+    },
+    {
+      "path": "recorded-drives.js",
+      "mode": "0644",
+      "sha256": "616374af1e9a3bde1df1e99ce346ddeb2a643ab89c5639f19c04c1c585f4a655",
+      "from": "files/recorded-drives.js"
+    },
+    {
+      "path": "recorder.js",
+      "mode": "0644",
+      "sha256": "4e2090d871366442af197a78b7f6464defc3be746e4c92efcd45107aa9819a7d",
+      "from": "files/recorder.js"
+    },
+    {
+      "path": "recording-overview.js",
+      "mode": "0644",
+      "sha256": "d08be34bb622bbb9e24a5d639ab0dc5ccc6eb50abf384468c94015033b43cdbc",
+      "from": "files/recording-overview.js"
+    },
+    {
+      "path": "recording-preference.js",
+      "mode": "0644",
+      "sha256": "b9a631f1e6b3674bede71292243eee055e2cf572d9981e80c8fe4d0c08c3083a",
+      "from": "files/recording-preference.js"
+    },
+    {
+      "path": "recovery.js",
+      "mode": "0644",
+      "sha256": "9d088569747158dc9a93890fc39b224b47d26131830d26cef182f00457aa5d05",
+      "from": "files/recovery.js"
+    },
+    {
+      "path": "remote-backup.js",
+      "mode": "0644",
+      "sha256": "c85c65101b846d4dab7d2925ac5462d901eb876b91bc58780470e5656ee5cbc8",
+      "from": "files/remote-backup.js"
+    },
+    {
+      "path": "rtp.js",
+      "mode": "0644",
+      "sha256": "df2b54bb2c3babf1e7a1798f8454eb598f3fb6976d4e7bac59bd673fa3ed0608",
+      "from": "files/rtp.js"
+    },
+    {
+      "path": "setup.js",
+      "mode": "0644",
+      "sha256": "5b37d265e72ac5698d404bd9236c276325f9dd49b5eb79310c90c5e3b79de99c",
+      "from": "files/setup.js"
+    },
+    {
+      "path": "speed-limit.js",
+      "mode": "0644",
+      "sha256": "34cbd7a9e4bd6dc551e674abc1ca1d988cdef3b76a086fd3b55dc5c9c29399a0",
+      "from": "files/speed-limit.js"
+    },
+    {
+      "path": "support-diagnostics.js",
+      "mode": "0644",
+      "sha256": "c6c185eb79847ea34c7533a3b03469b403f59a8e72903b1822ed7bdf78d67a03",
+      "from": "files/support-diagnostics.js"
+    },
+    {
+      "path": "telemetry.js",
+      "mode": "0644",
+      "sha256": "19b8bc362f03a1bea4405e0a4c3e1844baa2a823b5944e33d240b73093bb25a0",
+      "from": "files/telemetry.js"
+    },
+    {
+      "path": "transfer.js",
+      "mode": "0644",
+      "sha256": "3a5d194ea36c9406a5a5d981f9baf55fd7feeb6c01eb8b5f2b2ccd67e657863c",
+      "from": "files/transfer.js"
+    },
+    {
+      "path": "usb-speed-test.js",
+      "mode": "0644",
+      "sha256": "a02327ebd20e1c4c04f72943fe2008605c952f97319af25cf4630ef143ae850b",
+      "from": "files/usb-speed-test.js"
+    },
+    {
+      "path": "usb.js",
+      "mode": "0644",
+      "sha256": "b204e793e4958285f4961b76bcea03b5808ed86d930b310e2dc8c10162a36062",
+      "from": "files/usb.js"
+    },
+    {
+      "path": "version.json",
+      "mode": "0644",
+      "sha256": "230331731daf8e84beba186677c592afadc126176a9164912a7288c642029db2",
+      "from": "files/version.json"
+    }
+  ],
+  "units": [
+    {
+      "name": "bimmervision-id8-recorder.service",
+      "from": "units/bimmervision-id8-recorder.service"
+    }
+  ],
+  "enable": [
+    {
+      "unit": "bimmervision-id8-recorder.service",
+      "target": "multi-user.target"
+    }
+  ],
+  "recmgr": [
+    "bimmervision-id8-recorder"
+  ],
+  "crashNames": [
+    "receiver"
+  ],
+  "restart": [
+    "bimmervision-id8-recorder.service"
+  ],
+  "activate": [
+    "node",
+    "activate.js"
+  ],
+  "check": [
+    "check.js"
+  ]
+}

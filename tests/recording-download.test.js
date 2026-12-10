@@ -10,17 +10,17 @@ const { Transfer } = require('../recorder/files/transfer');
 const archive = require('../recorder/files/archive');
 
 const id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
-async function serve(t, writeStatus) {
+async function serve(t, writeStatus, recordCount = 8, nowMs) {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'bv-download-')));
   const dir = path.join(root, id);
   fs.mkdirSync(dir);
-  const records = Array.from({length: 8}, (_, i) => archive.record(1, i, Buffer.alloc(32768, i)));
+  const records = Array.from({length: recordCount}, (_, i) => archive.record(1, i, Buffer.alloc(32768, i)));
   const capture = Buffer.concat([archive.header(), ...records]);
   fs.writeFileSync(path.join(dir, 'capture.bvr'), capture);
   fs.writeFileSync(path.join(dir, 'manifest.json'), JSON.stringify({id, schemaVersion: 1, format: 'bvr1', complete: true}));
   const library = new Library(root, {guard: {check: async () => {}}});
   const transfer = new Transfer({
-    library, host: '127.0.0.1',
+    library, nowMs, host: '127.0.0.1',
     lease: () => ({visit: 'test', atMs: transfer.now()}),
     status: () => ({activeId: 'other-recording', writeInProgress: true, ...writeStatus(transfer)})
   });
@@ -42,7 +42,7 @@ async function serve(t, writeStatus) {
   function get(file, headers = {}) {
     return fetch(url + file, {headers: {Authorization: 'Bearer test-bearer', ...headers}});
   }
-  return {get, capture, transfer};
+  return {get, capture, transfer, library};
 }
 
 for (const ranged of [false, true]) {
@@ -87,4 +87,70 @@ test('original ZIP downloads with a normal pending write batch', async t => {
   assert.equal(bytes.readUInt32LE(0), 0x04034b50);
   assert.ok(bytes.includes(capture));
   assert.equal(bytes.readUInt32LE(bytes.length - 22), 0x06054b50);
+});
+
+test('active playback removes its cap after measured reads and reapplies it under pressure', async t => {
+  let initialLimit, fastLimit, pressureLimit, clock = 0;
+  const {get, capture, transfer} = await serve(t, server => {
+    const sample = server.lastDownload;
+    const sent = sample?.sentBytes || 0;
+    if (sent > 0 && sent < 512 * 1024) initialLimit = sample.limitBytesPerSecond;
+    if (sent >= 1024 * 1024 && sent < 1536 * 1024) fastLimit = sample.limitBytesPerSecond;
+    if (sent > 1792 * 1024) pressureLimit = sample.limitBytesPerSecond;
+    return {
+      queuedBytes: sent >= 1536 * 1024 ? 2 * 1024 * 1024 : 0,
+      usbSpeedTest: {bytes: 16 * 1024 * 1024, result: 'headroom', mbps: 80,
+        worstFlushMs: 10, measuredAtUs: Math.floor(server.now() * 1000)}
+    };
+  }, 72, () => clock += 0.1);
+  const response = await get('capture.bvr', {Range: 'bytes=100-'});
+  assert.equal(response.status, 206);
+  assert.deepEqual(Buffer.from(await response.arrayBuffer()), capture.subarray(100));
+  assert.equal(initialLimit, 1024 * 1024);
+  assert.equal(fastLimit, null);
+  assert.equal(pressureLimit, 1024 * 1024);
+  assert.ok(transfer.lastDownload.readBytesPerSecond > 0);
+});
+
+test('a finalizing USB writer keeps priority with an empty packet queue', async t => {
+  let polls = 0, sentDuringFinalization = 0;
+  const {get, capture, transfer} = await serve(t, server => {
+    const finalizing = ++polls <= 5;
+    if (finalizing) sentDuringFinalization = server.lastDownload?.sentBytes || 0;
+    return {activeId: null, queuedBytes: 0, finalizing};
+  });
+  assert.deepEqual(Buffer.from(await (await get('capture.bvr')).arrayBuffer()), capture);
+  assert.equal(sentDuringFinalization, 0);
+  assert.ok(transfer.lastDownload.recordingWaitMs >= 75);
+});
+
+test('losing the selected drive aborts the read and releases the clip', async t => {
+  const {get, transfer, library} = await serve(t, () => ({queuedBytes:0}), 32);
+  library.guard.check = async () => {
+    if (transfer.lastDownload?.sentBytes) throw Error('USB mount replaced');
+  };
+  const response = await get('capture.bvr');
+  await assert.rejects(response.arrayBuffer());
+  assert.equal(transfer.lastDownload.complete, false);
+  assert.ok(transfer.lastDownload.sentBytes <= 32768);
+  assert.equal(transfer.active, 0);
+  assert.equal(library.readers[id], undefined);
+});
+
+test('an in-flight clip follows a fault, recording pause and same-drive resume',async t => {
+  const MiB=1024*1024, observed = {};
+  let clock=0;
+  const {get,capture} = await serve(t,server=>{
+    const d=server.lastDownload, pos=d&&d.sentBytes || 0;
+    // Read back the rate for a chunk fully contained in each state.
+    if(pos>640*1024 && pos<=MiB) observed.healthy=d.limitBytesPerSecond;
+    if(pos>MiB+262144 && pos<2*MiB) observed.fault=d.limitBytesPerSecond;
+    if(pos>=3*MiB && pos<4*MiB) observed.paused=d.limitBytesPerSecond;
+    if(pos>4*MiB+262144) observed.resumed=d.limitBytesPerSecond;
+    const paused=pos>=2*MiB && pos<4*MiB;
+    return {activeId:paused?null:'recording',recordingTransferActive:!paused,recordingWriteFaultLatched:pos>=MiB,
+      usbSpeedTest:{bytes:16*MiB,result:'headroom',mbps:80,worstFlushMs:10,measuredAtUs:server.now()*1000}};
+  },144,()=>clock+=0.1);
+  assert.deepEqual(Buffer.from(await (await get('capture.bvr')).arrayBuffer()),capture);
+  assert.deepEqual(observed,{healthy:null,fault:MiB,paused:null,resumed:MiB});
 });

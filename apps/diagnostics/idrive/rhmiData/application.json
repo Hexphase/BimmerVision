@@ -1,0 +1,66 @@
+{
+  "schemaVersion": "1.3.0",
+  "application": {
+    "uuid": "04078e18-4e76-42c7-852a-1e6f406daaf3",
+    "type": "OnlineApp",
+    "name": "bimmervision-diagnostics",
+    "vendor": "Hexphase",
+    "version": "0.2.12",
+    "defaultLanguage": "en_GB",
+    "stringBundleUuid": "17e9d08c-6bc4-4f0f-bc8b-6da27aa4fc38",
+    "resourceBundleUuid": "29a2a7cd-3844-41ec-bff5-a2793fc7ed0e",
+    "entryPointsStringBundleUuid": "71695f68-1ad1-4574-83e7-429edacd8229",
+    "entryPointsResourceBundleUuid": "a20907f4-41fa-43a3-9dc1-61b136a858f7",
+    "externalDialogStringBundleUuid": "b3cd461c-b3a4-496d-be3f-afe00395a431",
+    "bookmarkUuidPool": [
+      "de4599c1-813d-4359-badc-40d3cb77a843",
+      "e15a0a2d-8e2b-45e8-9bae-91a3b189b2fd",
+      "8a463106-e708-4b61-8f8f-97855f0bb3e8",
+      "49207547-4aef-4705-a406-3e597b46caf1",
+      "438956ba-aa27-4ded-ba9c-a4230a8ed0cf",
+      "893e03d9-7732-44c2-bbcf-5d047765a010",
+      "57e292f4-78ca-4658-9360-b50cde20d17f",
+      "3b4ba5b2-f695-4bda-9d20-43791b499522"
+    ],
+    "entryPoints": [
+      {
+        "name": "CAMERAS_ENTRY",
+        "uuid": "a07cdc31-7e68-4d7f-9ddd-fc69d3ad605a",
+        "textId": "SID_CAMERAS_TITLE",
+        "icon": "bimmervision2.png",
+        "insertionStateId": 20974,
+        "insertionFocusId": 2,
+        "insertionMode": "INSERT_BELOW",
+        "insertionOrder": 1,
+        "insertionPriority": 0,
+        "previewType": "NONE",
+        "bookmarkable": true,
+        "private": false,
+        "appearance": "DEFAULT",
+        "isGroupHeader": false,
+        "insertionGroup": 0
+      }
+    ],
+    "uiDescriptions": [
+      {
+        "applicationFilePath": "./uiDescriptions/ID7/application.xml",
+        "uiDescriptionFilePath": "./uiDescriptions/ID7/uiDescription.json",
+        "hmi": [
+          "ID7"
+        ]
+      }
+    ],
+    "variantGroups": [
+      {
+        "stringsPath": "./variantGroups/Common/texts",
+        "resourcesPath": "./variantGroups/Common/images",
+        "hmi": [
+          "ID7"
+        ],
+        "brands": [
+          "BMW"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,11 @@
+'use strict';
+const assert=require('assert'),assess=require('../collector/files/compatibility').assess,alarm=require('../collector/files/alarm-evidence');
+const r={platform:{idrive:'ID7',os:'linux',architecture:'x64'},apps:{bimmervision:'1'},recorderVersion:'1',videoWrites:300,end:{fresh:true,usbReady:true,enabled:true},streams:[{timestampChanges:3,frameEndMarkers:3}]};
+assert.equal(assess(r).verdict,'Compatible');
+for(const change of [{videoWrites:null},{streams:[]},{recorderVersion:null},{end:{fresh:false}},{platform:Object.assign({},r.platform,{idrive:null})}])assert.equal(assess(Object.assign({},r,change)).verdict,'Unable to determine');
+assert.equal(assess(Object.assign({},r,{platform:Object.assign({},r.platform,{idrive:'ID8'})})).verdict,'Not compatible');
+assert.equal(alarm.classify('DWA alarm triggered by interior motion').reportedTrigger,'interior motion');
+assert.equal(alarm.classify('Anti-theft alarm triggered: cause=hood').reportedTrigger,'hood');
+assert.equal(alarm.classify('DWA triggered').reportedTrigger,null);
+for(const line of ['DWA alarm activated','Alarm clock triggered','DWA alarm not triggered','test: DWA triggered by tilt','DWA alarm configuration'])assert.equal(alarm.classify(line),null);
+console.log('Passed compatibility verdict and alarm attribution checks.');

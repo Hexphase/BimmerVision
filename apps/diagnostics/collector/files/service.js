@@ -4,7 +4,7 @@ const usb = require('./usb'), io = require('./io'), observation = require('./obs
 const {Session, choices, nextLabels, summarize, owner} = require('./session');
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const socket = '/run/bimmervision-diagnostics.sock';
-let sleepMonitor, compatibility={running:false};
+let recordingMonitor, sleepMonitor, compatibility={running:false};
 let active = null, selected = 0, message = 'Park, connect the recording USB, then start.';
 function elapsed(r) { return Math.max(0, Math.round((observation.clockUs()-r.startUs)/1000)); }
 function state(){
@@ -23,6 +23,23 @@ function health(){
   return result;
 }
 function command(action){
+  if(action.indexOf('recording-')===0){
+    try{
+      if(!recordingMonitor)recordingMonitor=new (require('./recording-monitor').Monitor)();
+      if(action==='recording-start'||action==='recording-replace'){
+        if(active||compatibility.running)return {message:'Finish the current test first.'};
+        if(liveCamera){clearTimeout(stopLiveCamera);liveCamera.close();liveCamera=null;}
+        return recordingMonitor.start(action==='recording-replace');
+      }
+      if(action==='recording-stop')return recordingMonitor.finish('owner');
+      if(action==='recording-report')return {report:recordingMonitor.report()};
+      return recordingMonitor.status();
+    }catch(_){return {message:'Recording monitor storage unavailable.'};}
+  }
+  if(recordingMonitor&&recordingMonitor.running){
+    if(action==='health')return observation.status(observation.app('bimmervision').uid);
+    if(action==='start'||action==='compat-start')return {message:'Finish recording monitoring first.'};
+  }
   if(action==='compat-start' && !compatibility.running){
     compatibility={running:true};
     require('./compatibility').run().then(report=>{compatibility={running:false,report};},()=>{compatibility={running:false,report:{verdict:'Unable to determine',reason:'The head unit could not complete the recording checks.'}};});
@@ -73,7 +90,7 @@ async function capture(r, dependencies){
     journalFd=await io.open(path.join(dir,'timeline.jsonl'),'wx',384);
     const installed=d.observation.app('bimmervision');
     r.startUs=d.observation.clockUs();
-    const header={schema:2,version:'0.2.12',scenario:s.scenario,startUs:r.startUs,startedUtc:new Date().toISOString(),
+    const header={schema:2,version:'0.2.14',scenario:s.scenario,startUs:r.startUs,startedUtc:new Date().toISOString(),
       appVersion:installed.version||null,recorderVersion:d.observation.recorderVersion(),clock:'head-unit monotonic microseconds',
       usbFreeMiB:Math.floor(drive.free/1048576)};
     const writeRows=async rows=>{await io.writeAll(journalFd,Buffer.from(rows.map(row=>JSON.stringify(row)+'\n').join('')));};
@@ -130,7 +147,7 @@ async function serve(){
   process.umask(63);
   const power=require('./sleep-monitor');
   try{sleepMonitor=new power.Monitor(power.file,observation.app('bimmervision').uid);sleepMonitor.resume();}catch(e){console.error('Sleep monitor state unavailable');}
-  process.once('SIGTERM',()=>{try{if(sleepMonitor)sleepMonitor.shutdown();}finally{process.exit(0);}});
+  process.once('SIGTERM',()=>{try{if(recordingMonitor)recordingMonitor.finish('collector stopped');if(sleepMonitor)sleepMonitor.shutdown();}finally{process.exit(0);}});
   const server=net.createServer(client=>{
     let line='',done=false;
     client.setTimeout(2500,()=>client.destroy());client.on('error',()=>{});

@@ -117,6 +117,13 @@ RemoteBackup.prototype.cancel = function () {
   });
   this.clipReaders.clear();
 };
+// Existing Google Drive installations keep their Wi-Fi configuration until
+// the owner chooses a method. A fresh default is not consent to upload.
+RemoteBackup.prototype.backupMethod = function () {
+  if (!this.data) return "mobile";
+  var s = this.data.settings;
+  return s.backupMethod || (this.data.account || this.google.setupStatus() ? "idriveWifi" : "mobile");
+};
 RemoteBackup.prototype.command = async function (command, network, authorize) {
   if (
     !command ||
@@ -129,7 +136,30 @@ RemoteBackup.prototype.command = async function (command, network, authorize) {
   this.lastCommand = command.id;
   this.data.lastCommandId = command.id;
   await this.save();
-  if (command.action === "setup") {
+  if (command.action === "method") {
+    var method = command.backupMethod;
+    if (method !== "mobile" && method !== "idriveWifi") throw Error("Unknown backup method");
+    if (authorize) authorize();
+    if (method === "mobile" && this.google.setupStatus()) await this.google.cancelSetup();
+    if (authorize) authorize();
+    var before = this.data.settings;
+    var next = Object.assign({}, before, {
+      backupMethod: method,
+      autoBackupLockedBMW: method === "mobile" && command.autoBackupLockedBMW !== false
+    });
+    // Keep the car account and queue. Require an explicit restart of automatic
+    // Wi-Fi uploads after switching back from the phone.
+    if (method === "mobile") next.autoUpload = false;
+    this.data.settings = next;
+    try { await this.save(); }
+    catch (error) { this.data.settings = before; throw error; }
+    this.scanAt = 0;
+    this.retryAt = 0;
+    this.clearRate();
+    this.view.pending = false;
+    this.view.state = this.data.account ? "Remote backup off" : "Setup Remote Backup";
+  } else if (command.action === "setup") {
+    if (this.data.settings.backupMethod === "mobile") throw Error("Select iDrive Wi-Fi first");
     if (!network || !network.eligible)
       throw Error("Connect car to Wi-Fi to begin setup");
     this.cancel();
@@ -144,6 +174,7 @@ RemoteBackup.prototype.command = async function (command, network, authorize) {
     await this.google.disconnect();
   } else if (command.action === "settings") {
     if (authorize) authorize();
+    if (this.backupMethod() !== "idriveWifi") throw Error("Select iDrive Wi-Fi first");
     if (!this.data.account) throw Error("Set up Remote Backup first");
     var previous = this.data.settings, s = Object.assign({},previous);
     if (typeof command.autoUpload === "boolean") {
@@ -213,6 +244,9 @@ RemoteBackup.prototype.status = function () {
     diagnosticErrorCode: this.now() < this.retryAt
       ? backupErrorCode(this.lastErrorCode)
       : null,
+    backupMethod: this.backupMethod(),
+    backupMethodSelected: !!s.backupMethod,
+    autoBackupLockedBMW: s.backupMethod === "mobile" && s.autoBackupLockedBMW === true,
     configured: !!a,
     account: a ? a.label || "Google Drive" : null,
     autoUpload: !!s.autoUpload,
@@ -312,7 +346,7 @@ RemoteBackup.prototype.folder = async function (
   return holder.id;
 };
 RemoteBackup.prototype.tick = async function (context) {
-  if (this.busy || this.closed || !this.data) return;
+  if (this.busy || this.closed || !this.data || this.data.settings.backupMethod === "mobile") return;
   this.busy = true;
   this.lastContext = context;
   var generation = this.cancelGeneration,

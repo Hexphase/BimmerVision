@@ -42,8 +42,30 @@ async function serve(t, writeStatus, recordCount = 8, nowMs) {
   function get(file, headers = {}) {
     return fetch(url + file, {headers: {Authorization: 'Bearer test-bearer', ...headers}});
   }
-  return {get, capture, transfer, library};
+  function postMapping(mapping) {
+    return fetch(url + 'mapping.json', {
+      method: 'POST', headers: {Authorization: 'Bearer test-bearer', 'Content-Type': 'application/json'},
+      body: JSON.stringify(mapping)
+    });
+  }
+  return {get, postMapping, capture, transfer, library};
 }
+
+test('a recording accepts and returns a full set of calibration corrections', async t => {
+  const {get, postMapping} = await serve(t, () => ({}));
+  const mapping = {
+    schemaVersion: 1, confirmed: true, phase0: 'frontRear', phase1: 'leftRight', flipHalves: false,
+    changes: Array.from({length: 32}, (_, index) => ({
+      atUs: Number.MAX_SAFE_INTEGER - 31 + index, phase0: index % 2 === 0 ? 'leftRight' : 'frontRear', flipHalves: false
+    }))
+  };
+  const saved = await postMapping(mapping);
+  assert.equal(saved.status, 200);
+  assert.deepEqual(await saved.json(), mapping);
+  const loaded = await get('mapping.json');
+  assert.equal(loaded.status, 200);
+  assert.deepEqual(await loaded.json(), mapping);
+});
 
 for (const ranged of [false, true]) {
   test((ranged ? 'Ranged' : 'Whole-file') + ' playback completes with a continuously nonempty write batch', async t => {
@@ -54,7 +76,7 @@ for (const ranged of [false, true]) {
     assert.equal(response.status, ranged ? 206 : 200);
     if (ranged) assert.equal(response.headers.get('Content-Range'), 'bytes ' + start + '-' + end + '/' + capture.length);
     assert.deepEqual(Buffer.from(await response.arrayBuffer()), capture.subarray(start, end + 1));
-    assert.equal(transfer.lastDownload.paced, true);
+    assert.equal(transfer.lastDownload.paced, false);
   });
 }
 
@@ -89,7 +111,7 @@ test('original ZIP downloads with a normal pending write batch', async t => {
   assert.equal(bytes.readUInt32LE(bytes.length - 22), 0x06054b50);
 });
 
-test('active playback removes its cap after measured reads and reapplies it under pressure', async t => {
+test('active playback starts uncapped and backs off under pressure', async t => {
   let initialLimit, fastLimit, pressureLimit, clock = 0;
   const {get, capture, transfer} = await serve(t, server => {
     const sample = server.lastDownload;
@@ -106,7 +128,7 @@ test('active playback removes its cap after measured reads and reapplies it unde
   const response = await get('capture.bvr', {Range: 'bytes=100-'});
   assert.equal(response.status, 206);
   assert.deepEqual(Buffer.from(await response.arrayBuffer()), capture.subarray(100));
-  assert.equal(initialLimit, 1024 * 1024);
+  assert.equal(initialLimit, null);
   assert.equal(fastLimit, null);
   assert.equal(pressureLimit, 1024 * 1024);
   assert.ok(transfer.lastDownload.readBytesPerSecond > 0);
@@ -132,7 +154,7 @@ test('losing the selected drive aborts the read and releases the clip', async t 
   const response = await get('capture.bvr');
   await assert.rejects(response.arrayBuffer());
   assert.equal(transfer.lastDownload.complete, false);
-  assert.ok(transfer.lastDownload.sentBytes <= 32768);
+  assert.ok(transfer.lastDownload.sentBytes <= 256 * 1024);
   assert.equal(transfer.active, 0);
   assert.equal(library.readers[id], undefined);
 });
@@ -153,4 +175,24 @@ test('an in-flight clip follows a fault, recording pause and same-drive resume',
   },144,()=>clock+=0.1);
   assert.deepEqual(Buffer.from(await (await get('capture.bvr')).arrayBuffer()),capture);
   assert.deepEqual(observed,{healthy:null,fault:MiB,paused:null,resumed:MiB});
+});
+
+test('iPhone ranges share one rolling speed and check the mounted descriptor without reparsing each chunk', async t => {
+  let clock = 1000, checks = 0, resolves = 0;
+  const {get,transfer,library} = await serve(t, () => ({queuedBytes:0}), 100, () => clock);
+  const resolve = library.resolve.bind(library);
+  library.resolve = (...args) => { resolves++; return resolve(...args); };
+  library.guard.check = async fd => { if (Number.isInteger(fd)) checks++; };
+  for (let n=0; n<2; n++) {
+    const start = n * 1048576;
+    const res = await get('capture.bvr',{Range:'bytes='+start+'-'+(start+1048575)});
+    assert.equal((await res.arrayBuffer()).byteLength,1048576);
+    clock += 500;
+    assert.equal(transfer.info().download.complete,true);
+    assert.equal(transfer.info().viewerTraffic.bytesPerSecond,(n+1)*1048576);
+  }
+  assert.equal(checks,8);
+  assert.equal(resolves,4);
+  clock += 1600;
+  assert.equal(transfer.info().viewerTraffic,null);
 });

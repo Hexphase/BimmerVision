@@ -5,7 +5,7 @@
     "type": "OnlineApp",
     "name": "bimmervision-diagnostics",
     "vendor": "Hexphase",
-    "version": "0.2.12",
+    "version": "0.2.14",
     "defaultLanguage": "en_GB",
     "stringBundleUuid": "17e9d08c-6bc4-4f0f-bc8b-6da27aa4fc38",
     "resourceBundleUuid": "29a2a7cd-3844-41ec-bff5-a2793fc7ed0e",

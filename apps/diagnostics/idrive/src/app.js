@@ -16,9 +16,9 @@ function request(action){
     const socket=net.createConnection('/run/bimmervision-diagnostics.sock');
     let data='';
     socket.on('connect',()=>socket.write(action+'\n'));
-    socket.setTimeout(action.indexOf('sleep-')===0?7000:2500,()=>socket.destroy(Error('Collector timeout')));
+    socket.setTimeout((action.indexOf('sleep-')===0||action==='recording-report')?7000:2500,()=>socket.destroy(Error('Collector timeout')));
     socket.on('error',reject);
-    socket.on('data',chunk=>{data+=chunk;if(data.length>(action==='sleep-report'?4194304:action.indexOf('compat-')===0?65536:2000))socket.destroy(Error('Invalid response'));});
+    socket.on('data',chunk=>{data+=chunk;if(data.length>((action==='sleep-report'||action==='recording-report')?4194304:action.indexOf('compat-')===0?65536:2000))socket.destroy(Error('Invalid response'));});
     socket.on('end',()=>{try{resolve(JSON.parse(data));}catch(e){reject(e);}});
   });
 }
@@ -40,6 +40,7 @@ async function start(){
   let guidePage = -1;
   const diagnostics = new Diagnostics();
   let compatibility={},compatNote='';
+  let recordingNote='', replaceRecording=false;
   let sleepStatus={}, sleepMessage='', monitor='sleep', confirmReplace=false;
   let page = 'menu', lastSample = 0;
   const buttons = {};
@@ -108,9 +109,36 @@ async function start(){
     }
     if(page==='more'){
       if(cmd==='unit'){page='passive';diagnostics.result='';lastSample=Date.now();diagnostics.start('UNIT',false);}
+      else if(cmd==='recording'){page='recording';recordingNote='';replaceRecording=false;}
       else if(cmd==='health')page='health';
       else if(cmd==='history')page='history';
-      else return paint('Recorder diagnostics', [['Live recorder and USB status','health'],['Parked recording / alarm / restart','history'],['Check CPU, memory and processes (30 s)','unit'],['Back to diagnostics','menu']]);
+      else return paint('Recorder diagnostics', [['Live recorder and USB status','health'],['Parked recording / alarm / restart','history'],['Check CPU, memory and processes (30 s)','unit'],['Active recording monitor','recording'],['Back to diagnostics','menu']]);
+    }
+    if(page==='recording'){
+      if(cmd==='recording-confirm')replaceRecording=true;
+      if(cmd==='recording-keep')replaceRecording=false;
+      if(replaceRecording&&cmd!=='recording-replace')return paint('Replace the saved recording report?',[
+        ['Replace and start','recording-replace'],['Keep report','recording-keep']]);
+      const change=['recording-start','recording-stop','recording-replace'].includes(cmd);
+      if(change){recordingNote='';replaceRecording=false;}
+      const r=await read(change?cmd:'recording-status');
+      if(cmd==='recording-save'){
+        let drive;
+        try{
+          const result=await read('recording-report');
+          if(!result.report)throw Error();
+          const usb=require('./lib/drive');drive=usb.openDrive();
+          usb.saveFile(drive,usb.prefix('RECORDING',new Date())+'.json',Buffer.from(JSON.stringify(result.report)+'\n'));
+          recordingNote='Recording report saved to USB.';
+        }catch(_){recordingNote='Export failed. Check the recording USB and retry.';}
+        finally{if(drive)drive.close();}
+      }
+      const rows=r.running?[['Stop and save report','recording-stop']]:r.available?
+        [['Export report to USB','recording-save'],['Start new session','recording-confirm']]:
+        [['Start 30-minute monitor','recording-start']];
+      return paint(recordingNote||r.message||(r.available?'Report ready to export.':
+        'Tracks camera state, speed and recorder health after closing Diagnostics. No video or GPS.'),
+        rows.concat([['Back to diagnostics','menu']]));
     }
     if(page==='sleep'){
       if(cmd==='sleep-confirm')confirmReplace=true;

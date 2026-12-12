@@ -20,6 +20,7 @@ function recorderStatus(d, now) {
   if (d.recovering) return "Recovering video";
   if (!d.drive) return "Not recording";
   if (d.recordingPausedForBackup) return "Paused for backup";
+  if (d.recordingPausedForSleep) return "Recording asleep";
   if (!d.recordingEnabled) return "Paused";
   if (d.state === "Recording" && d.activeId)
     return recent((d.metrics || {}).lastVideoWriteMonotonicUs,now,3000) ? "Recording" : "Video writes stalled";

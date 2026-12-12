@@ -35,3 +35,49 @@ test('migration cannot overwrite a newer persisted Pause and preference director
  preference.write(dir,process.getuid(),false);preference.write(dir,process.getuid(),true,true);assert.equal(preference.read(dir,process.getuid()),false);
  const parent=path.join(f.root,'bad-parent');fs.symlinkSync(path.join(f.root,'preferences'),parent);await assert.rejects(main.preparePreferences(parent,process.getuid()),/Symlink/i);
 });
+
+test('the native recording sleep setting defaults off and persists independently of recording intent',async t=>{
+ const f=fixture(t),recording=f.app(),labels={},rows={},components=new Map(),{EventEmitter}=require('node:events');
+ const rhmi=new EventEmitter();
+ let checkboxWrites=0,reportedSelection=false;
+ const setSleep=recording.setSleepRecording.bind(recording);
+ recording.setSleepRecording=enabled=>{checkboxWrites++;setSleep(enabled);};
+ rhmi.mapEntryState=async()=>{};
+ rhmi.openState=async()=>{};
+ rhmi.getByName=name=>{
+  if(!components.has(name)){
+   const row=new EventEmitter();
+   row.getId=()=>name;
+   row.setValue=async(index,key,value)=>{labels[name]=value;};
+   row.setRowSelected=async(index,value)=>{
+    rows[name]=value;
+    if(name==='ABOUT_RECORDING_SLEEP'&&!reportedSelection){
+     reportedSelection=true;
+     row.emit('change',{selected:value});
+    }
+   };
+   components.set(name,row);
+  }
+  return components.get(name);
+ };
+ let reportError;
+ const ui=new UI({recording,rhmi,report:error=>{reportError=error;}});
+ await ui.initialize();
+ ui.visible=true;
+ await ui.press('HOME_RIGHT');
+ assert.equal(ui.page,'settings');
+ const checkbox=components.get('ABOUT_RECORDING_SLEEP');
+ assert.ok(checkbox);
+ assert.equal(labels.ABOUT_RECORDING_SLEEP,'Sleep 5 min after engine off');
+ assert.equal(rows.ABOUT_RECORDING_SLEEP,false);
+ assert.equal(checkboxWrites,0,'painting the saved checkbox does not save it back');
+ assert.equal((await f.backend().read()).sleepRecording,false);
+ checkbox.emit('change',{selected:true});
+ assert.equal(reportError,undefined);
+ recording.update({continuous:false});
+ fs.rmSync(f.ram,{recursive:true});fs.mkdirSync(f.ram,0o700);
+ const control=await f.backend().read();
+ assert.equal(control.sleepRecording,true);
+ assert.equal(control.continuous,false);
+ ui.close();
+});

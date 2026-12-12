@@ -49,6 +49,14 @@ var SOURCES = [
     kind: "brake",
   },
   {
+    dir: "/var/opt/public/oap/oap_12213/someipInterfaces",
+    name: "de.bmw.chassis.VehicleStabilizationManagement",
+    instance: "1",
+    field: "StabilizationManagement",
+    serviceId: 30004,
+    kind: "driverBrake",
+  },
+  {
     dir: "/var/opt/public/oap/oap_12247/someipInterfaces",
     name: "de.bmw.powertrain.AcceleratorPedal",
     instance: "1",
@@ -155,18 +163,30 @@ function readSignal(kind, schema, value) {
     var braking = namedState(schema, BRAKE, value);
     return typeof braking === "boolean" ? { braking: braking } : null;
   }
+  if (kind === "driverBrake") {
+    // This is a bit field, not a pressure transducer. Preserve the raw code.
+    var member = structMember(schema, "statusBrakingDriver");
+    var code = value && value.statusBrakingDriver;
+    if (!member || member.t !== "UInt8" || member.bw !== 6 ||
+        !Number.isInteger(code) || code < 0 || code >= 63) return null;
+    // Two observed idle bases. Treat only the progressive low-bit patterns
+    // as experimental relative stages. Playback also checks the brake switch.
+    var stage = code >= 16 && code < 32 ? [0, 1, 3, 7].indexOf(code & 7) : -1;
+    return { code: code, stage: stage < 0 ? null : stage };
+  }
   if (kind === "gas") {
-    var accelerator = namedState(schema, GAS, value);
-    if (typeof accelerator === "boolean") return { accelerator: accelerator };
     var angle = value && value.actualValueAngleAcceleratorPedal;
     var pedalName = enumName(
       structMember(schema, "qualifierActualValueAngleAcceleratorPedal"),
       value && value.qualifierActualValueAngleAcceleratorPedal,
     );
-    if (typeof angle !== "number" || !isFinite(angle) || angle < 0 || angle >= 4095) return null;
-    if (!pedalName || pedalName.indexOf("UNGUELTIG") !== -1 || pedalName.indexOf("INITIALISIERUNG") !== -1)
-      return null;
-    return { accelerator: angle > 0 };
+    var memberAngle = structMember(schema, "actualValueAngleAcceleratorPedal");
+    if (memberAngle && memberAngle.t === "UInt16" && memberAngle.bw === 12 &&
+        Number.isInteger(angle) && angle >= 0 && angle <= 4000 &&
+        pedalName === "SIGNALWERT_IST_GUELTIG_UND_ABGESICHERT_UND_PLAUSIBILISIERT")
+      return { accelerator: angle > 0, percent: angle / 40 };
+    var accelerator = namedState(schema, GAS, value);
+    return typeof accelerator === "boolean" ? { accelerator: accelerator } : null;
   }
   if (kind === "indicator") {
     var indicator = namedState(schema, INDICATOR, value);

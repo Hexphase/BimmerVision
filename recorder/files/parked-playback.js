@@ -1,12 +1,12 @@
 'use strict';
 const fs=require('fs'),path=require('path'),cp=require('child_process'),crypto=require('crypto');
-const io=require('./io'),clock=require('./recorder').nowUs;
+const io=require('./io'),clock=require('./recorder').nowUs,continuousSince=require('./recording-sleep').continuousSince;
 function fresh(t,now,limit){return Number.isFinite(t)&&now>=t&&now-t<=limit}
 function allowed(status,gear,now){
  const speed=status.telemetry&&status.telemetry.speed;
- return !!(gear&&gear.park&&fresh(gear.at,now,2000000)&&speed&&speed.valid===true&&speed.value===0&&
+ return !!(speed&&speed.valid===true&&speed.value===0&&
    fresh(speed.atUs,now,2000000)&&status.recordingEnabled===false&&!status.activeId&&!status.finalizing&&
-   !status.writeInProgress&&!status.recovering&&!status.deleting&&status.drive);
+   !status.recovering&&!status.deleting&&!status.testingSpeed&&status.drive);
 }
 class ParkedPlayback{
  constructor(uid){this.uid=uid;this.epoch=0;this.state={};this.gear=null;this.attempt=0}
@@ -24,8 +24,10 @@ class ParkedPlayback{
      proxy=await require('/usr/lib/someip.node').buildProxy(cfg,'1');await proxy.init();
      await proxy.subscribe({name:'DataPowerTrain2',onReceive:v=>{
        if(epoch!==(this.gearEpoch||0))return;
-       this.gear={park:!!v&&v.statusGearSelectionDrive==='P',at:clock()};
-       if(!this.gear.park&&this.key)this.block();
+       const at=clock(),selection=v&&v.statusGearSelectionDrive,park=selection==='P';
+       const driveSelected=selection==='R'||selection==='D'||/^_[1-9]$/.test(selection);
+       this.gear={park,driveSelected,at,sinceUs:park?continuousSince(this.gear&&{atUs:this.gear.at,sinceUs:this.gear.sinceUs},at):null};
+
      }});
      if(epoch===(this.gearEpoch||0)){this.proxy=proxy;proxy=null}
    }catch(e){}finally{if(proxy)await proxy.shutdown().catch(()=>{});this.connecting=false}
@@ -36,7 +38,7 @@ class ParkedPlayback{
    if(this.file){try{fs.unlinkSync(this.file)}catch(e){}this.file=null}
    this.state={};
  }
- block(){const key=this.key;this.stop();this.denied=key;this.state={message:'Playback stopped. Select the recording again in Park.'}}
+ block(){const key=this.key;this.stop();this.denied=key;this.state={message:'Playback stopped. Stop the car and select the recording again.'}}
  close(){this.stop();this.denied=null;this.gearEpoch=(this.gearEpoch||0)+1;this.gear=null;
    if(this.proxy){this.proxy.shutdown().catch(()=>{});this.proxy=null}}
  available(status){return allowed(status,this.gear,clock())}
@@ -52,23 +54,23 @@ class ParkedPlayback{
    this.stop();
    if(closed)await closed;
  }
- update(cmd,status,lib){
+ update(cmd,status,lib,monitorPark){
    const now=clock();
    if(!cmd||!fresh(cmd.beat,now,1800000)||!lib||cmd.volume!==status.volumeToken){
      if(this.key||this.file||this.denied){this.stop();this.denied=null;}
-     if(lib&&status.recordingEnabled===false)this.listen().catch(()=>{});
+     if(monitorPark)this.listen().catch(()=>{});
      else if(this.proxy||this.gear)this.close();
      this.state={ready:!!lib&&this.available(status)};return;
    }
-   this.listen().catch(()=>{});
+   if(monitorPark)this.listen().catch(()=>{});
    if(!cmd.id){if(this.key)this.stop();this.denied=null;
      this.state={ready:allowed(status,this.gear,now)};return}
    if(typeof cmd.key!=='string'||!/^[a-f0-9]{24}$/.test(cmd.key)||!Number.isFinite(cmd.seek)||cmd.seek<0)return this.close();
-   if(!allowed(status,this.gear,now)){if(this.key)this.block();else {this.denied=cmd.key;this.state={message:'Select Park and disable recording.'}}return}
+   if(!allowed(status,this.gear,now)){if(this.key)this.block();else {this.denied=cmd.key;this.state={message:'Pause recording and wait for a stationary reading.'}}return}
    if(cmd.key===this.denied)return;
    if(cmd.key!==this.key){
      this.stop();this.key=cmd.key;this.paused=cmd.paused===true;
-     this.state={key:cmd.key,position:cmd.seek,loading:true};
+     this.state={key:cmd.key,position:cmd.seek,loading:true,preview:cmd.preview===true};
      this.start(cmd,lib,this.epoch).catch(()=>{if(this.key===cmd.key){this.stop();this.denied=cmd.key;this.state={message:'This recording could not be played.'}}});
    }else if(this.paused!==(cmd.paused===true)){
      this.paused=cmd.paused===true;if(this.worker&&this.worker.connected)this.worker.send({paused:this.paused},()=>{});
@@ -88,10 +90,13 @@ class ParkedPlayback{
      this.playing={library:lib,id:cmd.id,volume:cmd.volume,reader:release};
      this.worker=worker;this.workerClosed=new Promise(resolve=>worker.once('close',resolve));let wrote=false;
      worker.on('message',msg=>{if(epoch===this.epoch&&Number.isFinite(msg.position)&&msg.position>=cmd.seek-.1){
-       wrote=true;this.state={key:cmd.key,position:msg.position,quad:msg.quad===true,file:this.file};}});
+       if(cmd.preview && (wrote || (msg.quad && msg.position<0.1)))return;
+       wrote=true;this.state={key:cmd.key,position:msg.position,quad:msg.quad===true,file:this.file,preview:cmd.preview===true};
+       // Freeze the first complete grid. Release the USB leases and decoder.
+       if(cmd.preview)worker.kill();}});
      worker.on('error',()=>{});
      worker.once('close',code=>{release();if(epoch!==this.epoch)return;
-       this.worker=null;this.state=code===0&&wrote?Object.assign({},this.state,{ended:true}):{message:'Hardware video playback unavailable for this recording.'};
+       this.worker=null;this.state=(code===0||cmd.preview)&&wrote?Object.assign({},this.state,{ended:true}):{message:'Hardware video playback unavailable for this recording.'};
      });
      worker.send({previous:ids.length>1,start:manifest.startMonotonicUs,seek:Math.min(cmd.seek,Math.max(0,manifest.durationSeconds-.1))},()=>{});
      if(this.paused)worker.send({paused:true},()=>{});

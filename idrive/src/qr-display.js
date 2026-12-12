@@ -192,7 +192,8 @@ QRDisplay.prototype.connect = function () {
           }
         }
         if(type===0x4d520103 && p.length>=4 && self.onDial)self.onDial(p[0],p.readUInt16BE(1),p[3]);
-        if (type === 105 && p.length >= 12 && self.onTouch) self.onTouch(p.readUInt32LE(0), p.readFloatLE(4), p.readFloatLE(8));
+        if (type === 106 && self.sock === sock && self.onOutside) self.onOutside();
+        if (type === 105 && self.sock === sock && p.length >= 12 && self.onTouch) self.onTouch(p.readUInt32LE(0), p.readFloatLE(4), p.readFloatLE(8));
         if (type === 103)
           self.report("renderer-error: " + p.toString("utf8").slice(0, 200));
         if (type === 0x4d520102 && p.length >= 12) {

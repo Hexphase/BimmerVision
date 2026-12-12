@@ -106,6 +106,14 @@ BackupService.prototype.status = function () {
       viewerConnected: this.viewerConnected(),
     },
   );
+  if (status.backupMethod === "mobile") {
+    status.state = status.autoBackupLockedBMW ? "Locked recordings via mobile app" : "Set up mobile app backup";
+    status.pending = false;
+    status.pauseRecording = false;
+    status.storageFull = false;
+    status.diagnosticPhase = "off";
+    return status;
+  }
   if (status.phone && status.phone.active) {
     status.pending = true;
     status.state = "Phone upload active";
@@ -155,13 +163,25 @@ BackupService.prototype.command = function (value, authorize) {
       authorize();
       if (self.closed) throw Error("Remote backup stopped.");
       var status = self.status();
-      if (!status.configured || (typeof value.pauseRecording==="boolean" && !status.autoUpload))
+      if (value.action !== "method" && (!status.configured || status.backupMethod !== "idriveWifi" || (typeof value.pauseRecording==="boolean" && !status.autoUpload)))
         throw Object.assign(Error("Remote backup settings changed."),{statusCode:409});
     }
     if (self.closed) return;
     if (value.id === self.worker.data.lastCommandId) return;
+    if (value.mobileToggle && self.worker.backupMethod() !== "mobile")
+      throw Object.assign(Error("Backup method changed. Refresh settings."),{statusCode:409});
+    var switching = value.action === "method";
+    if (switching) self.mutations++;
     try {
-      if (value.action === "setup") await self.refreshWifi();
+      if (switching) {
+        self.cancel();
+        if (self.busy) await self.busy;
+        if (authorize) authorize();
+      }
+      if (value.action === "setup") {
+        if (self.worker.data.settings.backupMethod === "mobile") throw Error("Select iDrive Wi-Fi first");
+        await self.refreshWifi();
+      }
       await self.worker.command(value, self.wifi, authorize);
       self.message = "";
     } catch (e) {
@@ -169,7 +189,7 @@ BackupService.prototype.command = function (value, authorize) {
         ? e.message
         : "Remote backup command could not be completed";
       if (authorize) { if(e.statusCode)throw e; throw Object.assign(Error(self.message),{statusCode:409}); }
-    }
+    } finally { if (switching) self.mutations--; }
   });
   next = this.wakeAfter(next);
   this.commands = next.catch(function () {});
@@ -290,7 +310,7 @@ BackupService.prototype.refreshWifi = async function () {
 };
 BackupService.prototype.hasWork = function () {
   var data = this.worker && this.worker.data;
-  return !!(data && (this.google.setupStatus() || (data.account &&
+  return !!(data && data.settings.backupMethod !== "mobile" && (this.google.setupStatus() || (data.account &&
     (data.settings.autoUpload || (this.phone && this.phone.live()) ||
      data.queue.some(function (r) {return r.manual && !r.excluded && !r.done;})))));
 };

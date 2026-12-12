@@ -48,7 +48,25 @@ async function list(root,active){
 class ParkedRecordings{
  constructor(owner){
    this.owner=owner;this.cache={};this.text=Controls.text;this.rows=Controls.rows;this.property=Controls.property;
+   this.previewDisplay=new QRDisplay({verified:true,report:()=>{},file:""});
    this.display=new QRDisplay({verified:true,report:()=>{},file:''});this.active=false;
+   this.previewDisplay.onOutside=()=>{
+     if(this.preview){this.preview.hidden=true;this.preview.down=null;}
+   };
+   this.previewDisplay.onTouch=(phase,x,y)=>{
+     const entry=this.preview,box=this.previewDisplay.frameOverride;
+     if(!entry||!entry.frame||entry.hidden||!box)return;
+     const inside=x>=0&&x<box.w&&y>=0&&y<box.h;
+     if(phase===1){entry.down=inside?{x,y}:null;return;}
+     const down=entry.down;
+     if(!down)return;
+     if(!inside||Math.abs(x-down.x)>24||Math.abs(y-down.y)>24){entry.down=null;return;}
+     if(phase!==3)return;
+     entry.down=null;
+     const desk=this.owner.desk(),st=desk.parkedPlayback||{};
+     if(this.validPreview(entry,st,desk)&&st.file===entry.file)
+       Promise.resolve(this.openClip(entry.clip)).catch(this.owner.report);
+   };
    this.display.onDial=(seq,knob,press)=>{
      if(!this.active||!this.clip||!this.owner.visible||this.owner.nativePage!=='PARKED_VIDEO')return;
      const last=this.dial;
@@ -92,6 +110,73 @@ class ParkedRecordings{
      this.owner.render().catch(this.owner.report);
    };
  }
+ visibleClips(){return this.lockedOnly?this.clips.filter(c=>c.locked):this.clips}
+ selectFolder(locked){
+   if(this.clip||this.pending||this.confirming)return;
+   this.clearPreview();this.highlight=null;this.note='';
+   if(locked)this.allPage=this.page;
+   this.lockedOnly=locked;this.page=locked?0:Math.min(this.allPage||0,Math.max(0,Math.ceil(this.clips.length/PAGE)-1));
+   this.beat();return this.owner.render();
+ }
+ clearPreview(){
+   clearTimeout(this.focusTimer);this.focusTimer=null;
+   if(this.preview)clearTimeout(this.preview.poll);
+   this.preview=null;
+   if(this.previewDisplay.sock||this.previewDisplay.loading)this.previewDisplay.hideHead();
+ }
+ focusClip(clip){
+   if(this.highlight===clip&&(this.preview||this.focusTimer))return;
+   this.clearPreview();this.highlight=clip;this.previewFailed=null;
+   const state=this.owner.desk().parkedPlayback||{};
+   if(!clip||this.clip||this.confirming||!(state.ready||state.preview)||!this.owner.component("PLAY_DETAIL"))return;
+   this.focusTimer=setTimeout(()=>{
+     this.focusTimer=null;
+     if(!this.active||this.highlight!==clip||this.clip||this.confirming||this.pending||
+       !this.owner.visible||this.owner.nativePage!=="PARKED_RECORDINGS")return;
+     const entry=this.preview={clip,key:crypto.randomBytes(12).toString("hex")};
+     this.beat();
+     // Check just the small local status file during startup. No extra USB reads.
+     const poll=()=>{
+       if(entry!==this.preview||entry.shown||!this.active||!this.owner.visible)return;
+       const desk=this.owner.desk();
+       this.showPreview(desk.parkedPlayback||{},desk).catch(this.owner.report);
+       if(!entry.shown&&++tries<20)entry.poll=setTimeout(poll,75);
+     };
+     let tries=0;
+     entry.poll=setTimeout(poll,75);
+   },100);
+ }
+ validPreview(entry,st,desk){
+   const age=now()-desk.heartbeatMonotonicUs;
+   return this.preview===entry&&this.active&&this.owner.visible&&this.owner.nativePage==="PARKED_RECORDINGS"&&
+     !this.clip&&!this.pending&&!this.confirming&&this.highlight===entry.clip&&
+     st.preview===true&&st.key===entry.key&&!st.message&&age>=0&&age<1800000&&
+     desk.drive&&desk.recordingEnabled===false&&desk.volumeToken===this.volume;
+ }
+ async showPreview(st,desk){
+   const entry=this.preview, display=this.previewDisplay;
+   if(!entry||entry.shown||!this.validPreview(entry,st,desk)||!st.file||
+     !/^\/dev\/shm\/mgu-video-bv-[0-9a-f]{24}\.frame$/.test(st.file))return;
+   entry.shown=true;
+   clearTimeout(entry.poll);
+   try{
+     await display.connect();
+     const latest=this.owner.desk(),live=latest.parkedPlayback||{};
+     if(!this.validPreview(entry,live,latest)||live.file!==st.file){entry.shown=false;return;}
+     if((display.caps&272)!==272)return;
+     entry.file=st.file;
+     entry.frame=video.preview(display,st.file);
+   }catch(e){if(this.preview===entry)this.clearPreview()}
+ }
+ openClip(clip){
+   if(!this.active||!this.owner.visible||this.owner.nativePage!=="PARKED_RECORDINGS"||
+      this.clip||this.confirming||this.pending||!clip||!this.visibleClips().includes(clip))return;
+   const desk=this.owner.desk();
+   if((desk.parkedPlayback||{}).ready||desk.recordingsAvailable){
+     this.clearPreview();this.note="";this.highlight=clip;this.clip=clip;this.play(0);
+   }
+   return this.owner.render();
+ }
  bind(){
    const o=this.owner;
    const on=(name,event,cb)=>o.listen(o.component(name),event,e=>{
@@ -99,12 +184,12 @@ class ParkedRecordings{
    });
    for(let row=0;row<PAGE;row++)on('PLAY_CLIP_'+row,'focus',e=>{
      if(focused(e)&&!this.confirming){
-       this.highlight=this.clips[this.page*PAGE+row]||null;
+       this.focusClip(this.visibleClips()[this.page*PAGE+row]||null);
        return o.render();
      }
    });
-   for(const name of ['PLAY_OLDER','PLAY_NEWER','PLAY_BACK'])on(name,'focus',e=>{
-     if(focused(e)){this.highlight=null;return o.render()}
+   for(const name of ['PLAY_OLDER','PLAY_NEWER','PLAY_BACK','PLAY_LOCKED'])on(name,'focus',e=>{
+     if(focused(e)){this.clearPreview();this.highlight=null;return o.render()}
    });
    for(const prefix of ['LIST','VIDEO'])for(const action of ['LOCK','DELETE']){
      o.listen(o.component(prefix+'_'+action),'action',()=>{
@@ -120,14 +205,16 @@ class ParkedRecordings{
      if(target&&!this.pending){this.confirming=null;this.submit(target,'deleteClip');}
      return o.render();
    });
-   for(let row=0;row<PAGE;row++)on('PLAY_CLIP_'+row,'action',()=>{if(this.clip||this.confirming||this.pending)return;const clip=this.clips[this.page*PAGE+row];if(clip&&(o.desk().parkedPlayback||{}).ready){this.note="";this.highlight=clip;this.clip=clip;this.play(0)}return o.render()});
-   on('PLAY_OLDER','action',()=>{this.highlight=null;if((this.page+1)*PAGE<this.clips.length)this.page++;return o.render()});
-   on('PLAY_NEWER','action',()=>{this.highlight=null;this.page=Math.max(0,this.page-1);return o.render()});
+   on('PLAY_LOCKED','action',()=>this.selectFolder(!this.lockedOnly));
+   for(let row=0;row<PAGE;row++)on('PLAY_CLIP_'+row,'action',()=>
+     this.openClip(this.visibleClips()[this.page*PAGE+row]));
+   on('PLAY_OLDER','action',()=>{this.clearPreview();this.highlight=null;if((this.page+1)*PAGE<this.visibleClips().length)this.page++;return o.render()});
+   on('PLAY_NEWER','action',()=>{this.clearPreview();this.highlight=null;this.page=Math.max(0,this.page-1);return o.render()});
    on('PLAY_TOGGLE','action',()=>{if(!this.clip)return;const st=o.desk().parkedPlayback||{};
      if(st.ended||st.message)this.play(0);else{this.paused=!this.paused;this.beat()}return o.render()});
    on('PLAY_SEEK','changed',step=>{if(this.clip&&Number.isInteger(step)&&step>=0&&step<=100&&this.step!==step){
      this.play(Math.min(this.clip.duration-.1,step*this.clip.duration/100));return o.render()}});
-   on('PLAY_BACK','action',()=>{if(!this.clip)return o.back();this.resetClip();this.beat();return o.render()});
+   on('PLAY_BACK','action',()=>{if(!this.clip)return this.lockedOnly?this.selectFolder(false):o.back();this.resetClip();this.beat();return o.render()});
    on('PARKED_RECORDINGS','visible',e=>{if(e&&!e.visible){this.leave();o.visible=false;o.nativePage=null;o.page='home';o.cache={}}});
  }
  displayedClip(desk){
@@ -145,6 +232,7 @@ class ParkedRecordings{
      await o.render();return;
    }
    if(action==='DELETE'&&target.locked)return;
+   this.clearPreview();
    if(action==='DELETE')this.confirming=target;
    this.highlight=target;this.note='';
    if(this.clip){
@@ -174,14 +262,18 @@ class ParkedRecordings{
    }else{
      const clip=this.clips.find(c=>c.id===cmd.clipId);
      if(clip)clip.locked=cmd.locked;
+     if(this.lockedOnly&&!cmd.locked){
+       this.highlight=null;
+       this.page=Math.min(this.page,Math.max(0,Math.ceil(this.visibleClips().length/PAGE)-1));
+     }
      this.note=cmd.locked?'Recording locked.':'Recording unlocked.';
    }
  }
- resetClip(){clearTimeout(this.dialTimer);this.dialTarget=null;this.dial=null;this.fallback=false;this.tile=null;this.clip=null;this.key=null;this.paused=false;this.step=null;this.hide()}
+ resetClip(){this.clearPreview();clearTimeout(this.dialTimer);this.dialTarget=null;this.dial=null;this.fallback=false;this.tile=null;this.clip=null;this.key=null;this.paused=false;this.step=null;this.hide()}
  hide(){if(this.display.sock||this.display.loading)this.display.hideHead();this.display.boundFile=null;this.shown=null}
  leave(){if(!this.active)return;this.active=false;this.resetClip();this.owner.update({playback:null})}
  async enter(){
-   this.leave();const o=this.owner,desk=o.desk();this.volume=desk.volumeToken;this.pending=null;this.confirming=null;this.highlight=null;this.clips=[];this.page=0;this.cache={};this.resetClip();
+   this.leave();const o=this.owner,desk=o.desk();this.volume=desk.volumeToken;this.pending=null;this.confirming=null;this.highlight=null;this.clips=[];this.lockedOnly=false;this.page=0;this.cache={};this.resetClip();
    await o.openNativePage('recordings','PARKED_RECORDINGS');this.active=true;this.loading=true;this.note='';
    this.beat();await o.render();const token=this.volume;
    try{if(desk.drive&&desk.drive.mount)this.clips=await list(path.join(desk.drive.mount,'BimmerVision'),()=>this.active&&this.volume===token)}
@@ -208,11 +300,26 @@ class ParkedRecordings{
    const desk=this.owner.desk(),age=now()-desk.heartbeatMonotonicUs,st=desk.parkedPlayback||{};
    if(this.volume!==desk.volumeToken||!desk.drive){this.resetClip();this.confirming=null;this.pending=null;this.highlight=null;this.clips=[];this.note='USB drive disconnected.'}
    if(this.clip&&(st.message||!(age>=0&&age<1800000)||desk.recordingEnabled!==false)){this.hide()}
-   this.owner.update({playback:{volume:this.volume,id:this.clip&&this.clip.id,key:this.key,seek:this.seek||0,paused:this.paused,beat:now()}});
+   if(this.preview&&st.message)this.previewFailed=this.preview.clip;
+   if(this.preview&&(desk.recordingEnabled!==false||!(age>=0&&age<1800000)||st.message))this.clearPreview();
+   const entry=this.preview;
+   // The layer renderer hides an idle client after 3 s. Repeat the same
+   // draw command on the existing heartbeat without restarting the decoder.
+   if(entry&&entry.frame&&this.validPreview(entry,st,desk)&&st.file===entry.file){
+     const display=this.previewDisplay;
+     if(!display.sock||display.sock.destroyed){entry.frame=null;entry.shown=false;entry.down=null;}
+     else{
+       if(entry.hidden){entry.hidden=false;display.send(3,Buffer.from([1,0,0,0]));}
+       display.send(7,entry.frame);
+     }
+   }
+   this.owner.update({playback:{volume:this.volume,id:entry?entry.clip.id:this.clip&&this.clip.id,
+     key:entry?entry.key:this.key,preview:!!entry,seek:entry?0:this.seek||0,paused:entry?false:this.paused,beat:now()}});
  }
  async render(){
    const desk=this.owner.desk(),st=desk.parkedPlayback||{},clip=this.clip;
    this.finishAction(desk.clipResult);
+   const clips=this.visibleClips();
    const videoPage=this.owner.nativePage==='PARKED_VIDEO';
    const target=videoPage?clip:clip||this.highlight;
    const actionable=!!target&&!this.pending&&!this.confirming&&desk.recordingsAvailable===true&&this.volume===desk.volumeToken;
@@ -225,18 +332,25 @@ class ParkedRecordings{
    await this.property('CLIP_CONFIRM','Visible',!!this.confirming);
    const names=['PLAY_OLDER','PLAY_NEWER','PLAY_TOGGLE','PLAY_SEEK','PLAY_STATUS','PLAY_BACK'];
    const message=this.confirming?("Delete "+date(this.confirming,this.owner.displayTimeZone,desk.dashboardOffsetMinutes)+" ("+time(this.confirming.duration)+")?"):this.note||(!desk.drive?'Connect a USB drive.':this.loading?'Loading recordings…':!clip?
-     !st.ready?'Select Park and disable recording to play.':!this.clips.length?'No recordings on this drive.':'':st.message||'');
+     !clips.length?(this.lockedOnly?'No locked recordings.':'No recordings on this drive.'):!st.ready&&!desk.recordingsAvailable?'Stop the car and pause recording to play.':'':st.message||'');
    const browsing=!this.confirming&&(!clip||(!this.fallback&&this.owner.nativePage==='PARKED_RECORDINGS'));
-   const vis=[browsing&&(this.page+1)*PAGE<this.clips.length,browsing&&this.page>0,!!clip&&this.fallback,!!clip&&this.fallback,!!message,!this.confirming];
+   await this.property('PLAY_LOCKED','Visible',browsing&&!this.loading);
+   await this.text('PLAY_LOCKED',this.lockedOnly?'All recordings':'Locked recordings ('+this.clips.filter(c=>c.locked).length+')');
+   const vis=[browsing&&(this.page+1)*PAGE<clips.length,browsing&&this.page>0,!!clip&&this.fallback,!!clip&&this.fallback,!!message,!this.confirming];
    for(let i=0;i<names.length;i++)await this.property(names[i],'Visible',vis[i]);
-   await this.text('PLAY_TITLE',clip&&this.fallback?date(clip,this.owner.displayTimeZone,desk.dashboardOffsetMinutes):'Recordings');
+   await this.text('PLAY_TITLE',clip&&this.fallback?date(clip,this.owner.displayTimeZone,desk.dashboardOffsetMinutes):this.lockedOnly?'Locked recordings':'Recordings');
    await this.text('PLAY_STATUS',message);await this.text('PLAY_BACK',clip&&this.fallback?'Recordings':'Back');
    for(let row=0;row<PAGE;row++){
-     const item=browsing&&this.clips[this.page*PAGE+row],name='PLAY_CLIP_'+row;
+     const item=browsing&&clips[this.page*PAGE+row],name='PLAY_CLIP_'+row;
      if(item)await this.text(name,date(item,this.owner.displayTimeZone,desk.dashboardOffsetMinutes)+'   ·   '+time(item.duration)+(item.locked?'   ·   Locked':''));
      await this.property(name,'Visible',!!item);
    }
    if(!clip){
+     if(this.preview&&st.message){this.previewFailed=target;this.clearPreview();}
+     if(this.preview&&this.preview.shown&&this.preview.key!==st.key)this.clearPreview();
+     if(browsing&&target&&target!==this.previewFailed&&!this.preview&&!this.focusTimer&&st.ready&&!this.pending)this.focusClip(target);
+     await this.text("PLAY_DETAIL",target?(target.locked?"Locked   ·   ":"")+time(target.duration)+"   ·   Tap or select to play":"",0,"Description");
+     if(browsing&&target)await this.showPreview(st,desk);
      await this.text('PLAY_NEWER','Newer recordings');await this.text('PLAY_OLDER','Older recordings');return}
    const preview=Number.isFinite(this.dialTarget);
    const pos=preview?this.dialTarget:st.key===this.key?st.position||0:this.seek;
@@ -245,8 +359,8 @@ class ParkedRecordings{
    if(slider&&this.step!==step){this.step=step;await slider.setStepValue(step)}
    const elapsed=time(pos)+' / '+time(clip.duration);
    if(slider&&elapsed!==this.elapsed){this.elapsed=elapsed;await slider.setValue(0,'TextDescription',elapsed,'Text')}
-   if(this.owner.nativePage==='PARKED_VIDEO'&&(st.message||!desk.drive)){
-     this.resetClip();this.beat();await this.owner.openNativePage('recordings','PARKED_RECORDINGS');this.note=st.message||message;return;
+   if(st.message||!desk.drive){
+     this.resetClip();this.beat();if(videoPage)await this.owner.openNativePage('recordings','PARKED_RECORDINGS');this.note=st.message||message;return;
    }
    if(this.owner.nativePage==='PARKED_VIDEO'&&this.display.boundFile&&(st.key!==this.key||!st.file)){
      await this.text('VIDEO_TITLE','Seeking   '+elapsed);

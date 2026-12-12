@@ -3,11 +3,11 @@ const test=require('node:test'), assert=require('node:assert/strict');
 const {allowed}=require('../recorder/files/parked-playback');
 const t=3000000, gear={park:true,at:t};
 const stopped={telemetry:{speed:{valid:true,value:0,atUs:t}},drive:{},recordingEnabled:false};
-test('parked playback needs fresh Park and zero speed and an idle recorder',()=>{
+test('playback needs fresh zero speed and paused capture regardless of gear or unrelated writes',()=>{
  assert.equal(allowed(stopped,gear,t),true);
  for(const g of [null,{park:false,at:t},{park:true,at:t-2000001},{park:true,at:t+1}])
-   assert.equal(allowed(stopped,g,t),false);
- for(const patch of [{recordingEnabled:true},{recordingEnabled:undefined},{writeInProgress:true},{finalizing:true},{drive:null},{activeId:'writing'},
+   assert.equal(allowed({...stopped,writeInProgress:true},g,t),true);
+ for(const patch of [{recordingEnabled:true},{recordingEnabled:undefined},{testingSpeed:true},{finalizing:true},{drive:null},{activeId:'writing'},
    {telemetry:{speed:{valid:true,value:.1,atUs:t}}},{telemetry:{speed:{valid:true,value:0,atUs:0}}}])
    assert.equal(allowed(Object.assign({},stopped,patch),gear,t),false);
 });
@@ -89,7 +89,7 @@ test('Options uses the highlighted recording and freezes its identity until Dele
  assert.deepEqual(p.clips.map(c=>c.id),['first']);
 });
 
-test('clip commands reject stale USB or unavailable Park conditions and act on only one clip',async()=>{
+test('clip commands reject stale USB or unavailable playback conditions and act on only one clip',async()=>{
  const {RecordedDrives}=require('../recorder/files/recorded-drives');
  const calls=[],library={id:id=>id,setLocked:async(id,on)=>calls.push([id,on]),remove:async id=>calls.push([id])};
  let eligible=false;
@@ -151,7 +151,7 @@ test('tapping the player padlock protects the displayed recording and confirms t
  assert.equal(commands.filter(c=>c.driveCommand).length,1);
 });
 
-test('player Options respects the current frame, Park availability and USB identity',async()=>{
+test('player Options respects the current frame, playback availability and USB identity',async()=>{
  const {p,desk,commands,events,labels,owner}=playingGallery();
  const select=()=>events.get('VIDEO_LOCKaction')();
  const playing=p.clip,frameKey=p.key;
@@ -238,3 +238,91 @@ test('leaving the player during lock feedback does not repaint the closed player
  assert.equal(p.clip,null);assert.equal(p.display.boundFile,null);
  assert.doesNotMatch(p.note||'',/renderer unavailable/i);
 });
+
+for(const [model,base] of [['7','..']]){
+ test('iDrive '+model+' locked list paginates filtered IDs, updates after unlock, and restores the original page',async()=>{
+  const {ParkedRecordings}=require(base+'/idrive/src/parked-recordings');
+  const events={},desk={volumeToken:'usb',drive:{},recordingsAvailable:true,parkedPlayback:{ready:true}};
+  const o={desk:()=>desk,component:n=>n,listen:(n,e,fn)=>events[n+e]=fn,visible:true,nativePage:'PARKED_RECORDINGS',
+    update(){},render:async()=>{}};
+  const p=new ParkedRecordings(o);p.active=true;p.volume='usb';p.page=1;p.bind();
+  p.clips=Array.from({length:22},(_,id)=>({id,locked:id%2===1}));
+  events.PLAY_LOCKEDaction();assert.equal(p.visibleClips().length,11);
+  events.PLAY_OLDERaction();events.PLAY_CLIP_0focus({value:true});
+  assert.equal(p.highlight.id,21);
+  events.LIST_LOCKaction();assert.equal(p.pending.clipId,21);
+  p.finishAction({id:p.pending.id,ok:true});assert.equal(p.page,0);assert.equal(p.visibleClips().length,10);
+  events.PLAY_BACKaction();assert.equal(p.page,1);assert.equal(p.visibleClips().length,22);
+  events.PLAY_LOCKEDaction();events.PLAY_CLIP_1action();assert.equal(p.clip.id,3);
+  p.leave();
+ });
+}
+test('list preview stays on the right with a centered half-opacity triangle and no input grab',()=>{
+ const video=require('../idrive/src/embedded-playback');
+ let frame;
+ const display={box:{x:0,y:0,w:1400,h:600},layout(){},send(op,data){assert.equal(op,7);frame=data;}};
+ video.preview(display,'frame');
+ const rect=display.frameOverride;
+ assert.ok(rect.x>700&&rect.x+rect.w<=1400&&rect.y+rect.h<=600);
+ assert.equal(frame.readUInt32LE(0),19);
+ assert.equal(frame.readUInt32LE(28),10);
+ for(const index of [44,56,68])assert.equal(frame.readUInt32LE(index),0xffffff80);
+ assert.equal(frame.readFloatLE(64),rect.h/2);
+});
+test('a fresh motion report supersedes a pending idle speed query without refreshing stored telemetry',async t=>{
+ const {Telemetry}=require('../recorder/files/telemetry');
+ const telemetry=new Telemetry();telemetry.paceSchema={};
+ t.mock.method(require('../recorder/files/oem-signals'),'readSignal',()=>({speed:0}));
+ telemetry.proxies.pace={getValue:async()=>({})};
+ assert.equal(telemetry.playbackSpeed(3000000),null);
+ await telemetry.speedQuery;
+ assert.equal(telemetry.playbackSpeed(3100000).value,0);
+ assert.equal(telemetry.fields.speed,undefined);
+ telemetry.fields.speed={atUs:3200000,valid:true,value:10};
+ assert.equal(telemetry.playbackSpeed(3300000).value,10);
+});
+
+for(const model of ['..']){
+ test(model+' preview refreshes the same frame and a tap opens exactly the highlighted clip',async t=>{
+  const {ParkedRecordings}=require(model+'/idrive/src/parked-recordings');
+  const clip={id:'selected'},other={id:'other'},commands=[],draws=[];
+  const desk={drive:{},volumeToken:'usb',recordingEnabled:false,recordingsAvailable:true,parkedPlayback:{ready:true}};
+  const owner={nativePage:'PARKED_RECORDINGS',visible:true,component:()=>({}),update:p=>commands.push(p.playback),
+    desk:()=>({...desk,heartbeatMonotonicUs:Number(process.hrtime.bigint()/1000n)}),render:async()=>{}};
+  const player=new ParkedRecordings(owner),display=player.previewDisplay;
+  Object.assign(player,{volume:'usb',active:true,clips:[clip,other],page:0});
+  display.connect=async()=>{display.sock={destroy(){}};display.caps=273;};
+  display.send=(op,bytes)=>draws.push({op,bytes});
+  t.after(()=>player.leave());
+  t.mock.timers.enable({apis:['setTimeout']});
+  player.focusClip(other);
+  t.mock.timers.tick(60);
+  player.focusClip(clip);
+  t.mock.timers.tick(105);
+  assert.equal(commands.length,1);assert.equal(commands[0].id,clip.id);
+  const key=commands[0].key;
+  desk.parkedPlayback={preview:true,key,file:'/dev/shm/mgu-video-bv-'+key+'.frame',ended:true};
+  t.mock.timers.tick(75);await Promise.resolve();
+  const frame=player.preview.frame;
+  assert.ok(frame);
+  const claim=draws.find(d=>d.op===9).bytes;
+  assert.equal(claim.readUInt32LE(0),1);
+  assert.equal(claim.readFloatLE(12),display.frameOverride.w);
+  assert.equal(claim.readFloatLE(16),display.frameOverride.h);
+  for(let n=0;n<16;n++){t.mock.timers.tick(500);player.beat();}
+  assert.equal(draws.filter(d=>d.bytes===frame).length,17);
+  assert.ok(commands.every(c=>c.key===key&&c.preview));
+  display.onTouch(1,12,20);display.onTouch(2,100,20);display.onTouch(3,12,20);
+  assert.equal(commands.at(-1).preview,true);
+  display.onTouch(1,12,20);display.onOutside();display.onTouch(3,12,20);player.beat();
+  assert.equal(commands.at(-1).preview,true);
+  display.onTouch(1,12,20);desk.parkedPlayback.key='old';display.onTouch(3,12,20);
+  assert.equal(commands.at(-1).preview,true);
+  desk.parkedPlayback.key=key;
+  display.onTouch(1,12,20);display.onTouch(3,15,20);display.onTouch(3,15,20);
+  assert.equal(commands.filter(c=>!c.preview).length,1);
+  assert.equal(commands.at(-1).id,clip.id);
+  assert.equal(player.preview,null);
+  assert.equal(player.clip,clip);
+ });
+}

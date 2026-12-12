@@ -6,11 +6,16 @@ function RemoteBackupUI(owner) {
   this.owner = owner;
   this.active = false;
   this.page = "backup";
+  this.choosing = false;
+  this.pendingChoice = null;
   this.drivePage = 0;
   this.history = 0;
   this.qrUrl = "";
   this.message = "";
   this.cache = {};
+}
+function mobile(b) {
+  return b.backupMethod ? b.backupMethod === "mobile" : !b.configured && !b.setup;
 }
 function remainingTime(seconds) {
   var minutes = Math.ceil(Math.max(0, seconds) / 60);
@@ -22,7 +27,7 @@ function remainingTime(seconds) {
 RemoteBackupUI.prototype.pageDrives = async function (delta) {
   if (!this.canAct("backup")) return;
   var backup = this.backup();
-  if (!backup.configured) return;
+  if (mobile(backup) || !backup.configured) return;
   var last = Math.max(0, Math.ceil((backup.drives || []).length / 5) - 1);
   this.drivePage = Math.max(0, Math.min(last, this.drivePage + delta));
   await this.render();
@@ -70,25 +75,35 @@ RemoteBackupUI.prototype.initialize = function () {
         )
       )
         return;
+      if (self.choosing && event !== "visible" &&
+          ["BACKUP_PHONE","BACKUP_SETUP","BACKUP_BACK"].indexOf(name) < 0) return;
+      // RHMI may echo setRowSelected as a change while the page is painting.
+      if (event === "change" && name !== "BACKUP_HISTORY" &&
+          (!value || typeof value.selected !== "boolean" || self.cache[name + ".selected"] === value.selected)) return;
       Promise.resolve(fn(value)).catch(function (error) {
         if (o.report) o.report(error);
         self.message = "Remote backup action unavailable";
       });
     });
   }
-  bind("BACKUP_PHONE", "action", async function () {
+  bind("BACKUP_PHONE", "action", function () {
+    if (self.choosing) return self.choose("mobile");
+    self.choosing = true;
+    return self.render();
+  });
+  bind("BACKUP_SETUP", "action", function () {
+    if (self.choosing) return self.choose("idriveWifi");
+  });
+  bind("BACKUP_ACCOUNT", "action", async function () {
+    if (!mobile(self.backup())) return self.setup();
     await self.back();
     await o.openNativePage("phoneHub", "PHONE_HUB");
     await o.render();
   });
-  bind("BACKUP_SETUP", "action", function () {
-    return self.setup();
-  });
-  bind("BACKUP_ACCOUNT", "action", function () {
-    return self.setup();
-  });
   bind("BACKUP_AUTO", "change", function (e) {
-    return self.change("auto", e.selected);
+    if (!mobile(self.backup())) return self.change("auto", e.selected);
+    delete self.cache["BACKUP_AUTO.selected"];
+    self.send("method", {backupMethod:"mobile", autoBackupLockedBMW:e.selected});
   });
   bind("BACKUP_PAUSE", "change", function (e) {
     return self.change("pause", e.selected);
@@ -109,7 +124,7 @@ RemoteBackupUI.prototype.initialize = function () {
     return self.begin();
   });
   bind("BACKUP_DISCONNECT", "action", function () {
-    if (self.backup().configured) self.send("disconnect");
+    if (!mobile(self.backup()) && self.backup().configured) self.send("disconnect");
     self.qrUrl = "";
     return self.render();
   });
@@ -149,8 +164,24 @@ RemoteBackupUI.prototype.navigate = async function(page,state){
   throw error;
  }
 };
-RemoteBackupUI.prototype.open = function(){return this.navigate("backup","REMOTE_BACKUP");};
-RemoteBackupUI.prototype.setup = function(){return this.navigate("account","REMOTE_BACKUP_SETUP");};
+RemoteBackupUI.prototype.open = function(){
+  this.choosing = !this.active;
+  this.pendingChoice = null;
+  return this.navigate("backup","REMOTE_BACKUP");
+};
+RemoteBackupUI.prototype.choose = function(method) {
+  if (this.pendingChoice) return;
+  var b = this.backup();
+  // Opening the current method must preserve an explicit checkbox opt-out.
+  if (b.backupMethod === method && b.backupMethodSelected) this.choosing = false;
+  else {
+    this.message = "";
+    this.send("method", {backupMethod:method,autoBackupLockedBMW:method === "mobile"});
+    this.pendingChoice = {method:method,at:Date.now()};
+  }
+  return this.render();
+};
+RemoteBackupUI.prototype.setup = function(){this.choosing=false;return this.navigate("account","REMOTE_BACKUP_SETUP");};
 RemoteBackupUI.prototype.back = async function () {
   this.active = false;
   this.qrUrl = "";
@@ -161,7 +192,7 @@ RemoteBackupUI.prototype.back = async function () {
 RemoteBackupUI.prototype.begin = async function () {
   if (!this.canAct("account")) return;
   var b = this.backup();
-  if (b.setup) return;
+  if (mobile(b) || b.setup) return;
   this.send("setup");
   this.message = "Requesting Google sign-in code…";
   await this.render();
@@ -179,7 +210,7 @@ RemoteBackupUI.prototype.change = async function (name, value) {
   ];
   if (
     !this.canAct("backup") ||
-    !b.configured ||
+    mobile(b) || !b.configured ||
     (name === "pause" && !b.autoUpload)
   ) {
     await this.render();
@@ -230,6 +261,13 @@ RemoteBackupUI.prototype.rows = async function (name, values) {
   for (var i = 0; i < values.length; i++)
     await this.text(name, values[i], i, "ItemText");
 };
+RemoteBackupUI.prototype.check = async function (name, checked) {
+  var box = this.owner.component(name), key = name + ".selected";
+  if (box && box.setRowSelected && this.cache[key] !== checked) {
+    this.cache[key] = checked;
+    await box.setRowSelected(0, checked);
+  }
+};
 RemoteBackupUI.prototype.render = async function () {
   var timeZone = this.owner.displayTimeZone;
   if (!this.active) return;
@@ -238,8 +276,9 @@ RemoteBackupUI.prototype.render = async function () {
     wifi = !!(b.wifi && b.wifi.eligible),
     self = this;
   if (this.message === "Requesting Google sign-in code…" && (b.setup || configured || b.message)) this.message = "";
+  if (this.page === "account" && b.backupMethod === "mobile") return this.open();
   if (this.page === "account") {
-    await this.text("BACKUP_ACCOUNT_TITLE", "Google Drive Backup");
+    await this.text("BACKUP_ACCOUNT_TITLE", "iDrive Wi-Fi · Google Drive");
     var setup = b.setup,
       description =
         "Back up original recordings to your own Google Drive.\nWi-Fi only · Original files remain on USB.";
@@ -297,16 +336,63 @@ RemoteBackupUI.prototype.render = async function () {
     }
     return;
   }
-  await this.text("BACKUP_TITLE", "Remote Backup");
-  await this.text("BACKUP_SETUP", "Set up iDrive backup");
-  await this.property("BACKUP_SETUP", "Visible", !configured);
+  var phone = mobile(b);
+  if (this.pendingChoice) {
+    if (b.backupMethodSelected && b.backupMethod === this.pendingChoice.method) {
+      this.pendingChoice = null;
+      this.choosing = false;
+    } else if (Date.now() - this.pendingChoice.at > 8000) {
+      this.pendingChoice = null;
+      this.message = "Could not save backup method. Try again.";
+    }
+  }
+  var choosing = this.choosing;
+  await this.text("BACKUP_TITLE", choosing ? "Choose backup method" :
+    phone ? "Backup · Mobile App" : "Backup · iDrive Wi-Fi");
+  await this.text("BACKUP_PHONE", choosing ? "1. Phone (Recommended)" : "Change backup method");
+  await this.text("BACKUP_SETUP", "2. iDrive Wi-Fi");
+  await this.text("BACKUP_ACCOUNT", phone ? "Connect Phone" :
+    configured ? "Google Drive · " + (b.account || "Manage account") : "Set up Google Drive");
+  await this.property("BACKUP_ACCOUNT", "Visible", !choosing);
+  await this.property("BACKUP_ACCOUNT", "Enabled", true);
+  await this.property("BACKUP_SETUP", "Visible", choosing);
   await this.property("BACKUP_SETUP", "Enabled", true);
-  await this.text(
-    "BACKUP_ACCOUNT",
-    "Google Drive · " + (b.account || "Not connected"),
-  );
-  await this.property("BACKUP_ACCOUNT", "Visible", configured);
-  await this.property("BACKUP_ACCOUNT", "Enabled", configured);
+  await this.property("BACKUP_AUTO","Visible",!choosing);
+  var explanation = "The BimmerVision app copies locked recordings to Google Drive using your phone’s internet connection.";
+  var wifiHelp = "The car uploads directly to Google Drive while awake and connected to Wi-Fi. No phone required.";
+  await this.property("BACKUP_OVERVIEW","Visible",false);
+  await this.text("BACKUP_PHONE_DETAIL",choosing ? explanation : "Choose phone or iDrive Wi-Fi for Google Drive backup.",0,"Description");
+  await this.text("BACKUP_SETUP_DETAIL",wifiHelp,0,"Description");
+  await this.text("BACKUP_ACCOUNT_DETAIL",phone ? "Pair your phone in Phone & Transfers." : "Connect or manage the Google Drive account used by iDrive.",0,"Description");
+  await this.text("BACKUP_AUTO_DETAIL",phone ? "Match this setting in the mobile app until sync is available." : "Automatically upload over Wi-Fi while the car is awake.",0,"Description");
+  await this.property("BACKUP_STATUS","Visible",true);
+  await this.property("BACKUP_AUTO_HINT","Visible",!choosing && phone);
+  var controls = ["BACKUP_PAUSE","BACKUP_STATIONARY","BACKUP_LOCKED","BACKUP_QUEUE_HEADING",
+    "BACKUP_HISTORY","BACKUP_SLEEP_NOTICE"];
+  for (var k=0; k<controls.length; k++) await this.property(controls[k],"Visible",!choosing && !phone && configured);
+  if (choosing || phone) {
+    for (var h=0; h<5; h++) {
+      await this.property("BACKUP_DRIVE_"+h,"Visible",false);
+      await this.property("BACKUP_PROGRESS_"+h,"Visible",false);
+    }
+    await this.property("BACKUP_PREVIOUS_DRIVES","Visible",false);
+    await this.property("BACKUP_NEXT_DRIVES","Visible",false);
+    if (choosing) {
+      var current = phone ? "Phone" : "iDrive Wi-Fi";
+      var label = b.backupMethodSelected || b.configured ? "Current method" : "Default";
+      await this.text("BACKUP_STATUS",this.pendingChoice ? "Saving backup method…" :
+        this.message || label + " · " + current + "\n1. Upload with the BimmerVision app.\n2. Upload directly from the car.");
+    } else {
+      await this.text("BACKUP_STATUS",b.message || explanation);
+      await this.text("BACKUP_AUTO","Back up locked recordings");
+      await this.property("BACKUP_AUTO","Enabled",true);
+      await this.text("BACKUP_AUTO_HINT","Sign in to Google Drive in the app. Until sync is supported, match this setting on your phone.");
+      await this.check("BACKUP_AUTO",b.autoBackupLockedBMW === true);
+    }
+    await this.text("BACKUP_BACK","Back");
+    await this.property("BACKUP_BACK","Enabled",true);
+    return;
+  }
   var status = b.state || "Set up Google Drive to enable remote backup";
   if (b.remainingDrives != null)
     status += " · " + b.remainingDrives + " drives remaining";
@@ -318,8 +404,7 @@ RemoteBackupUI.prototype.render = async function () {
   if (Number.isFinite(b.etaSeconds))
     status += " · About " + remainingTime(b.etaSeconds);
   if (b.message) status += "\n" + b.message;
-  await this.text("BACKUP_STATUS", status);
-  await this.text("BACKUP_OVERVIEW_DETAIL", status + "\nUploads resume when the car wakes and reconnects to Wi-Fi.", 0, "Description");
+  await this.text("BACKUP_STATUS", configured || b.message ? status : wifiHelp);
   await this.text("BACKUP_AUTO", "Auto Upload on Wi-Fi");
   await this.text("BACKUP_PAUSE", "Pause Recording During Remote Backup");
   await this.property("BACKUP_AUTO", "Enabled", configured);
@@ -334,19 +419,12 @@ RemoteBackupUI.prototype.render = async function () {
   await this.property("BACKUP_STATIONARY", "Enabled", configured);
   var checks = [["BACKUP_AUTO",b.autoUpload],["BACKUP_PAUSE",b.pauseRecording],
     ["BACKUP_LOCKED",b.onlyLockedDrives],["BACKUP_STATIONARY",b.doNotBackupWhileDriving]];
-  for (var i = 0; i < checks.length; i++) {
-    var checkbox = this.owner.component(checks[i][0]), checked = checks[i][1] === true,
-      key = checks[i][0] + ".selected";
-    if (checkbox && checkbox.setRowSelected && this.cache[key] !== checked) {
-      await checkbox.setRowSelected(0, checked);
-      this.cache[key] = checked;
-    }
-  }
+  for (var i = 0; i < checks.length; i++) await this.check(checks[i][0],checks[i][1]===true);
   await this.text("BACKUP_AUTO_HINT", "Automatically back up queued recordings over Wi-Fi.\nCar uploads pause while a phone is connected.");
   await this.text("BACKUP_PAUSE_HINT", "Leaving recording enabled can significantly slow uploads.\nPauses only while stationary; recording resumes when moving.");
   await this.text("BACKUP_STATIONARY_HINT", "When checked, uploads wait until the car is physically stopped.\nWhen unchecked, uploads are allowed at any speed.");
   await this.text("BACKUP_LOCKED_HINT", "Only upload locked drives and horn-protected clips.\nLock recordings under USB storage → Recorded Drives.");
-  var drives = b.drives || [],
+  var drives = configured ? b.drives || [] : [],
     completed = (b.completed || []).slice(0, 5);
   await this.text("BACKUP_QUEUE_HEADING", "Upload Queue");
   var lastPage = Math.max(0, Math.ceil(drives.length / 5) - 1);

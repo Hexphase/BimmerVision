@@ -22,7 +22,7 @@ CameraControl.prototype.observe=function(hex){
  if(application===0){
   if(!this.startupSettled && (this.startupIdleSince==null || now-this.startupIdleSince<STARTUP_IDLE_MS))return;
   // A fresh release from the observed parking application can fall between retries.
-  var parkingReleased=this.startupSettled && previous==='010000' && hex==='000000' &&
+  var parkingReleased=this.startupSettled && (previous==='010000'||previous==='010001') && hex==='000000' &&
    previousAt!=null && now>=previousAt && now-previousAt<=MAX_OBSERVATION_GAP_MS;
   if(parkingReleased && (this.lastReleaseRequest==null || now-this.lastReleaseRequest>=5000)){
    this.nextRequest=now;

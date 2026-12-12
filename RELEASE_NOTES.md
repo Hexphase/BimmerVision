@@ -1,3 +1,20 @@
+# iDrive 7 telemetry 0.2.148
+
+Install the app with recorder 0.2.129. Diagnostics 0.2.14 is optional. This iDrive 7 release includes the camera recovery watchdog, passive recording monitor, adaptive transfers, revised backup menu, five-minute sleep option, locked clips and persistent recording previews.
+
+The recorder stores timestamped telemetry fields when BMW publishes valid samples. The car-hosted web player and exports show accelerator position and experimental braking levels. In Diagnostics, open **Recorder, USB and parked history → Active recording monitor** to capture a session while the app is closed.
+
+| Field | Meaning |
+|---|---|
+| acceleratorPositionPct | Actual accelerator pedal position in percent. The original on/off field remains available. |
+| driverBrakeCode, brakeStage | Raw driver braking status and experimental relative level 0–3. Levels are ordinal. No hydraulic pressure units or percentage are inferred. |
+| selector, gear | P, R, N or D and the forward gear number when supplied. |
+| transmissionProgram | S or M when explicitly reported. This can remain absent on some cars. |
+| driveMode, driveModeRaw | Driving experience and BMW mode identifier. Sport driving mode does not imply transmission program S. |
+| headlights, lowBeams, highBeams | Either beam active, dipped beam, and main beam including flashes. Running lights alone do not count as headlights. |
+
+New metadata omits unavailable gear and lighting signals and expires old samples. Earlier recordings cannot recover new fields. Motion can flag persistent camera ownership but never forces the factory camera to switch. iDrive 8 remains at its existing beta.
+
 # BimmerVision multi-app release
 
 - **BimmerVision 0.2.140 for iDrive 7** pairs with recorder 0.2.121. This release includes the split-screen home and storage views, recording widget, manual phone pairing, live session status, faster browser catalog, adaptive transfers and per-device disconnect controls.

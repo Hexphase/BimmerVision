@@ -378,6 +378,10 @@
         <property id="2" value="1" />
         <property id="3" value="0" />
       </component>
+      <component id="617" type="checkBox" widget="LT_CheckBox_1Row">
+        <property id="2" value="1" />
+        <property id="3" value="3" />
+      </component>
       <component id="606" type="button" widget="LT_Button_1Row">
         <property id="2" value="1" />
         <property id="3" value="3" />
@@ -503,7 +507,7 @@
       <component id="47" type="preview" widget="LT_PreviewTable_1Text" />
     </layoutGroup>
   </container>
-  <container id="800" type="state" widget="LT_State_Wide">
+  <container id="800" type="state">
     <property id="9" value="1" />
     <property id="16" value="831 832" />
     <layoutGroup id="801" name="List">
@@ -520,43 +524,57 @@
         <property id="2" value="0" />
         <property id="3" value="3" />
       </component>
+      <component id="812" type="button" widget="LT_Button_1Row">
+        <property id="2" value="1" />
+        <property id="3" value="3" />
+      </component>
       <component id="820" type="button" widget="LT_Button_1Row">
+        <property id="4" value="841" />
         <property id="2" value="0" />
         <property id="3" value="3" />
       </component>
       <component id="821" type="button" widget="LT_Button_1Row">
+        <property id="4" value="841" />
         <property id="2" value="0" />
         <property id="3" value="3" />
       </component>
       <component id="822" type="button" widget="LT_Button_1Row">
+        <property id="4" value="841" />
         <property id="2" value="0" />
         <property id="3" value="3" />
       </component>
       <component id="823" type="button" widget="LT_Button_1Row">
+        <property id="4" value="841" />
         <property id="2" value="0" />
         <property id="3" value="3" />
       </component>
       <component id="824" type="button" widget="LT_Button_1Row">
+        <property id="4" value="841" />
         <property id="2" value="0" />
         <property id="3" value="3" />
       </component>
       <component id="825" type="button" widget="LT_Button_1Row">
+        <property id="4" value="841" />
         <property id="2" value="0" />
         <property id="3" value="3" />
       </component>
       <component id="826" type="button" widget="LT_Button_1Row">
+        <property id="4" value="841" />
         <property id="2" value="0" />
         <property id="3" value="3" />
       </component>
       <component id="827" type="button" widget="LT_Button_1Row">
+        <property id="4" value="841" />
         <property id="2" value="0" />
         <property id="3" value="3" />
       </component>
       <component id="828" type="button" widget="LT_Button_1Row">
+        <property id="4" value="841" />
         <property id="2" value="0" />
         <property id="3" value="3" />
       </component>
       <component id="829" type="button" widget="LT_Button_1Row">
+        <property id="4" value="841" />
         <property id="2" value="0" />
         <property id="3" value="3" />
       </component>
@@ -591,6 +609,9 @@
       <component id="832" type="button" optionsEntry="true">
         <property id="3" value="3" />
       </component>
+    </layoutGroup>
+    <layoutGroup id="840" name="ContentPreview">
+      <component id="841" type="preview" widget="LT_PreviewTable_1Text" />
     </layoutGroup>
   </container>
   <container id="850" type="state" widget="LT_State_A4A_WelcomeApp">

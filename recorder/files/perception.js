@@ -25,14 +25,19 @@ function Perception(options){
  this.stats={notifications:0,payloadBytes:0,malformedLines:0};
  var self=this;this.mirrorTimer=null;this.blindSpot=new blindSpot.BlindSpot({nowMs:this.nowMs,nowUs:this.nowUs,onEvent:function(e,t){self.emit(e,t);if(e.requiresTransportRestart&&self.child){try{self.child.kill('SIGTERM');}catch(ignore){}}}});
  this.horn=new horn.Horn({nowMs:this.nowMs,nowUs:this.nowUs,onEvent:function(e,t){self.emit(e,t);if(e.requiresTransportRestart&&self.child){try{self.child.kill('SIGTERM');}catch(ignore){}}}});
+ if(this.cameraOnly){
+  this.watch=new (require('./camera-watchdog').Watchdog)();
+  this.speed=o.speed||function(){return null;};
+ }
  this.cameraTimer=null;this.camera=new cameraControl.CameraControl({nowMs:this.nowMs,nowUs:this.nowUs,onEvent:function(e,t){self.emit(e,t);}});
 }
-Perception.prototype.emit=function(event,atUs,jsonPrefix){if(this.closed)return;if(atUs==null)atUs=this.nowUs();if(!Number.isSafeInteger(atUs)||atUs<0)return;try{return this.onEvent(event,atUs,jsonPrefix);}catch(e){return false;}};
+Perception.prototype.emit=function(event,atUs,jsonPrefix){if(this.closed)return;if(atUs==null)atUs=this.nowUs();if(!Number.isSafeInteger(atUs)||atUs<0)return;if(this.watch)this.watch.event(atUs,event.state,event.currentStateHex);
+ try{return this.onEvent(event,atUs,jsonPrefix);}catch(e){return false;}};
 Perception.prototype.health=function(state,reason,atUs){return this.emit({type:'perception-status',schemaVersion:1,channel:this.cameraOnly?'camera-control':this.mirrorOnly?'blind-spot':'perception',state:state,reason:String(reason||'').slice(0,240)},atUs);};
 Perception.prototype.line=function(line){
  if(this.closed)return;
  if(/^error\b/.test(line)){this.health('transport-error',line);return;}
- if(this.cameraOnly){var notice=/^ev 0x3003 0x8009(?:\s+(.*))?$/i.exec(line);if(notice)this.camera.observe(notice[1]||'');else{var state=/^ok ([0-9a-f]{6})\s*$/i.exec(line);if(state)this.camera.observe(state[1]);}return;}
+ if(this.cameraOnly){var notice=/^ev 0x3003 0x8009(?:\s+(.*))?$/i.exec(line);if(notice){this.watch.observe('notification');this.camera.observe(notice[1]||'');}else{var state=/^ok ([0-9a-f]{6})\s*$/i.exec(line);if(state){this.watch.observe('poll');this.camera.observe(state[1]);}}return;}
  var match=/^ev (0x[0-9a-f]+) (0x[0-9a-f]+) ([0-9a-f]*)\s*$/i.exec(line);
  if(!match)return;
  var serviceId=parseInt(match[1],16),eventId=parseInt(match[2],16);
@@ -74,7 +79,7 @@ Perception.prototype.start=async function(){
   function live(){return !self.closed&&self.wanted&&self.epoch===epoch&&self.child===child;}
   child.stdout.on('data',function(b){if(live())self.feed(b);});
   child.stderr.on('data',function(b){if(live())stderr=(stderr+b.toString('utf8')).slice(-2048);});
-  function stopMirror(){if(self.mirrorTimer){clearInterval(self.mirrorTimer);self.mirrorTimer=null;}self.blindSpot.stop();self.horn.stop();if(self.cameraTimer){clearInterval(self.cameraTimer);self.cameraTimer=null;}self.camera.stop(false);}
+  function stopMirror(){if(self.mirrorTimer){clearInterval(self.mirrorTimer);self.mirrorTimer=null;}self.blindSpot.stop();self.horn.stop();if(self.cameraTimer){clearInterval(self.cameraTimer);self.cameraTimer=null;}if(self.watch)self.watch.stop(self.nowUs());self.camera.stop(false);}
   child.on('error',function(e){if(live()){if(self.mirrorOnly)self.blindSpot.unavailable(e.message);stopMirror();self.nextAttempt=self.nowMs()+30000;self.health('unavailable',e.message);}});
   child.on('exit',function(code,signal){var unexpected=live();if(self.child===child)self.child=null;if(unexpected){if(self.mirrorOnly)self.blindSpot.unavailable('Mirror transport exited');stopMirror();self.nextAttempt=self.nowMs()+30000;self.health('unavailable','Perception transport exited: '+code+' '+(signal||'')+' '+stderr.slice(-160));}});
   child.stdin.on('error',function(e){if(live()){self.health('transport-error',e.message);try{child.kill('SIGTERM');}catch(ignore){}}});
@@ -85,13 +90,23 @@ Perception.prototype.start=async function(){
    this.tickDiagnostics();this.mirrorTimer=setInterval(function(){if(live())self.tickDiagnostics();},100);
    if(this.mirrorTimer.unref)this.mirrorTimer.unref();
   }
-  if(this.cameraOnly){this.camera.start(function(command){if(!live())throw Error('Camera control transport unavailable');child.stdin.write(command+'\n');});this.camera.tick();this.cameraTimer=setInterval(function(){if(live())self.camera.tick();},500);if(this.cameraTimer.unref)this.cameraTimer.unref();}
+  if(this.cameraOnly){this.watch.start(this.nowUs());this.camera.start(function(command){if(!live())throw Error('Camera control transport unavailable');child.stdin.write(command+'\n');
+    if(command.endsWith(' 323207')){
+      self.watch.requests++;
+      self.watch.event(self.nowUs(),'mosaic-command','323207');
+    }
+  });this.camera.tick();this.cameraTimer=setInterval(function(){if(!live())return;
+    if(self.watch.tick(self.nowUs(),self.camera,self.speed())){
+      // Only retire the stale control reader. The main loop owns restarting it.
+      self.stop(false);
+    }else self.camera.tick();},500);if(this.cameraTimer.unref)this.cameraTimer.unref();}
   this.health('subscribing',this.cameraOnly?'Native ICAM state supervision requested':this.mirrorOnly?'Read-only BDC mirror and horn reads requested; missing data is not OFF':'Read-only perception subscriptions requested; missing data is not zero detections');
  }catch(e){if(this.epoch===epoch&&this.wanted&&!this.closed){this.nextAttempt=this.nowMs()+30000;this.health('unavailable',e.message);}}
  finally{this.starting=false;}
 };
-Perception.prototype.stop=function(){
- var released=this.cameraOnly&&this.camera.stop();if(this.cameraTimer){clearInterval(this.cameraTimer);this.cameraTimer=null;}
+Perception.prototype.stop=function(release){
+ if(this.watch&&release!==false)this.watch.stop(this.nowUs());
+ var released=this.cameraOnly&&this.camera.stop(release);if(this.cameraTimer){clearInterval(this.cameraTimer);this.cameraTimer=null;}
  if(this.mirrorTimer){clearInterval(this.mirrorTimer);this.mirrorTimer=null;}this.blindSpot.stop();this.horn.stop();
  this.wanted=false;++this.epoch;this.buffer='';this.bufferedBytes=0;this.discardLine=false;
  if(this.stopping)return this.stopping;

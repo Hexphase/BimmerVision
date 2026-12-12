@@ -1,7 +1,7 @@
 {
   "id": "bimmervision-recorder",
   "kind": "tool",
-  "version": "0.2.121",
+  "version": "0.2.129",
   "title": "BimmerVision Recorder",
   "description": "Required recorder service for BimmerVision. Sets up this car automatically; never includes another car’s credentials.",
   "optional": true,
@@ -110,7 +110,7 @@
     {
       "path": "backup-service.js",
       "mode": "0644",
-      "sha256": "e1fa7530d519d3a70002f6dd6d6c3349f5f345013a5a102afae5e6694356d4fe",
+      "sha256": "faa5de778c064eb93de76588cdb7c5e6fd04b9bdac31df1f09662561889188e7",
       "from": "files/backup-service.js"
     },
     {
@@ -128,7 +128,7 @@
     {
       "path": "backup-vehicle-state.js",
       "mode": "0644",
-      "sha256": "925db828d5928a082c732b9cc714bbb4024c565cd43f083b8fe910a700234f2a",
+      "sha256": "442bc349e3fe8cabe24335bb5af19a443f60a68a454231c22c43050d19eca450",
       "from": "files/backup-vehicle-state.js"
     },
     {
@@ -158,13 +158,19 @@
     {
       "path": "camera-control.js",
       "mode": "0644",
-      "sha256": "8e2d2da502cffd96758b39259fab29637a067849b9b545e70cf68ac8585f2cb9",
+      "sha256": "344632a422c6ddf56aa46f3e9e0022efb4ba5d845a3582da8d0c08ce020390d0",
       "from": "files/camera-control.js"
+    },
+    {
+      "path": "camera-watchdog.js",
+      "mode": "0644",
+      "sha256": "eadd6ab1b04b2ccc6ac1ad8de4713bbfbae73465932ed9638fd98c6dc6203a3b",
+      "from": "files/camera-watchdog.js"
     },
     {
       "path": "car-settings.js",
       "mode": "0644",
-      "sha256": "6db3078f7235a109369a8656ef500e036c511cede0aae8018e662480d37c89c8",
+      "sha256": "fa63e73a15689d002f9d2dd6f2cbe3ced47b52d3c89f3ec3dbb91565494dc5a3",
       "from": "files/car-settings.js"
     },
     {
@@ -224,13 +230,13 @@
     {
       "path": "library.js",
       "mode": "0644",
-      "sha256": "f5e2307a6e519fbc8558a7078d4a2b9160a8de4838d3c0d3d9839143fbab4df5",
+      "sha256": "04bfa8de0d4dbcbc03ed6d35fa0fb76636c4673b5a506945b94e7602eea924e2",
       "from": "files/library.js"
     },
     {
       "path": "main.js",
       "mode": "0644",
-      "sha256": "7d0a47009a22e349ed8c8904bd08a51f30651072b4d586c002f19db2f6ff4b14",
+      "sha256": "a07b9a90c9339d4aba4d99bcc3957f01fc7f202f1c55751e6fe820ac7a1046db",
       "from": "files/main.js"
     },
     {
@@ -242,7 +248,7 @@
     {
       "path": "mobile-web/app.js",
       "mode": "0644",
-      "sha256": "c2c3e208d8a52ee0cc76ac99802066a399afe723b1092050ed1df7b2c8775ce1",
+      "sha256": "fd80742b96fa5275406e3758841fea8c59cf093a95a26734d2215b1eb9a9340c",
       "from": "files/mobile-web/app.js"
     },
     {
@@ -332,13 +338,13 @@
     {
       "path": "mobile-web/bvr-parser.js",
       "mode": "0644",
-      "sha256": "b44977392db536ca7a2e65cba70e017a1220cd177630742067b8cca4036128bd",
+      "sha256": "0d6000f4c53c2b9d8a59d77a30c2966f39a8f726ec33f14290b288042823813f",
       "from": "files/mobile-web/bvr-parser.js"
     },
     {
       "path": "mobile-web/camera-store.js",
       "mode": "0644",
-      "sha256": "181a8afcd6c9324081ffc97b8822659bdee41f38d0cbdc16f3dbd09c2a378e5e",
+      "sha256": "cdad7577ace17a5038d8ec0f50d0e8f7d52018f6a8f92a21ce2a0004ed7ee028",
       "from": "files/mobile-web/camera-store.js"
     },
     {
@@ -374,7 +380,7 @@
     {
       "path": "mobile-web/dashboard.css",
       "mode": "0644",
-      "sha256": "610f87cca8665406c078160eba64e1300ce1cec82f8cde3f1654eb5299ba4801",
+      "sha256": "2d20bb1d644364e1e6b1c1c34a7205f26d699b8422304a2d8f216637a98f8d1e",
       "from": "files/mobile-web/dashboard.css"
     },
     {
@@ -386,7 +392,7 @@
     {
       "path": "mobile-web/drive-timeline.js",
       "mode": "0644",
-      "sha256": "963b1d23338203ee107e649b1629f7f9d57dfe84353ea2ad6ebe75c9d0f9cb3a",
+      "sha256": "57a147c41b5d658eac318f62dfe07cba7876f663db4c29a8a6a58078a356c840",
       "from": "files/mobile-web/drive-timeline.js"
     },
     {
@@ -416,7 +422,7 @@
     {
       "path": "mobile-web/exporter.js",
       "mode": "0644",
-      "sha256": "c52fef22b18e0f62ee0767a63c5722d540eecfc3d461233a68798e83fb15cd3f",
+      "sha256": "6bda6408efa482c6670e8c8b52381a2d518615f1f0e591d3ff0ca1519f459beb",
       "from": "files/mobile-web/exporter.js"
     },
     {
@@ -440,13 +446,13 @@
     {
       "path": "mobile-web/index.html",
       "mode": "0644",
-      "sha256": "766c96bfb8f775bbc31a50e68b33285e97d1684bb7cc4f619fe943a3201c2a78",
+      "sha256": "7bab368fd2c00bedc553502c747e764c258d1b5790bf9815c0a5f33d1c2f80f4",
       "from": "files/mobile-web/index.html"
     },
     {
       "path": "mobile-web/local-source.js",
       "mode": "0644",
-      "sha256": "69bebd7431e6344de6d2408bccdc0955ad7e2a17fe12f77ca7b0ea9cd232009f",
+      "sha256": "4643bf49688d3536e3fe591bafa23d697544c55a85ff2b40de9bbaf7da7e9309",
       "from": "files/mobile-web/local-source.js"
     },
     {
@@ -500,7 +506,7 @@
     {
       "path": "mobile-web/player.js",
       "mode": "0644",
-      "sha256": "3b04020633d6a6fba76ef50870005a15736dd56766cda3549b0fc9fefd78563d",
+      "sha256": "097baeea5e8003af8a2c0d8e992ecfaa45fd80e23a1905f2575fab575ca204d9",
       "from": "files/mobile-web/player.js"
     },
     {
@@ -620,7 +626,7 @@
     {
       "path": "mobile-web/style.css",
       "mode": "0644",
-      "sha256": "5c221143d1ee5da88bae9f4eef7d00dd8330e7d3a10dc1a569ba8acfc82c0880",
+      "sha256": "abbbfc98b04bf98bbe001ee20390bbf9ec9e04151f5dc126955ea0b48f83cb3f",
       "from": "files/mobile-web/style.css"
     },
     {
@@ -680,7 +686,7 @@
     {
       "path": "oem-signals.js",
       "mode": "0644",
-      "sha256": "55d76d043a9a1f0dfea499258b0326c1a1e54d6914e51ddd6275f6cc7f54c8b9",
+      "sha256": "7e9b0530568d912bdf22018d2226a21e5d5dedbc9c1592e7c9548e9e306faf9a",
       "from": "files/oem-signals.js"
     },
     {
@@ -704,7 +710,7 @@
     {
       "path": "parked-playback.js",
       "mode": "0644",
-      "sha256": "18aa9fc42058250b92ce88d003446235cf04523ca46fe8b58965ba76bdfce050",
+      "sha256": "3750036d36b849e428c05c363d220e07b68eb30b873dabc89632b55ea8808b98",
       "from": "files/parked-playback.js"
     },
     {
@@ -728,7 +734,7 @@
     {
       "path": "perception.js",
       "mode": "0644",
-      "sha256": "832897c8ed110fc5366a01be71068007f94a564866df9fb8f81b0f51b291f194",
+      "sha256": "06d0616090ab3424107d99c141b33a6d3131be042a005ada12cecabc4656454b",
       "from": "files/perception.js"
     },
     {
@@ -782,14 +788,20 @@
     {
       "path": "recording-preference.js",
       "mode": "0644",
-      "sha256": "b1346c951474eee5f4a9fb442964130dca433fc57f4a299cec4fb07c90a019cb",
+      "sha256": "16754debbd6b3fd8db0ea698f6e236521984fb2d83a57158e879f3a696363479",
       "from": "files/recording-preference.js"
     },
     {
       "path": "recording-read-budget.js",
       "mode": "0644",
-      "sha256": "b49cbbc2d305382a08f5e6bb06b9e34887a13b21ec1f47dbb951a7fb8ece3b63",
+      "sha256": "04be3892f8c4e2b1033c9c83eb034ba473184b164df34d7a7e687cbc5b5a4e6d",
       "from": "files/recording-read-budget.js"
+    },
+    {
+      "path": "recording-sleep.js",
+      "mode": "0644",
+      "sha256": "51cca1861fb4cc78b7a28b4af99bda2000c6f4b83610f99a82405655876ef320",
+      "from": "files/recording-sleep.js"
     },
     {
       "path": "recovery.js",
@@ -806,7 +818,7 @@
     {
       "path": "remote-backup.js",
       "mode": "0644",
-      "sha256": "12a8230f8dffd020cebb69f486248958864c6958f6ad3d4955b50488f5c987b0",
+      "sha256": "39c94e6795fcad2201eb2be3401d9eb5603dc581666302c917ccbd8a95f1bf92",
       "from": "files/remote-backup.js"
     },
     {
@@ -842,13 +854,13 @@
     {
       "path": "telemetry.js",
       "mode": "0644",
-      "sha256": "19b8bc362f03a1bea4405e0a4c3e1844baa2a823b5944e33d240b73093bb25a0",
+      "sha256": "2ebc35242b37e4c1e23edde695e440e5d5ded29327df261a76a813b45e52f165",
       "from": "files/telemetry.js"
     },
     {
       "path": "transfer.js",
       "mode": "0644",
-      "sha256": "6e944404bca4d88fe3b81fcb57b9611c6d0ffce8e9130f99ec93c4f4b93b087a",
+      "sha256": "f879a988c16acaaaf445400b7de3f854b2e097aba570f00fc18a26f4947aa0be",
       "from": "files/transfer.js"
     },
     {
@@ -864,9 +876,15 @@
       "from": "files/usb.js"
     },
     {
+      "path": "vehicle-metadata.js",
+      "mode": "0644",
+      "from": "files/vehicle-metadata.js",
+      "sha256": "e930c6a9a369558a7197e3f4f686193f750db8fd5b81a05d224c3ce10c407071"
+    },
+    {
       "path": "version.json",
       "mode": "0644",
-      "sha256": "4e840a8ef6f39012a62fc2228a2e94c8a87670c37d11958b1a8cc407d219832c",
+      "sha256": "8bff6e33197cca902821c11ad53dab2ae14d98cf8de1fad67a0230f44a2b9ecf",
       "from": "files/version.json"
     }
   ],

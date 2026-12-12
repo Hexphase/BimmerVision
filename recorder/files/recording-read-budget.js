@@ -5,8 +5,10 @@ function recent(at, now, window) {
   return Number.isFinite(at) && at >= 0 && at <= now && now - at <= window;
 }
 
-// One instance per open file. Time only the reads the phone actually requested.
+// Share pressure across files and range requests on this USB volume.
+// Only time filesystem reads, never network or pacing waits.
 function RecordingReadBudget() {
+  this.slowReads = 0;
   this.bytes = 0;
   this.ms = 0;
   this.lastReadMs = null;
@@ -14,6 +16,7 @@ function RecordingReadBudget() {
 }
 RecordingReadBudget.prototype.observe = function(bytes, ms, now) {
   if (!recent(this.lastReadMs, now, 3000)) {
+    this.slowReads = 0;
     this.bytes = 0;
     this.ms = 0;
     this.readBytesPerSecond = 0;
@@ -28,49 +31,61 @@ RecordingReadBudget.prototype.observe = function(bytes, ms, now) {
   this.ms += ms;
   if (this.bytes >= MIB / 2) {
     this.readBytesPerSecond = this.bytes * 1000 / this.ms;
+    this.slowReads = this.readBytesPerSecond < 5000000 ? this.slowReads + 1 : 0;
     this.bytes = this.ms = 0;
   }
-  // A single slow read can reduce the rate immediately. A promotion needs a full sample.
-  this.readBytesPerSecond = Math.min(this.readBytesPerSecond, bytes * 1000 / ms);
 };
 
-function writeHeadroom(status, nowUs) {
-  var m = status.metrics, bench = status.usbSpeedTest;
-  var writeMBps = Infinity;
-  if (m && (m.applicationDroppedPackets > 0 || m.maxSyncUs >= 500000 || m.maxWriteUs >= 500000)) return 0;
-  if (m && m.writeBytes >= 16 * MIB && m.syncCalls >= 4 &&
-      recent(m.lastVideoWriteMonotonicUs, nowUs, 3000000) &&
-      Number.isFinite(m.writeBytes) && m.writeUs > 0 && m.syncUs > 0 &&
-      m.writeGuardUs >= 0 && m.applicationDroppedPackets === 0) {
-    // Count mount checks, write calls and durability flushes in the writer's service time.
-    writeMBps = m.writeBytes / (m.writeUs + m.writeGuardUs + m.syncUs);
-  }
-  if (bench && recent(bench.measuredAtUs, nowUs, 3600000000)) {
-    if (bench.error || bench.result !== 'headroom' || bench.bytes !== 16 * MIB ||
-        !(bench.worstFlushMs >= 0 && bench.worstFlushMs < 500) || !Number.isFinite(bench.mbps)) return 0;
-    writeMBps = Math.min(writeMBps, bench.mbps);
-  }
-  return Number.isFinite(writeMBps) ? writeMBps : 0;
+function testedSpeed(bench, now) {
+  if (!bench || bench.error || !recent(bench.measuredAtUs, now * 1000, 3600000000) ||
+      !(bench.bytes > 0) || !Number.isFinite(bench.mbps) || bench.mbps < 0) return null;
+  return bench;
 }
 
+// Compare consecutive samples during transfers. A clip's lifetime worst flush
+// and cumulative drop count can include stalls long before the phone connected.
+RecordingReadBudget.prototype.trackWriter = function(status, now) {
+  var m = status && status.metrics, prev = this.writer;
+  this.writer = null;
+  if (!m || !status.activeId) return;
+  if (prev && prev.id === status.activeId && recent(prev.at, now, 3000) &&
+      (m.applicationDroppedPackets > prev.drops || m.writeErrors > prev.errors ||
+       ((!m.queueLimit || m.queuedBytes >= m.queueLimit / 8) &&
+        (m.syncUs - prev.sync >= 500000 || m.writeUs - prev.write >= 500000)))) {
+    this.pressureAt = now;
+  }
+  this.writer = {id:status.activeId, at:now, drops:m.applicationDroppedPackets,
+    errors:m.writeErrors, sync:m.syncUs, write:m.writeUs};
+};
+
 RecordingReadBudget.prototype.limit = function(status, now) {
+  this.trackWriter(status, now);
+  return this.currentLimit(status, now);
+};
+RecordingReadBudget.prototype.currentLimit = function(status, now) {
   if (status && !status.activeId && !status.finalizing &&
       (status.recordingTransferActive === false ||
        (status.recordingTransferActive === undefined && status.writeInProgress === false))) return 0;
-  if (!status || status.recordingWriteFaultLatched || !status.activeId || status.finalizing || status.writeInProgress !== true ||
-      !recent(this.lastReadMs, now, 3000)) return MIB;
+  if (!status || status.recordingWriteFaultLatched || !status.activeId || status.finalizing ||
+      status.resourceWarning || recent(this.pressureAt, now, 3000)) return MIB;
   var metrics = status.metrics || {};
-  var softLimit = metrics.queueLimit > 0 ? Math.min(MIB, metrics.queueLimit / 4) : MIB;
-  if (Math.max(status.queuedBytes || 0, metrics.queuedBytes || 0) >= softLimit) return MIB;
-  var mbps = Math.min(this.readBytesPerSecond / 1000000, writeHeadroom(status, now * 1000));
-  if (mbps >= 20) return 0;
-  if (mbps >= 10) return 2 * MIB;
-  return MIB;
+  var bench = testedSpeed(status.usbSpeedTest, now);
+  if (bench && (bench.result === 'slow' || bench.result === 'limited' || bench.mbps < 10)) return MIB;
+  if (recent(this.lastReadMs, now, 3000) && this.slowReads >= 2) return MIB;
+  // A routine flush can queue several MiB on a 64 MiB recorder. Step down
+  // progressively and reserve at least three quarters of the queue for capture.
+  var queued = Math.max(status.queuedBytes || 0, metrics.queuedBytes || 0);
+  var step = Math.min(4 * MIB, (metrics.queueLimit || 16 * MIB) / 16);
+  if (queued >= 3 * step || (!metrics.queueLimit && queued >= step)) return MIB;
+  if (queued >= 2 * step) return 2 * MIB;
+  if (queued >= step) return 4 * MIB;
+  return 0;
 };
 RecordingReadBudget.prototype.recordingSpeed = function(status, now) {
-  var automatic = this.limit(status, now);
+  var automatic = this.currentLimit(status, now);
   var measured = recent(this.lastReadMs, now, 3000) && this.readBytesPerSecond > 0;
-  var usbEstimate = measured ? Math.min(this.readBytesPerSecond, writeHeadroom(status, now * 1000) * 1e6) : 0;
+  var bench = testedSpeed(status && status.usbSpeedTest, now);
+  var usbEstimate = measured ? Math.min(this.readBytesPerSecond, bench ? bench.mbps * 1e6 : Infinity) : 0;
   return {automatic:automatic, effective:automatic,
     usbEstimate:Math.round(usbEstimate), measured:measured};
 };

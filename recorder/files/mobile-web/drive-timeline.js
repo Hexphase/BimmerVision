@@ -108,12 +108,16 @@ class DriveTimeline {
         const a = Math.max(start, segment.offset, t), b = Math.min(end, until);
         if (b <= a) continue;
         const fields = records[i].fields || {};
-        const speed = fields.speed?.value, pedal = (fields.accelerator ?? fields.gas)?.value;
-        const brake = fields.brake?.value;
+        const speed = fields.speed?.value;
+        const read = f => f?.valid === false ? null : f?.value;
+        const pedal = read(fields.acceleratorPositionPct) ?? read(fields.accelerator ?? fields.gas);
+        const brake = read(fields.brake);
         const pressed = typeof brake === 'boolean' ? brake : Number.isFinite(brake) ? brake > .05 : null;
+        const stage = read(fields.brakeStage);
+        const graded = Number.isInteger(stage) && stage >= 0 && stage <= 3 && pressed === (stage > 0);
         const levels = [Number.isFinite(speed) ? speed / 160 : null,
           typeof pedal === 'boolean' ? Number(pedal) : Number.isFinite(pedal) ? pedal / 100 : null,
-          pressed === null ? null : Number(pressed)];
+          graded ? stage / 3 : pressed === null ? null : Number(pressed)];
         const x = time => (100 * (time-start)/(end-start)).toFixed(2);
         levels.forEach((level, lane) => {
           if (level === null) return;
@@ -124,7 +128,7 @@ class DriveTimeline {
         if (this.time >= a && this.time < until) {
           current[0] = levels[0] === null ? '—' : Math.round(speed / (this.speedUnit === 'mph' ? 1.609344 : 1))+' '+this.speedUnit;
           current[1] = levels[1] === null ? '—' : typeof pedal === 'boolean' ? (pedal ? 'Pressed' : 'Released') : Math.round(100*Math.min(1,Math.max(0,levels[1])))+'%';
-          current[2] = pressed === null ? '—' : pressed ? 'Pressed' : 'Released';
+          current[2] = graded ? 'Level '+stage : pressed === null ? '—' : pressed ? 'Pressed' : 'Released';
         }
       }
     }

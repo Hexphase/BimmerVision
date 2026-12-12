@@ -236,12 +236,26 @@ Library.prototype.setMapping=function(id,mapping,authorize){var self=this;return
  if(!mapping||mapping.schemaVersion!==1||mapping.confirmed!==true||
    ['frontRear','leftRight'].indexOf(mapping.phase0)<0||['frontRear','leftRight'].indexOf(mapping.phase1)<0||
    mapping.phase0===mapping.phase1||typeof mapping.flipHalves!=='boolean')throw error(400,'Invalid confirmed camera mapping');
+ var changes;
+ if(mapping.changes!==undefined){
+  if(!Array.isArray(mapping.changes)||mapping.changes.length>32)throw error(400,'Invalid camera mapping changes');
+  var previous=-1;
+  changes=mapping.changes.map(function(change){
+   if(!change||!Number.isSafeInteger(change.atUs)||change.atUs<=previous||
+     ['frontRear','leftRight'].indexOf(change.phase0)<0||typeof change.flipHalves!=='boolean'){
+    throw error(400,'Invalid camera mapping change');
+   }
+   previous=change.atUs;
+   return {atUs:change.atUs,phase0:change.phase0,flipHalves:change.flipHalves};
+  });
+ }
  await self.check();await self.manifest(id);
  var active=typeof self.activeId==='function'?self.activeId():self.activeId;
  if(active===id||self.readers[id])throw error(409,'Recording is active or transferring');
  var file=path.join(self.root,id,'mapping.json');
  try{await io.safePath(file,'file');}catch(e){if(e.code!=='ENOENT')throw e;}
  var value={schemaVersion:1,confirmed:true,phase0:mapping.phase0,phase1:mapping.phase1,flipHalves:mapping.flipHalves};
+ if(changes&&changes.length)value.changes=changes;
  await io.atomicJSON(file,value,undefined,authorize);await io.syncDir(path.dirname(file));return value;
 });};
 // Counts and suggested retention order. All destructive checks still read fresh manifests.

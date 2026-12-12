@@ -89,4 +89,32 @@ function redraw(display,position,paused,ended,tile,seekFocus,lockState) {
   display.lastVideoFrame=frame(display.embed.w,display.embed.h,position,paused,ended,tile,seekFocus,lockState);
   display.send(7,display.lastVideoFrame);
 }
-module.exports={present,tileAt,redraw,transport};
+// Claim only the image rectangle. The rotary controller stays with the list.
+function preview(display,file){
+  const b=display.box;
+  const w=2*Math.floor(Math.min(b.w*0.42,(b.h-96)*4/3)/2),h=2*Math.floor(w*3/8);
+  if(w<180||h<120)return;
+  display.mode=1;
+  display.frameOverride={x:b.x+b.w-w-18,y:b.y+b.h-h-16,w:w,h:h};
+  display.file=file;
+  display.layout();
+  const data=Buffer.alloc(18*4);
+  let n=0;
+  function word(v){data.writeUInt32LE(v,n);n+=4}
+  function scalar(v){data.writeFloatLE(v,n);n+=4}
+  word(19);[0,0,w,h,0].forEach(scalar);word(1);
+  word(10);word(1);
+  const r=h*0.19;
+  for(const point of [[-0.65,-1],[-0.65,1],[1.08,0]]){
+    scalar(w/2+point[0]*r);scalar(h/2+point[1]*r);word(0xffffff80);
+  }
+  display.send(7,data);
+  if(display.caps&1){
+    const claim=Buffer.alloc(20);
+    claim.writeUInt32LE(1,0);
+    claim.writeFloatLE(w,12);claim.writeFloatLE(h,16);
+    display.send(9,claim);
+  }
+  return data;
+}
+module.exports={present,tileAt,redraw,transport,preview};

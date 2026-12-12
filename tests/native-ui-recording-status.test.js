@@ -323,7 +323,7 @@ test("the borderline PNY result gives a recording decision",async()=>{
  assert.match(s.labels.USB_STATUS,/not recommended for recording/i);
 });
 
-test("Recordings stays focusable while playback blocks on record intent, lost Park, or stale status",async()=>{
+test("Paused recordings are browsable without a gear signal, but stale status and recording intent block entry",async()=>{
  const t=process.hrtime(),now=t[0]*1e6+t[1]/1000;
  const desk={drive,drives:[drive],recordingsAvailable:true,recordingEnabled:false,heartbeatMonotonicUs:now};
  const s=screen(desk,false);
@@ -331,11 +331,11 @@ test("Recordings stays focusable while playback blocks on record intent, lost Pa
  s.ui.rhmi.getByName=name=>({setValue:async(row,col,v)=>{s.labels[name]=v},setEnabled:async v=>{if(name==="HOME_FRONT")enabled=v}});
  s.ui.playbackUI.enter=async()=>{enters++};
  await s.ui.render();assert.equal(enabled,true);await s.ui.press("HOME_FRONT");
- s.intent.continuous=true;await s.ui.render();assert.equal(enabled,true);assert.match(s.labels.HOME_FRONT_PREVIEW,/park and pause/);await s.ui.press("HOME_FRONT");
- s.intent.continuous=false;desk.recordingEnabled=true;await s.ui.render();assert.equal(enabled,true);assert.match(s.labels.HOME_FRONT_PREVIEW,/park and pause/);
- desk.recordingEnabled=false;desk.recordingsAvailable=false;await s.ui.render();assert.equal(enabled,true);assert.match(s.labels.HOME_FRONT_PREVIEW,/park and pause/);await s.ui.press("HOME_FRONT");
- desk.recordingsAvailable=true;desk.heartbeatMonotonicUs=now-2500000;await s.ui.render();assert.equal(enabled,true);assert.match(s.labels.HOME_FRONT_PREVIEW,/park and pause/);await s.ui.press("HOME_FRONT");
- assert.equal(enters,1);
+ s.intent.continuous=true;await s.ui.render();assert.equal(enabled,true);assert.match(s.labels.HOME_FRONT_PREVIEW,/Pause recording/);await s.ui.press("HOME_FRONT");
+ s.intent.continuous=false;desk.recordingEnabled=true;await s.ui.render();assert.equal(enabled,true);assert.match(s.labels.HOME_FRONT_PREVIEW,/Pause recording/);
+ desk.recordingEnabled=false;desk.recordingsAvailable=false;await s.ui.render();assert.equal(enabled,true);assert.match(s.labels.HOME_FRONT_PREVIEW,/Select to browse/);await s.ui.press("HOME_FRONT");
+ desk.recordingsAvailable=true;desk.heartbeatMonotonicUs=now-2500000;await s.ui.render();assert.equal(enabled,true);assert.match(s.labels.HOME_FRONT_PREVIEW,/Pause recording/);await s.ui.press("HOME_FRONT");
+ assert.equal(enters,2);
 });
 
 test("recording preview preserves all alerts, USB safety, and a stable body across REC blinks",async()=>{

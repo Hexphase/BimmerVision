@@ -3,7 +3,7 @@ const fs = require('fs'), path = require('path'), crypto = require('crypto');
 
 function readPackage() {
   const bytes = fs.readFileSync(path.join(__dirname, 'store-package.tgz'));
-  if (crypto.createHash('sha256').update(bytes).digest('hex') !== '139f3733daa2a826c9fc0763fd789305229cf04c4008afbe5b19096f6d58f13a') {
+  if (crypto.createHash('sha256').update(bytes).digest('hex') !== '6287a3c007f8e607780cf03e22b69ee3716a6323afdcd4b0ebed762d5e78463b') {
     throw Error('BimmerVision package checksum mismatch');
   }
   return bytes;

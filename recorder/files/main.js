@@ -14,6 +14,8 @@ Controls.prototype.withPreference=function(value){
   }
   value.continuous=saved&&saved.continuous;
   if(saved&&saved.action)value.recordingAction=saved.action;
+  try{value.sleepRecording=preference.sleepRecording(this.preferenceDirectory,this.uid);}
+  catch(e){value.sleepRecording=false;}
   var selected=preference.selectedVolume(this.preferenceDirectory,this.uid);
   if(selected!==undefined)value.volume=selected;
   if(value.transfer&&value.transfer.visible)value.transfer.localWifi=preference.visitWifi(this.root,this.uid,value.transfer.visit,value.transfer.localWifi);
@@ -83,8 +85,8 @@ async function start(options){
  },onRevoke:function(){return closeTransfer();}});
 
  function connectScreen(){var lease=phoneLease.get();return lease?(lease.continuous?lease.screenVisit:lease.visit):'';}
- var initialReadBudget=new (require('./recording-read-budget').RecordingReadBudget)();
- var recordingReads={active:0},tailnetLibrary=null;
+ var RecordingReadBudget=require('./recording-read-budget').RecordingReadBudget;
+ var recordingReads={active:0,budget:new RecordingReadBudget()},tailnetLibrary=null;
  var tailnet=new(require('./tailscale-access').Tailnet)({directory:preferenceDirectory,uid:uid,
   status:function(){return status(true);},screen:connectScreen,reads:recordingReads});
 
@@ -111,17 +113,31 @@ async function start(options){
 
  var controlTimer=null,controlBusy=null,stopPromise=null,finishingRecorder=null,lastControlPublicationUs=null;
  var backup=null,backupError='',backupCommandId=null,pauseDecision={temporaryPause:false},pausePolicy=new(require('./backup-recording-policy').RecordingPolicy)();
- function captureEnabled(){var previous=pauseDecision.temporaryPause;pauseDecision=pausePolicy.evaluate({intent:lastControl,backup:backup?backup.status():{}});if(previous&&!pauseDecision.temporaryPause&&backup)backup.cancel();return pauseDecision.effectiveContinuous;}
+ var sleepPolicy=new(require("./recording-sleep").RecordingSleep)(),recordingAsleep=false;
+ function monitorRecordingSleep(){return lastControl.sleepRecording===true&&lastControl.continuous===true;}
+ function captureEnabled(){
+  var previous=pauseDecision.temporaryPause;
+  pauseDecision=pausePolicy.evaluate({intent:lastControl,backup:backup?backup.status():{}});
+  if(previous&&!pauseDecision.temporaryPause&&backup)backup.cancel();
+  var now=recording.nowUs(),speed=telemetry.sleepSpeed;
+  recordingAsleep=sleepPolicy.evaluate(lastControl,{
+   vehicle:monitorRecordingSleep()&&driveState?driveState.snapshot(speed):null,
+   gear:parkedPlayback.gear,speed:speed
+  },now);
+  return pauseDecision.effectiveContinuous&&!recordingAsleep;
+ }
+ function pauseReason(){return recordingAsleep?'parked-sleep':pauseDecision.temporaryPause?'remote-backup':'user';}
  var driveWriteFault=new(require('./recording-read-budget').DriveWriteFault)(path.dirname(preferenceDirectory),uid);
  var driveState=null,driveStateClosing=null;
  function observeDriveBoundary(){
-  if(driveWriteFault.latched&&!driveState&&!driveStateClosing){
+  var monitor=driveWriteFault.latched||monitorRecordingSleep();
+  if(monitor&&!driveState&&!driveStateClosing){
    driveState=o.createDriveState?o.createDriveState():new(require('./backup-vehicle-state').VehicleState)({profileRoot:o.oapRoot});
    driveState.start();
   }
   var now=recording.nowUs();
   driveWriteFault.observe(driveWriteFault.latched&&driveState?driveState.snapshot(telemetry.snapshot(now).speed):null);
-  if(!driveWriteFault.latched&&driveState){
+  if(!driveWriteFault.latched&&!monitorRecordingSleep()&&driveState){
    var old=driveState;driveState=null;
    driveStateClosing=old.close().catch(function(){}).then(function(){driveStateClosing=null;});
   }
@@ -153,18 +169,18 @@ async function start(options){
  function observeHorn(e,t){if(!hornLocks)return;hornLocks.observe(e,t);if(hornLocks.dirty)flushHornLocks();}
  var storageBusy=false,recovering=false,testingSpeed=false,lastSpeedCommand,usbSpeedTest=null,finalizing=false,volumeToken=null,recordingCount=null,lockedRecordingCount=null,lastCount=0,actions=new DriveActions();
  var parkedPlayback=new(require("./parked-playback").ParkedPlayback)(uid);
- var recordedDrives=new(require("./recorded-drives").RecordedDrives)({context:function(){return {library:library,volumeToken:volumeToken};},prepareClip:async function(){if(lastControl.continuous!==false||!parkedPlayback.available(status()))throw Error("Park and pause recording first.");await parkedPlayback.releasePlayer();},playingReader:function(command,lib){return parkedPlayback.lockReader(command,lib);},canEditClip:function(){return lastControl.continuous===false&&parkedPlayback.available(status());},mutate:function(fn){return backup&&backup.withLibraryMutation?backup.withLibraryMutation(fn):fn();},afterChange:refreshCounts});
+ var recordedDrives=new(require("./recorded-drives").RecordedDrives)({context:function(){return {library:library,volumeToken:volumeToken};},prepareClip:async function(){if(lastControl.continuous!==false||!parkedPlayback.available(playbackStatus(status())))throw Error("Stop the car and pause recording first.");await parkedPlayback.releasePlayer();},playingReader:function(command,lib){return parkedPlayback.lockReader(command,lib);},canEditClip:function(){return lastControl.continuous===false&&parkedPlayback.available(playbackStatus(status()));},mutate:function(fn){return backup&&backup.withLibraryMutation?backup.withLibraryMutation(fn):fn();},afterChange:refreshCounts});
  var telemetry=new Telemetry({onEvent:function(e,t){observeHorn(e,t);if(recorder&&recorder.accepted)recorder.event(e,t);}});
  var perception=new Perception({binary:perceptionReceiver,spawn:o.spawnPerception,nowUs:recording.nowUs,nowMs:o.nowMs,onEvent:function(e,t,jsonPrefix){if(recorder&&recorder.accepted)recorder.event(e,t,jsonPrefix);}});
  var mirror=new Perception({mirrorOnly:true,binary:perceptionReceiver,spawn:o.spawnMirror,nowUs:recording.nowUs,nowMs:o.nowMs,onEvent:function(e,t){observeHorn(e,t);if(e.type==='horn'||e.type==='horn-status')telemetry.take({kind:'horn',name:'BDC.HUPE_TASTER',sourceName:'BMW diagnostic: BDC.HUPE_TASTER (22D297)'},e.type==='horn'&&e.valid===true?{horn:e.pressed}:null,t);if(recorder&&recorder.accepted)recorder.event(e,t);}});
- var camera=new Perception({cameraOnly:true,binary:perceptionReceiver,spawn:o.spawnCamera,nowUs:recording.nowUs,nowMs:o.nowMs,onEvent:function(e,t){if(recorder&&recorder.accepted)recorder.event(e,t);}});
+ var camera=new Perception({cameraOnly:true,speed:function(){return telemetry.fields.speed;},binary:perceptionReceiver,spawn:o.spawnCamera,nowUs:recording.nowUs,nowMs:o.nowMs,onEvent:function(e,t){if(recorder&&recorder.accepted)recorder.event(e,t);}});
  var status=function(transferOnly){var rs=(recorder||finishingRecorder)?(recorder||finishingRecorder).status():{};var warn=rs.storageWarning||'';if(!warn&&error)warn='';var dl=diagnostics.info();var writing=!!(dl.writing||dl.queuedBytes>0||dl.pendingDurability||dl.closing||hornBusy||hornLocks&&(hornLocks.dirty||hornLocks.pending)||storageBusy||testingSpeed||finalizing||actions.deleting||library&&library.mutating||rs.activeId||rs.queuedBytes>0);
-  var recordingTransferActive=lastControl.continuous===true&&!pauseDecision.temporaryPause;
-  var readState={recordingWriteFaultLatched:driveWriteFault.latched,recordingTransferActive:recordingTransferActive,writeInProgress:writing,activeId:rs.activeId||null,queuedBytes:rs.queuedBytes||0,finalizing:finalizing,usbSpeedTest:usbSpeedTest,metrics:rs.metrics||null};
+  var recordingTransferActive=lastControl.continuous===true&&!pauseDecision.temporaryPause&&!recordingAsleep;
+  var readState={resourceWarning:diagnostics.resourceWarning,recordingWriteFaultLatched:driveWriteFault.latched,recordingTransferActive:recordingTransferActive,writeInProgress:writing,activeId:rs.activeId||null,queuedBytes:rs.queuedBytes||0,finalizing:finalizing,usbSpeedTest:usbSpeedTest,metrics:rs.metrics||null};
   if(transferOnly===true)return readState;
-  var readBudget=recordingReads.evidence ? recordingReads.evidence.budget : initialReadBudget;
+  var readBudget=recordingReads.budget;
   var recordingSpeed=rs.activeId ? readBudget.recordingSpeed(readState,recording.nowUs()/1000) : null;
-  return {apiVersion:1,recordingSpeed:recordingSpeed,recordingWriteFaultLatched:driveWriteFault.latched,recordingTransferActive:recordingTransferActive,savedPhones:savedPhones.rows,forgetPhoneResult:savedPhones.result,widgetLockResult:widgetLockResult,clipResult:recordedDrives.clipResult,recordingsAvailable:(parkedPlayback.state.ready===true||!!parkedPlayback.key),dashboardOffsetMinutes:telemetry.dashboardOffsetMinutes,parkedPlayback:parkedPlayback.state,recordedDrives:recordedDrives.status(volumeToken),backup:backup?Object.assign({},backup.status(),{pauseReason:pauseDecision.reason||''}):{configured:false,state:backupError||'Remote backup starting',wifi:{eligible:false}},recordingPausedForBackup:pauseDecision.temporaryPause===true,finalizing:finalizing,recovering:recovering,testingSpeed:testingSpeed,usbSpeedTest:usbSpeedTest,diagnosticLog:dl,heartbeatMonotonicUs:recording.nowUs(),recordingEnabled:lastControl.continuous===true,writeInProgress:writing,safeToRemove:!!volume&&!writing&&!recordingReads.active&&!error&&!rs.error,catalogScans:library?library.catalogScans:null,recordingCount:recordingCount,lockedRecordingCount:lockedRecordingCount,volumeToken:volumeToken,deleting:actions.phase==='deleting'||!!(library&&library.mutating),deleteResult:actions.result,state:rs.error?rs.state:state,drive:drives.filter(function(d){return d.mount===volume;})[0]||null,drives:drives,activeId:rs.activeId||null,error:rs.error||error,storageWarning:warn,resourceWarning:diagnostics.resourceWarning||'',clock:recording.clock(),metrics:rs.metrics||{queuedBytes:0,nativeReceiverDrops:null},telemetry:telemetry.snapshot(recording.nowUs()),tailscale:tailnet.info(),transfer:transfer?Object.assign({},transfer.info(),{error:transferError}):{on:false,url:'',code:'',fingerprint:'',paired:false,error:transferError}};};
+  return {apiVersion:1,cameraWatchdog:camera.watch.status(recording.nowUs(),camera.camera),recordingSpeed:recordingSpeed,recordingWriteFaultLatched:driveWriteFault.latched,recordingTransferActive:recordingTransferActive,savedPhones:savedPhones.rows,forgetPhoneResult:savedPhones.result,widgetLockResult:widgetLockResult,clipResult:recordedDrives.clipResult,recordingsAvailable:(parkedPlayback.state.ready===true||!!parkedPlayback.key),dashboardOffsetMinutes:telemetry.dashboardOffsetMinutes,parkedPlayback:parkedPlayback.state,recordedDrives:recordedDrives.status(volumeToken),backup:backup?Object.assign({},backup.status(),{pauseReason:pauseDecision.reason||''}):{configured:false,state:backupError||'Remote backup starting',wifi:{eligible:false}},recordingPausedForBackup:pauseDecision.temporaryPause===true,recordingPausedForSleep:recordingAsleep,finalizing:finalizing,recovering:recovering,testingSpeed:testingSpeed,usbSpeedTest:usbSpeedTest,diagnosticLog:dl,heartbeatMonotonicUs:recording.nowUs(),recordingEnabled:lastControl.continuous===true,writeInProgress:writing,safeToRemove:!!volume&&!writing&&!recordingReads.active&&!error&&!rs.error,catalogScans:library?library.catalogScans:null,recordingCount:recordingCount,lockedRecordingCount:lockedRecordingCount,volumeToken:volumeToken,deleting:actions.phase==='deleting'||!!(library&&library.mutating),deleteResult:actions.result,state:rs.error?rs.state:state,drive:drives.filter(function(d){return d.mount===volume;})[0]||null,drives:drives,activeId:rs.activeId||null,error:rs.error||error,storageWarning:warn,resourceWarning:diagnostics.resourceWarning||'',clock:recording.clock(),metrics:rs.metrics||{queuedBytes:0,nativeReceiverDrops:null},telemetry:telemetry.snapshot(recording.nowUs()),tailscale:tailnet.info(),transfer:transfer?Object.assign({},transfer.info(),{error:transferError}):{on:false,url:'',code:'',fingerprint:'',paired:false,error:transferError}};};
  var carSettings=new(require("./car-settings").CarSettings)({directory:preferenceDirectory,ram:ram,uid:uid,controls:controls,status:status,backup:function(){return backup;}});
  async function refreshCounts(){var activeLibrary=library;if(!activeLibrary)return;var totals=await activeLibrary.summary();if(library!==activeLibrary)return;recordingCount=totals.recordingCount;lockedRecordingCount=totals.lockedRecordingCount;}
  function closeRecording(reason){
@@ -184,7 +200,12 @@ async function start(options){
   lastDisconnectId=command.id;
  }
  function readControls(){if(controlBusy)return controlBusy;controlBusy=(async function(){try{lastControl=await controls.read();}catch(e){lastControl={continuous:false,transfer:{visible:false}};error=e.message;}disconnectDevice(lastControl.disconnectDevice);savedPhones.command(lastControl.forgetPhone,transfer);handleWidgetLock(lastControl.widgetLock);if(backup&&lastControl.backupCommand&&lastControl.backupCommand.id!==backupCommandId){backupCommandId=lastControl.backupCommand.id;backup.command(lastControl.backupCommand).catch(function(){backupError='Remote backup command failed';});}recordedDrives.command(lastControl.driveCommand).catch(function(){});captureEnabled();diagnostics.setEnabled(lastControl.continuous===true&&!pauseDecision.temporaryPause);})().then(function(){controlBusy=null;});return controlBusy;}
- async function controlLoop(){if(closed)return;try{await readControls();if(closed)return;tailnet.update(testingSpeed?null:tailnetLibrary,connectScreen()).catch(function(){});observeDriveBoundary();if(!captureEnabled())closeRecording(pauseDecision.temporaryPause?'remote-backup':'user').catch(function(e){error=e.message;});var current=status();parkedPlayback.update(lastControl.playback,current,library);diagnostics.observe(current);observeSupport(current);await controls.write(current);lastControlPublicationUs=recording.nowUs();}catch(e){error=String(e.message||e);}if(!closed)controlTimer=setTimeout(controlLoop,250);}
+ function playbackStatus(current){
+  if(current.recordingEnabled!==false||!lastControl.playback)return current;
+  var speed=telemetry.playbackSpeed(recording.nowUs());
+  return Object.assign({},current,{telemetry:{speed:speed}});
+ }
+ async function controlLoop(){if(closed)return;try{await readControls();if(closed)return;tailnet.update(testingSpeed?null:tailnetLibrary,connectScreen()).catch(function(){});observeDriveBoundary();if(!captureEnabled())closeRecording(pauseReason()).catch(function(e){error=e.message;});var current=status();parkedPlayback.update(lastControl.playback,playbackStatus(current),library,monitorRecordingSleep());diagnostics.observe(current);observeSupport(current);await controls.write(current);lastControlPublicationUs=recording.nowUs();}catch(e){error=String(e.message||e);}if(!closed)controlTimer=setTimeout(controlLoop,250);}
 
  var localGate=new (require('./phone-network').NetworkGate)({interface:'wlan0',local:true});
  var localRetry=0,localFailure='',nextBackgroundAttempt=0;
@@ -227,7 +248,7 @@ async function start(options){
    await controls.write(status());
    var measure=function(){return require('./usb-speed-test').measure(guard,usb.space,recording.nowUs,ensurePaused);};
    usbSpeedTest=backup&&backup.withLibraryMutation?await backup.withLibraryMutation(measure):await measure();
-   usbSpeedTest.id=id;support.record('usb-speed-test',usbSpeedTest);
+   usbSpeedTest.id=id;usbSpeedTest.measuredAtUs=recording.nowUs();support.record('usb-speed-test',usbSpeedTest);
   }catch(e){usbSpeedTest={id:id,error:e.message};support.record('usb-speed-test',{result:'failed'});}
   finally{testingSpeed=false;}
  }
@@ -247,7 +268,7 @@ async function start(options){
   support.change('usb-selection',{outcome:chosen?'selected':lastControl.volume?'selected-mount-unavailable':drives.length>1?'selection-needed':'no-drive'});
   var next=chosen?chosen.mount:null,saving=recorder&&recorder.status().activeId;
   if(next!==volume&&saving&&volume)error='Cannot disconnect the drive while a recording is saving.';
-  else if(next!==volume){tailnetLibrary=null;if(backup)backup.cancel();await tailnet.close();await closeTransfer();await closeRecording('volume-change');await flushHornLocks();await diagnostics.detach('volume-change');hornLocks=null;guard=null;if(library&&library.overviews)library.overviews.cancel();library=null;volume=next;usbSpeedTest=null;if(error==='Cannot disconnect the drive while a recording is saving.')error=null;if(volume){try{guard=usb.verify(volume,o.usbAdapters);var bundle=path.join(volume,'BimmerVision');await guard.check();await io.ensureDir(bundle);await guard.check();storageBusy=true;var recoveryStart=recording.nowUs();support.change('usb-recovery',{outcome:'scanning'});try{await controls.write(status());var recovered=await recording.Recorder.recover(bundle,guard,function(){recovering=true;});support.change('usb-recovery',{outcome:'finished',recovered:recovered.length,durationMs:(recording.nowUs()-recoveryStart)/1000});}catch(e){support.change('usb-recovery',{outcome:'failed'});throw e;}finally{storageBusy=false;recovering=false;}library=new Library(bundle,{guard:guard,cacheDir:o.cacheDir,activeId:function(){return recorder&&recorder.status().activeId;}});hornLocks=new(require('./horn-lock').HornLocks)({library:library,nowUs:recording.nowUs});await hornLocks.init();volumeToken=require('crypto').randomBytes(16).toString('hex');await refreshCounts();await guard.check();lastCount=now;error=null;usbError=null;diagnostics.attach(volume,guard);tailnetLibrary=library;usbEvent('attached');support.flush();}catch(e){usbEvent('attach-failed',e);error=usbError=e.code==='ENOENT'?'USB path disappeared during attach':e.message;hornLocks=null;if(library&&library.overviews)library.overviews.cancel();library=null;volume=null;guard=null;state='Drive unavailable';drives=[];}}}
+  else if(next!==volume){tailnetLibrary=null;if(backup)backup.cancel();await tailnet.close();await closeTransfer();await closeRecording('volume-change');await flushHornLocks();await diagnostics.detach('volume-change');hornLocks=null;guard=null;if(library&&library.overviews)library.overviews.cancel();library=null;volume=next;usbSpeedTest=null;recordingReads.budget=new RecordingReadBudget();if(error==='Cannot disconnect the drive while a recording is saving.')error=null;if(volume){try{guard=usb.verify(volume,o.usbAdapters);var bundle=path.join(volume,'BimmerVision');await guard.check();await io.ensureDir(bundle);await guard.check();storageBusy=true;var recoveryStart=recording.nowUs();support.change('usb-recovery',{outcome:'scanning'});try{await controls.write(status());var recovered=await recording.Recorder.recover(bundle,guard,function(){recovering=true;});support.change('usb-recovery',{outcome:'finished',recovered:recovered.length,durationMs:(recording.nowUs()-recoveryStart)/1000});}catch(e){support.change('usb-recovery',{outcome:'failed'});throw e;}finally{storageBusy=false;recovering=false;}library=new Library(bundle,{guard:guard,cacheDir:o.cacheDir,activeId:function(){return recorder&&recorder.status().activeId;}});hornLocks=new(require('./horn-lock').HornLocks)({library:library,nowUs:recording.nowUs});await hornLocks.init();volumeToken=require('crypto').randomBytes(16).toString('hex');await refreshCounts();await guard.check();lastCount=now;error=null;usbError=null;diagnostics.attach(volume,guard);tailnetLibrary=library;usbEvent('attached');support.flush();}catch(e){usbEvent('attach-failed',e);error=usbError=e.code==='ENOENT'?'USB path disappeared during attach':e.message;hornLocks=null;if(library&&library.overviews)library.overviews.cancel();library=null;volume=null;guard=null;state='Drive unavailable';drives=[];}}}
   else if(error==='Cannot disconnect the drive while a recording is saving.')error=null;
   if(guard){try{await guard.check();}catch(e){tailnetLibrary=null;await tailnet.close();usbEvent('mount-lost',e);if(backup)backup.cancel();error=usbError=recorder&&recorder.status().activeId?'The USB drive disconnected while a recording was saving.':e.message;await closeTransfer();try{await closeRecording('usb-unavailable');}catch(ignore){}await flushHornLocks();await diagnostics.detach('usb-unavailable');hornLocks=null;guard=null;if(library&&library.overviews)library.overviews.cancel();library=null;volume=null;usbSpeedTest=null;state='Drive unavailable';lastDiscovery=0;}}
   await flushHornLocks();
@@ -263,7 +284,7 @@ async function start(options){
   if(library&&!library.catalogCounts){await refreshCounts();lastCount=now;}
   if(!volume){recordingCount=null;lockedRecordingCount=null;volumeToken=null;}
   await actions.run(lastControl.deleteAll,{volume:volume,volumeToken:volumeToken,pause:async function(){lastControl.continuous=false;state='Deleting recordings';await controls.write(status());},closeTransfer:closeTransfer,finish:async function(){stopReceiver();await closeRecording('delete-all');},remove:async function(){if(!library)throw Error('USB unavailable');state='Deleting recordings';await controls.write(status());var result=await library.removeAll();await refreshCounts();lastCount=0;lastDiscovery=0;return result;}});
-  if(!captureEnabled()){await closeRecording(pauseDecision.temporaryPause?'remote-backup':'user');state=pauseDecision.temporaryPause?'Recording paused for remote backup':'Stopped';}
+  if(!captureEnabled()){await closeRecording(pauseReason());state=recordingAsleep?'Recording asleep':pauseDecision.temporaryPause?'Recording paused for remote backup':'Stopped';}
   else if(guard){if(recorder&&recorder.status().error){error=recorder.status().error;state=recorder.status().state;await closeRecording('fault');restartAt=now+5000000;}
    if(!recorder&&!finalizing&&captureEnabled()&&now>=restartAt){var drive=drives.filter(function(d){return d.mount===volume;})[0];if(drive&&drive.free<16*1024*1024){state='Storage full';error='Less than 16 MiB available';}else{var rec={onWriteFault:function(){return driveWriteFault.fault();},library:library,root:path.join(volume,'BimmerVision'),guard:guard,hornLocks:hornLocks,initialEvents:function(atUs){var events=[schemaEvent(),camera.camera.snapshot(atUs)],clock=telemetry.displayClock;
     if(clock && Math.abs(atUs-clock.sampleUs)<=35000000)events.push(clock);

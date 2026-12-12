@@ -70,7 +70,7 @@ UI.prototype.component = function (n) {
 };
 function canOpenRecordings(desk,intent){
   const t=process.hrtime(),age=t[0]*1000000+Math.floor(t[1]/1000)-desk.heartbeatMonotonicUs;
-  return age>=0&&age<1800000&&desk.recordingsAvailable===true&&desk.recordingEnabled===false&&intent.continuous!==true;
+  return age>=0&&age<1800000&&!!desk.drive&&!desk.activeId&&!desk.finalizing&&!desk.deleting&&!desk.recovering&&!desk.testingSpeed&&desk.recordingEnabled===false&&intent.continuous!==true;
 }
 UI.prototype.listen = function (em, event, fn) {
   if (em && em.on) {
@@ -151,6 +151,20 @@ UI.prototype.initialize = async function () {
     try {self.recording.setTailscaleEnabled(e.selected===true);self.message="";}
     catch(error){self.report(error);self.message="Could not save Tailscale setting.";}
     self.cache.tailscaleChecked=null;
+    self.render().catch(self.report);
+  });
+  this.listen(this.component("ABOUT_RECORDING_SLEEP"), "change", function (event) {
+    if (self.closed || !self.visible || self.nativePage !== "ABOUT" ||
+        !event || typeof event.selected !== "boolean" || !self.recording ||
+        self.cache.recordingSleepChecked === event.selected) return;
+    try {
+      self.recording.setSleepRecording(event.selected);
+      self.message="";
+    } catch (e) {
+      self.report(e);
+      self.message="Could not save recording sleep setting.";
+    }
+    self.cache.recordingSleepChecked=null;
     self.render().catch(self.report);
   });
   this.listen(this.component("ABOUT_WIDGET_TAP"), "action", function () {
@@ -335,7 +349,9 @@ UI.prototype.press = async function (row, nativeUsb) {
         this.update({ continuous: intent.continuous !== true });
       }
     }
-    else if (row === "HOME_FRONT") {if(canOpenRecordings(desk,intent))await this.playbackUI.enter();return;}
+    else if (row === "HOME_FRONT") {if(canOpenRecordings(desk,intent))await this.playbackUI.enter();
+      else {this.message=!desk.drive?"Connect a USB drive.":intent.continuous?"Pause recording to browse.":"Waiting for the recorder to finish saving.";await this.render();}
+      return;}
     else if (row === "HOME_REAR") {
       this.clearDeleteNotice();
       this.drivePage = 0;
@@ -573,7 +589,7 @@ UI.prototype.renderPage = async function () {
   }
   if(["phoneHub","tailDetail","rateDetail"].includes(this.page)){
     const tail=desk.tailscale||{},on=this.recording&&this.recording.tailscaleEnabled?this.recording.tailscaleEnabled():tail.enabled===true;
-    const tr=desk.transfer||{},speed=desk.recordingSpeed,dl=tr.download;
+    const tr=desk.transfer||{},speed=desk.recordingSpeed,dl=tr.viewerTraffic||tr.download;
     const rate=n=>(n/1048576).toFixed(1)+" MiB/s";
     const access=(on?"Access on":"Access off")+(tail.url?" · Connection available":on?" · "+(tail.error||"Waiting for connection"):"");
     const explanation = "When recording is enabled, transfer speed adapts automatically to keep recording smooth and reliable.";
@@ -628,7 +644,7 @@ UI.prototype.renderPage = async function () {
       desk.safeToRemove === false || desk.error ? "USB error - Safe removal not confirmed" : "Safe to Remove";
     var backupLine = backupActivity(desk.backup);
     labels.HOME_STATUS = [storageLine,captureLine,activityLine,backupLine].filter(Boolean).join("\n");
-    const tr = desk.transfer || {}, download = tr.download, backup = desk.backup;
+    const tr = desk.transfer || {}, download = tr.viewerTraffic || tr.download, backup = desk.backup;
     const activeDownload = download && !download.complete && download.endedAtMs == null;
     const phoneStatus = tr.phoneConnected ? "BimmerVision app connected" : tr.browserConnected || desk.tailscale && desk.tailscale.browserConnected ? "Browser connected" : "No phone connected";
     const saved = Array.isArray(desk.savedPhones) ? desk.savedPhones.length : null;
@@ -671,11 +687,13 @@ UI.prototype.renderPage = async function () {
       HOME_ALL: alertMode ? alertRows.map(line => inset + line) : normalRows,
       HOME_FRONT: [drive && Number.isInteger(desk.recordingCount) ? desk.recordingCount + " recordings" : "Recording count unavailable",
         drive && Number.isInteger(desk.lockedRecordingCount) ? desk.lockedRecordingCount + " locked" : "",
-        storageLine, canOpenRecordings(desk,intent) ? "Select to browse" : "To browse, park and pause recording."],
+        storageLine, canOpenRecordings(desk,intent) ? "Select to browse" : "Pause recording and wait for saving to finish."],
       HOME_REAR: [drive && drive.name, storageLine, activityLine, desk.storageWarning || desk.error],
       HOME_LEFT: [phoneStatus, saved === null ? "Saved devices unavailable" : saved + (saved === 1 ? " saved device" : " saved devices"),
         activeDownload ? "Downloading" + (Number.isFinite(download.bytesPerSecond) ? " · " + bytes(download.bytesPerSecond) + "/s" : "") : "No active download"],
-      HOME_REMOTE: [backup && backup.configured ? backup.state : backup ? "Backup not configured" : "Backup status unavailable",
+      HOME_REMOTE: backup && backup.backupMethod === "mobile" ?
+        ["Phone (Recommended)", backup.autoBackupLockedBMW ? "Locked recordings selected" : "Set up mobile backup"] :
+        [backup && backup.configured ? backup.state : backup ? "Backup not configured" : "Backup status unavailable",
         backup && backup.configured && (backup.autoUpload ? "Automatic upload on" : "Automatic upload off"), backup && backup.storageFull && "Remote storage full"]
     };
     labels.HOME_ALL = enabled ? "Pause recording" : "Enable recording";
@@ -753,6 +771,18 @@ UI.prototype.renderPage = async function () {
     labels.HOME_AUTO = "Back";
   } else if(this.page==="settings") {
     labels.HOME_TITLE = "Help/About";
+    if (this.recording && this.recording.sleepRecording) {
+      let enabled = false;
+      try {enabled = this.recording.sleepRecording();}
+      catch (e) {this.report(e);}
+      labels.ABOUT_RECORDING_SLEEP = "Sleep 5 min after engine off";
+      const checkbox = this.component("ABOUT_RECORDING_SLEEP");
+      if (checkbox && checkbox.setRowSelected && this.cache.recordingSleepChecked !== enabled) {
+        // Set the cache first in case RHMI echoes this programmatic update.
+        this.cache.recordingSleepChecked = enabled;
+        await checkbox.setRowSelected(0, enabled);
+      }
+    }
     if(this.homeWidget&&this.homeWidget.refreshTapPreference)this.homeWidget.refreshTapPreference();
     if (this.homeWidget) labels.ABOUT_WIDGET_TAP = "Widget tap: " + (this.homeWidget.lockOnTap ? "Lock recording" : "Open app");
     labels.HOME_FRONT = await this.savedPhonesUI.paint(desk);
@@ -880,7 +910,7 @@ UI.prototype.renderPage = async function () {
   var all = ["HOME_STATUS", "HOME_TITLE", "HOME_QR", "HOME_BACKUP_WARNING"].concat(ROWS);
   if(this.nativePage==="CONNECT_PHONE")all.push("PHONE_TAILSCALE_STATUS");
   if(this.nativePage==="ABOUT")all.push("ABOUT_CREDIT");
-  if(this.nativePage==="ABOUT")all.push("ABOUT_WIDGET_TAP");
+  if(this.nativePage==="ABOUT")all.push("ABOUT_WIDGET_TAP","ABOUT_RECORDING_SLEEP");
   if(this.nativePage==="USB_STORAGE")all=all.concat(["HOME_INFO1","HOME_INFO2","HOME_INFO3","HOME_INFO4","HOME_INFO5","HOME_INFO6","HOME_INFO7","HOME_INFO8"]);
   for (var j = 0; j < all.length; j++) {
     var name = all[j],

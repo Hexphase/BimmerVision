@@ -1,6 +1,6 @@
 {
   "name": "bimmervision-diagnostics",
-  "version": "0.2.12",
+  "version": "0.2.14",
   "description": "Parked capture of camera ownership and recorder status",
   "main": "src/app.js",
   "license": "MIT",

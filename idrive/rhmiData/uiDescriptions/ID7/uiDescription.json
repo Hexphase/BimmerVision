@@ -425,7 +425,7 @@
           "rows": [
             {
               "Text": {
-                "value": "Setup Remote Backup",
+                "value": "2. iDrive Wi-Fi",
                 "type": "Text"
               }
             }
@@ -1101,7 +1101,7 @@
           "rows": [
             {
               "Text": {
-                "value": "BimmerVision phone app",
+                "value": "1. Phone (Recommended)",
                 "type": "Text"
               }
             }
@@ -1140,7 +1140,7 @@
             {
               "Description": {
                 "type": "Text",
-                "value": "We recommend the BimmerVision phone app for remote backup. Select to connect your phone."
+                "value": "Your phone backs up locked BMW recordings to Google Drive using its internet connection."
               }
             }
           ]
@@ -1164,7 +1164,7 @@
             {
               "Description": {
                 "type": "Text",
-                "value": "Connect your Google Drive account to back up from iDrive."
+                "value": "The car uploads directly to Google Drive when awake and connected to Wi-Fi."
               }
             }
           ]
@@ -2065,6 +2065,32 @@
             }
           ]
         },
+        "617": {
+          "type": "checkBox",
+          "name": "ABOUT_RECORDING_SLEEP",
+          "properties": {
+            "Visible": {
+              "value": 1,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 3,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "value": "Sleep 5 min after engine off",
+                "type": "Text"
+              },
+              "eParam_RowSelected": {
+                "value": false,
+                "type": "Bool"
+              }
+            }
+          ]
+        },
         "606": {
           "type": "button",
           "name": "ABOUT_WIDGET_TAP",
@@ -2934,6 +2960,10 @@
             "Focusable": {
               "value": 3,
               "type": "UInt"
+            },
+            "Preview": {
+              "value": 841,
+              "type": "UInt"
             }
           },
           "rows": [
@@ -2955,6 +2985,10 @@
             },
             "Focusable": {
               "value": 3,
+              "type": "UInt"
+            },
+            "Preview": {
+              "value": 841,
               "type": "UInt"
             }
           },
@@ -2978,6 +3012,10 @@
             "Focusable": {
               "value": 3,
               "type": "UInt"
+            },
+            "Preview": {
+              "value": 841,
+              "type": "UInt"
             }
           },
           "rows": [
@@ -2999,6 +3037,10 @@
             },
             "Focusable": {
               "value": 3,
+              "type": "UInt"
+            },
+            "Preview": {
+              "value": 841,
               "type": "UInt"
             }
           },
@@ -3022,6 +3064,10 @@
             "Focusable": {
               "value": 3,
               "type": "UInt"
+            },
+            "Preview": {
+              "value": 841,
+              "type": "UInt"
             }
           },
           "rows": [
@@ -3043,6 +3089,10 @@
             },
             "Focusable": {
               "value": 3,
+              "type": "UInt"
+            },
+            "Preview": {
+              "value": 841,
               "type": "UInt"
             }
           },
@@ -3066,6 +3116,10 @@
             "Focusable": {
               "value": 3,
               "type": "UInt"
+            },
+            "Preview": {
+              "value": 841,
+              "type": "UInt"
             }
           },
           "rows": [
@@ -3087,6 +3141,10 @@
             },
             "Focusable": {
               "value": 3,
+              "type": "UInt"
+            },
+            "Preview": {
+              "value": 841,
               "type": "UInt"
             }
           },
@@ -3110,6 +3168,10 @@
             "Focusable": {
               "value": 3,
               "type": "UInt"
+            },
+            "Preview": {
+              "value": 841,
+              "type": "UInt"
             }
           },
           "rows": [
@@ -3131,6 +3193,10 @@
             },
             "Focusable": {
               "value": 3,
+              "type": "UInt"
+            },
+            "Preview": {
+              "value": 841,
               "type": "UInt"
             }
           },
@@ -3219,6 +3285,40 @@
               "Text": {
                 "value": "Delete recording",
                 "type": "Text"
+              }
+            }
+          ]
+        },
+        "812": {
+          "type": "button",
+          "name": "PLAY_LOCKED",
+          "properties": {
+            "Visible": {
+              "value": 1,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 3,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "value": "Locked recordings",
+                "type": "Text"
+              }
+            }
+          ]
+        },
+        "841": {
+          "type": "preview",
+          "name": "PLAY_DETAIL",
+          "rows": [
+            {
+              "Description": {
+                "type": "Text",
+                "value": ""
               }
             }
           ]

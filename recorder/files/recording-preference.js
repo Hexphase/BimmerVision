@@ -57,6 +57,11 @@ function write(dir,owner,continuous,initialize,name,localWifi){
  }
  writeValue(dir,owner,name||"recording-preference.json",value,initialize);
 }
+function sleepRecording(dir,owner){return readValue(dir,owner,"recording-sleep.json")===true;}
+function setSleepRecording(dir,owner,enabled){
+ if(typeof enabled!=="boolean")throw Error("Invalid recording sleep preference");
+ if(sleepRecording(dir,owner)!==enabled)writeValue(dir,owner,"recording-sleep.json",enabled);
+}
 function selectedVolume(dir,owner){
  var v=readValue(dir,owner,"selected-volume.json");
  if(v!==undefined&&(typeof v!=="string"||!path.isAbsolute(v)||v.length>512))throw Error("Invalid drive preference");
@@ -107,4 +112,5 @@ function saveTailnetApproval(dir,owner,approval){writeValue(dir,owner,"tailscale
 module.exports={phonePolicy:phonePolicy,readPhone:readPhone,writePhone:writePhone,location:location,
  read:read,recording:recording,write:write,controls:controls,selectedVolume:selectedVolume,setVolume:setVolume,
  visitWifi:visitWifi,setVisitWifi:setVisitWifi,widget:widget,setWidget:setWidget,
+ sleepRecording:sleepRecording,setSleepRecording:setSleepRecording,
  tailnet:tailnet,setTailnet:setTailnet,tailnetApproval:tailnetApproval,saveTailnetApproval:saveTailnetApproval};

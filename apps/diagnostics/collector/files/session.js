@@ -55,7 +55,7 @@ function summarize(s) {
     }
     last=row;
   }
-  const lines=['BimmerVision camera diagnostics 0.2.12',s.scenario+' | '+s.end];
+  const lines=['BimmerVision camera diagnostics 0.2.14',s.scenario+' | '+s.end];
   for(const phase of Object.keys(phases)){
     const p=phases[phase];
     lines.push(phase+' | camera samples '+JSON.stringify(p.camera)+' | video packets written +'+(p.writeDelta===null?'unknown':p.writeDelta)+' | fresh recorder status '+p.fresh+'/'+p.samples);

@@ -9,9 +9,6 @@ var RecordingReadBudget = require("./recording-read-budget").RecordingReadBudget
 var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // Only these user-owned HTTPS sites can connect directly to the car API.
 var HOSTED_ORIGINS = ["https://hexphase.github.io", "https://bimmervision.app"];
-// Use the same backlog limit as the phone and car backup readers. Active
-// capture normally holds a partial write batch even when USB is keeping up.
-var RECORDING_BACKLOG_BYTES = 4 * 1024 * 1024;
 function failure(status, text) {
   var e = new Error(text);
   e.statusCode = status;
@@ -113,18 +110,16 @@ Object.defineProperty(Transfer.prototype, "active", {
 // Read only as much as the current recording policy permits. All production
 // download formats share the same pacing queue, including phone-backup ranges.
 Transfer.prototype.fileReader = function (key, check, verify, sample) {
-  var self = this, yielded = false;
-  if (!this.reads.evidence || this.reads.evidence.key !== key)
-    this.reads.evidence = {key:key, budget:new RecordingReadBudget()};
-  var budget = this.reads.evidence.budget;
+  var self = this;
+  var budget = this.reads.budget || (this.reads.budget = new RecordingReadBudget());
   function wait(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); }
   function yieldToWriter(state) {
     if (!state) return false;
     if (state.finalizing) return true;
     var queued = Math.max(state.queuedBytes || 0, state.metrics && state.metrics.queuedBytes || 0);
     if (!queued) return false;
-    if (!yielded) { yielded = true; return true; }
-    return !state.activeId || queued > RECORDING_BACKLOG_BYTES;
+    var capacity = state.metrics && state.metrics.queueLimit || 16 * 1024 * 1024;
+    return !state.activeId || queued >= Math.min(capacity / 4, 16 * 1024 * 1024);
   }
   async function chunk(fd, maximum, pos, checkSource) {
     var state;
@@ -145,7 +140,7 @@ Transfer.prototype.fileReader = function (key, check, verify, sample) {
     var limit = self.devMode ? 0 : self.explicitBandwidth ? self.bandwidth : budget.limit(state, self.now());
     // Continue checking capture pressure at least every 256 KiB while recording.
     var active = state && (state.activeId || state.recordingTransferActive);
-    var size = Math.min(maximum, limit ? Math.max(32768,limit/32) : active ? 262144 : 1048576);
+    var size = Math.min(maximum, limit ? Math.min(262144,Math.max(32768,limit/4)) : active ? 262144 : 1048576);
     var started = self.now(), bytes = await fileIO.readAt(fd,size,pos), ended = self.now();
     if (bytes.length !== size) throw failure(503,"Recording read interrupted");
     if (size >= 32768) budget.observe(size,ended-started,ended);
@@ -156,7 +151,9 @@ Transfer.prototype.fileReader = function (key, check, verify, sample) {
     }
     if (limit) {
       var turn = (self.reads.pacing || Promise.resolve()).then(function () {
-        return wait(Math.ceil(size*1000/limit));
+        // Count time already spent reading instead of adding a second full delay.
+        var remaining = size*1000/limit - (ended-started);
+        if (remaining > 0) return wait(Math.ceil(remaining));
       });
       self.reads.pacing = turn;
       await turn;
@@ -1064,7 +1061,7 @@ Transfer.prototype.handle = async function (req, res, generation) {
     );
   if (!match || !UUID.test(match[1])) throw failure(404, "Unknown endpoint");
   if (match[2] === "mapping.json" && req.method === "POST") {
-    var mappingBody = await this.body(req);
+    var mappingBody = await this.body(req, 4096);
     requireCurrentSession();
     var savedMapping = await this.library.setMapping(match[1], mappingBody,requireCurrentSession);
     live();
@@ -1260,6 +1257,9 @@ Transfer.prototype.handle = async function (req, res, generation) {
     } : null;
     if (downloadSample) this.lastDownload = downloadSample;
     var reader = this.fileReader(file,checkDownload,async function () {
+      // The lease pins this finalized clip. Verify the mount and descriptor
+      // every chunk without reopening and parsing its manifest each time.
+      if (downloadSample && self.library.guard) return self.library.guard.check(fd);
       if (await self.library.resolve(match[1],match[2]) !== file)
         throw failure(503,"USB recording path changed");
     }, downloadSample);

@@ -1,10 +1,18 @@
-# BimmerVision Camera Diagnostics 0.2.12
+# BimmerVision Camera Diagnostics 0.2.14
 
 While parked, open BimmerVision Diagnostics. **Check car compatibility** is the first item. Choose **Alarm trigger monitor** or **Head-unit deep sleep monitor** to record the next parking session. Both views use the same capture, so you can compare alarm events, suspend evidence and recorder activity.
 
 **Camera diagnostics** includes the guided stuck parking-view test, stream checks and optional previews. **Recorder, USB and parked history** includes live status, resource checks and recent history.
 
 The stream and resource tests save DIAGNOSTICS-BV logs in the USB root. Wait for Saved before removing the drive. A live-monitor count of zero means that traffic was unavailable to the app. A recorded stream can contain several camera views. Use the original recording to confirm the image layout.
+
+## Monitor an active recording on iDrive 7
+
+While parked, choose **Recorder, USB and parked history → Active recording monitor → Start 30-minute monitor**. Use the watchdog recorder build for camera details. Close Diagnostics and use BimmerVision normally. No guided tests or camera button sequences are required. After parking, reopen the monitor, stop it if needed and choose **Export report to USB**. Wait for the saved message and use normal safe removal. The USB root will contain a DIAGNOSTICS-BV file ending in RECORDING and a random suffix.
+
+The collector saves one private session locally for up to 30 minutes or 3.5 MB. Starting a replacement requires confirmation. A collector restart stops the session and retains complete rows for export. Each second includes recorder heartbeat age, clip ID, packet and write counters, USB and pause indicators, speed, accelerator position, experimental braking stage and raw driver braking code, gear, transmission program, drive mode, light states, camera state age and recent changes when available. App process count, resident memory and cumulative CPU ticks are sampled every ten seconds. The report excludes video, GPS, pairing data and account credentials. Share only with a trusted recipient.
+
+A parking-moving alert indicates a reported parking or side view during sustained motion. It cannot confirm the displayed image or whether the driver closed the camera screen. The watchdog never forces a view based on speed. Reader restart counts and camera commands are separate from confirmed state changes. The new report is JSON for troubleshooting, separate from the guided clip inspector format.
 
 ## Inspect a recording you already have
 
@@ -18,7 +26,7 @@ The stream and resource tests save DIAGNOSTICS-BV logs in the USB root. Wait for
 Use a BMW iDrive 7 MGU with BimmerVision and the existing MGU Store installed. The collector uses the camera-state reader shipped with the BimmerVision Recorder; the case was reported on recorder 0.2.117 and 0.2.114. An unavailable reader is recorded as a gap.
 
 1. From the unzipped kit, copy **mgu-repo/bv-camera-diagnostics** into **mgu-repo** at the top of the USB drive. Create mgu-repo if needed. Keep your existing recordings and other source folders. The resulting path is **mgu-repo/bv-camera-diagnostics/catalog.json**.
-2. While parked, open **MGU Store → USB**. Choose **BimmerVision Diagnostics 0.2.12** and install with **BimmerVision Diagnostics Collector 0.2.12**. If the Store lists them independently, install both. The collector requires mgu-deploy 0.8.18+ and mgu-updater 0.8.45+. The normal BimmerVision app and recorder can stay installed.
+2. While parked, open **MGU Store → USB**. Choose **BimmerVision Diagnostics 0.2.14** and install with **BimmerVision Diagnostics Collector 0.2.14**. If the Store lists them independently, install both. The collector requires mgu-deploy 0.8.18+ and mgu-updater 0.8.45+. The normal BimmerVision app and recorder can stay installed.
 3. Open **BimmerVision Diagnostics** from the iDrive app list. For the test, connect exactly one writable USB drive, the one used for recording, with at least 2 MiB free for the report plus normal recording capacity. If you used a separate installation stick, remove it first using the usual safe-removal procedure.
 
 Choose **How to test and share logs** under **Parking / car-wash view test** to read the guide in iDrive.

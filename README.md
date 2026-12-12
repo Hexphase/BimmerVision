@@ -8,6 +8,12 @@ BimmerVision is available for **iDrive 7** and as an **[iDrive 8 beta](https://g
 
 [Wiki](https://bimmervision.app/wiki/index.html) · [Troubleshooting](https://bimmervision.app/wiki/index.html#troubleshooting) · [GitHub Releases](https://github.com/Hexphase/BimmerVision/releases)
 
+## iDrive 7 recording metadata
+
+The [0.2.148 release](https://github.com/Hexphase/BimmerVision/releases/tag/v0.2.148) includes recorder 0.2.129. [Diagnostics 0.2.14](https://github.com/Hexphase/BimmerVision/releases/tag/diagnostics-v0.2.14) adds a 30-minute active recording monitor. The camera watchdog runs in the recorder even without Diagnostics.
+
+New recordings include pedal position, relative braking levels, selector position, gear, transmission program, driving mode and low/high beam status where supported. The car-hosted player shows accelerator percentage and experimental braking levels. Brake levels are based on BMW driver braking status. They do not measure hydraulic pressure. Older recordings retain their on/off indicators.
+
 ## Install, record, watch
 
 You’ll need a BMW with **factory 360° Surround View**, **MGU Store** on an **iDrive 7** or **x86-64 iDrive 8** head unit, and a writable **USB 3.0 or newer** flash drive formatted as **exFAT** or **FAT32**.
@@ -64,7 +70,7 @@ Driving View uses recorded KAFAS perception data. BimmerVision’s `perception-r
 | App | Head unit | What it does |
 | --- | --- | --- |
 | **BimmerVision** | iDrive 7 | Records Surround View footage to USB and plays back clips while parked. |
-| **BimmerVision Diagnostics** | iDrive 7 | Checks compatibility and camera streams, monitors parked-car alarm and head-unit deep-sleep activity, and exports reports to USB. |
+| **BimmerVision Diagnostics** | iDrive 7 | Checks compatibility and camera streams, monitors active recordings, parked-car alarm and head-unit deep-sleep activity, and exports reports to USB. |
 | **BimmerVision iDrive 8 Beta** | x86-64 iDrive 8 with factory Surround View | Separate experimental build. Live camera capture on iDrive 8 still needs verification. |
 
 [Diagnostics guide](apps/diagnostics/README.md) · [iDrive 8 beta instructions](apps/idrive8/README.md) · [Release notes](RELEASE_NOTES.md)

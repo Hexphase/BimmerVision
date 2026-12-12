@@ -48,6 +48,8 @@ function Recording(dir, preferenceDirectory) {
   this.controlFile = path.join(dir, "recorder-control.json");
   this.statusFile = path.join(dir, "recorder-status.json");
 }
+Recording.prototype.sleepRecording = function () {return preference.sleepRecording(this.preferenceDirectory,uid());};
+Recording.prototype.setSleepRecording = function (enabled) {preference.setSleepRecording(this.preferenceDirectory,uid(),enabled);};
 Recording.prototype.widgetLocksOnTap = function () {return preference.widget(this.preferenceDirectory,uid());};
 Recording.prototype.setWidgetLocksOnTap = function (enabled) {preference.setWidget(this.preferenceDirectory,uid(),enabled);};
 Recording.prototype.visitWifi = function (visit,fallback) {return preference.visitWifi(this.directory,uid(),visit,fallback);};

@@ -37,6 +37,9 @@ test('recorder status and the selected USB reflect recent writes, pauses, and mi
   assert.equal(summary({...snapshot,heartbeatMonotonicUs:100},now).space,'USB space unknown');
   assert.equal(summary({...snapshot,metrics:{lastVideoWriteMonotonicUs:15000000}},now).status,'Video writes stalled');
   assert.equal(summary({...snapshot,recordingPausedForBackup:true},now).status,'Paused for backup');
+  const asleep={...snapshot,recordingPausedForSleep:true,activeId:null,state:'Recording asleep'};
+  assert.equal(summary(asleep,now).status,'Recording asleep');
+  assert.equal(summary({...asleep,finalizing:true},now).status,'Saving recording');
   assert.equal(summary({...snapshot,recordingEnabled:false,activeId:null,state:'Stopped'},now).status,'Paused');
   assert.equal(summary({...snapshot,finalizing:true},now).status,'Saving recording');
   assert.equal(summary({...snapshot,drive:null,drives:[{},{}]},now).space,'Select a USB drive');

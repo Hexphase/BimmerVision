@@ -3,14 +3,14 @@
 const fs=require('fs'),path=require('path'),vm=require('vm'),assert=require('assert/strict');
 const {EventEmitter}=require('events');
 module.exports=async function testIdrive(){
-  const elements={},sent=[],opened=[];let armed=false, captured=false, exported=false;
+  const elements={},sent=[],opened=[];let tracking=false,report=false,saved=false;let armed=false, captured=false, exported=false;
   const element=n=>{if(!elements[n]){const e=new EventEmitter();e.setValue=async(_row,_column,text)=>{e.text=text;};elements[n]=e;}return elements[n];};
   const app=new EventEmitter();app.startReason='ENTRY_POINT';app.start=async()=>{};
   app.rhmiApplication={mapEntryState:async()=>{},openEntryState:async()=>{},openState:async n=>opened.push(n),getByName:element};
   const response={message:'Ready',scenario:'Parking view',running:false,ready:false,next:''};
   const module={exports:{}};
   function mock(name){
-    if(name==='./lib/drive')return {openDrive:()=>({root:'/fixture',close(){}}),prefix:()=>'test',saveFile:(drive,file,bytes)=>{assert.equal(file,'test.json');assert(JSON.parse(bytes).parkedHistory);exported=true;}};
+    if(name==='./lib/drive')return {openDrive:()=>({root:'/fixture',close(){}}),prefix:()=>'test',saveFile:(drive,file,bytes)=>{assert.equal(file,'test.json');if(JSON.parse(bytes).records){saved=true;return;}assert(JSON.parse(bytes).parkedHistory);exported=true;}};
     if(name==='./lib/parking-history')return {history:()=>({clips:[]}),save:()=>'Saved parked history to USB.'};
     if(name==='./lib/run')return {Diagnostics:class {
       start(type,previews){this.job={started:0};this.phase=type+(previews?' + previews':'');}
@@ -22,7 +22,9 @@ module.exports=async function testIdrive(){
       const socket=new EventEmitter();socket.setTimeout=()=>{};
       socket.write=cmd=>{const op=cmd.trim();sent.push(op);if(op==='start')Object.assign(response,{running:true,ready:true,next:'Confirm factory view closed'});if(op==='warning')Object.assign(response,{running:false,ready:false,next:''});
         if(op==='sleep-arm'){armed=true;captured=true;}if(op==='sleep-finish')armed=false;
-        const payload=op==='sleep-report'?{report:{kernelBootChanges:0,observedSuspendSeconds:60,alarmEvidence:{events:[{reportedTrigger:'tilt',at:1000}]},sleepEvidence:{finding:'Kernel logged deep suspend. Initiator unknown.'}}}:op.startsWith('sleep-')?{armed,available:captured}:response;
+        if(op==='recording-start'){tracking=true;report=true;}
+        if(op==='recording-stop')tracking=false;
+        const payload=op==='recording-report'?{report:{records:[]}}:op.startsWith('recording-')?{running:tracking,available:report}:op==='sleep-report'?{report:{kernelBootChanges:0,observedSuspendSeconds:60,alarmEvidence:{events:[{reportedTrigger:'tilt',at:1000}]},sleepEvidence:{finding:'Kernel logged deep suspend. Initiator unknown.'}}}:op.startsWith('sleep-')?{armed,available:captured}:response;
         socket.emit('data',Buffer.from(JSON.stringify(payload)+'\n'));socket.emit('end');};
       setImmediate(()=>socket.emit('connect'));return socket;
     }};
@@ -52,6 +54,12 @@ module.exports=async function testIdrive(){
   }
   await press('HOME_MORE');await press('HOME_FRONT');await press('HOME_ALL');assert.match(elements.HOME_STATUS.text,/Saved parked history/);await press('HOME_FRONT');
   await press('HOME_MORE');await press('HOME_ALL');assert.equal(sent[sent.length-1],'health');await press('HOME_ALL');
+  await press('HOME_MORE');await press('HOME_LEFT');
+  assert.equal(elements.HOME_ALL.text,'Start 30-minute monitor');await press('HOME_ALL');assert(tracking);
+  await press('HOME_FRONT');await press('HOME_MORE');await press('HOME_LEFT');
+  assert.equal(elements.HOME_ALL.text,'Stop and save report');await press('HOME_ALL');assert(!tracking);
+  await press('HOME_ALL');assert(saved);await press('HOME_FRONT');assert.match(elements.HOME_STATUS.text,/Replace/);
+  await press('HOME_FRONT');await press('HOME_REAR');
   await press('HOME_LEFT');await press('HOME_ALL');assert.equal(elements.HOME_ALL.text,'Start parked capture');
   elements.HOME_LEFT.emit('action');await flush();assert.match(elements.HOME_STATUS.text,/writable recording USB/);
   poll();await flush();assert.match(elements.HOME_STATUS.text,/writable recording USB/);

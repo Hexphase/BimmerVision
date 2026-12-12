@@ -362,3 +362,28 @@ html:has(.dashboard-sheet[open]) {overflow:hidden}
 .home-connection-details div {display:flex;justify-content:space-between;gap:12px}
 .home-connection-details dt {color:var(--dashboard-muted)}
 .home-connection-details dd {margin:0;text-align:right}
+
+#driveOverviewSheet .overview-drive-menu { position: relative; margin-inline-start: auto; }
+#driveOverviewSheet .overview-drive-menu summary {
+  display: grid; place-items: center; min-width: 44px; min-height: 44px;
+  list-style: none; border-radius: 8px; cursor: pointer;
+}
+#driveOverviewSheet .overview-drive-menu summary::-webkit-details-marker { display: none; }
+#driveOverviewSheet .overview-drive-menu-items {
+  position: absolute; inset-inline-end: 0; top: 100%; z-index: 2; min-width: 170px;
+  display: grid; padding: 4px; border: 1px solid var(--bv-line, #3a3a3f);
+  border-radius: 8px; background: var(--bv-dashboard-surface, #202126);
+}
+#driveOverviewSheet .overview-drive-menu-items button {
+  min-height: 44px; padding: 6px 12px; text-align: start; color: inherit;
+  border: 0; border-radius: 6px; background: transparent; cursor: pointer;
+}
+#driveOverviewSheet .overview-drive-menu-items button:is(:hover, :focus-visible) {
+  background: var(--bv-raised, #36373c);
+}
+#driveOverviewSheet .overview-recordings-filter {
+  display: flex; gap: 8px; align-items: center; justify-content: space-between;
+  margin-block: 4px 12px; font-size: .875rem;
+}
+#driveOverviewSheet .overview-recordings-filter select { min-height: 36px; }
+#driveOverviewSheet .overview-clip[hidden] { display: none; }

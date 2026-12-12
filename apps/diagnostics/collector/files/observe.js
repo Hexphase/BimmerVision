@@ -40,8 +40,33 @@ function cleanStatus(s, now) {
   });
   return result;
 }
-function status(uid) {
-  return cleanStatus(uid ? readJSON('/tmp/bimmervision-' + uid + '/recorder-status.json') : {}, clockUs());
+function status(uid, detailed) {
+  const raw=uid ? readJSON('/tmp/bimmervision-' + uid + '/recorder-status.json') : {};
+  const r=cleanStatus(raw,clockUs());
+  if(detailed&&r.fresh){
+    const fields=raw.telemetry||{};
+    function pedal(key,max){
+      const f=fields[key];
+      return f&&f.valid===true&&Number.isFinite(f.value)&&f.value>=0&&f.value<=max?f.value:null;
+    }
+    r.pedals={acceleratorPct:pedal('acceleratorPositionPct',100),driverBrakeCode:pedal('driverBrakeCode',62),
+      brakeStage:pedal('brakeStage',3),brake:fields.brake&&fields.brake.valid===true&&typeof fields.brake.value==='boolean'?fields.brake.value:null};
+    const read=k=>fields[k]&&fields[k].valid===true?fields[k].value:null;
+    const lamp=k=>typeof read(k)==='boolean'?read(k):null;
+    const choice=(k,valid)=>valid.includes(read(k))?read(k):null;
+    const mode=read('driveModeRaw');
+    r.vehicle={selector:choice('selector',['P','R','N','D']),gear:choice('gear',[1,2,3,4,5,6,7,8,9,10]),
+      transmissionProgram:choice('transmissionProgram',['S','M','C','L','B']),
+      driveMode:typeof mode==='string'&&/^(COMFORT|SPORT|ECO_PRO|ADAPTIVE|PHEV|EASE|TRACTION|BOOST|OFFROAD)[A-Z_]{0,36}$/.test(mode)?mode:null,
+      headlights:lamp('headlights'),lowBeams:lamp('lowBeams'),highBeams:lamp('highBeams')};
+    r.watch=require('./recording-monitor').camera(raw.cameraWatchdog);
+    r.sleepPause=raw.recordingPausedForSleep===true;
+    r.transfer=raw.recordingTransferActive===true;
+    r.resourceWarning=!!raw.resourceWarning;
+    r.writeFault=raw.recordingWriteFaultLatched===true;
+    r.finalizing=raw.finalizing===true;
+  }
+  return r;
 }
 function recorderVersion() { return version(readJSON(path.join(recorder, 'version.json')).version); }
 // The installed recorder owns camera selection. This separate client only reads current state.

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<application>
+  <container id="500" type="logical">
+    <layoutGroup id="502">
+      <component id="501" type="startWidget">
+        <property id="7" value="ede8b9ef-0d82-590f-aa07-b4123c9dabda"/>
+      </component>
+    </layoutGroup>
+  </container>
+</application>

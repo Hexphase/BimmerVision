@@ -3,7 +3,7 @@
 const fs = require('fs'), os = require('os'), path = require('path');
 const zlib = require('zlib');
 const {execFileSync} = require('child_process');
-const files = ['LICENSE','config','icon.png','manifest.json','npm-shrinkwrap.json','package.json','permissions.json','rhmiData','src'];
+const files = ['LICENSE','config','icon.png','manifest.json','npm-shrinkwrap.json','package.json','permissions.json','rhmiData','rhmiDataStartWidget','src'];
 const stableTime = new Date('2026-12-06T00:00:00Z');
 
 function copy(source, destination) {

@@ -1,13 +1,13 @@
 {
   "schema": 1,
   "id": "bimmervision-id8-beta",
-  "version": "0.2.106",
+  "version": "0.2.141",
   "description": "Experimental BimmerVision build for x86-64 iDrive 8 with factory Surround View. Camera compatibility is being tested. Report results at Hexphase/BimmerVision.",
   "mguHmi": [
     "ID8"
   ],
   "title": "BimmerVision iDrive 8 Beta",
   "requires": {
-    "bimmervision-id8-recorder": "0.2.106"
+    "bimmervision-id8-recorder": "0.2.141"
   }
 }

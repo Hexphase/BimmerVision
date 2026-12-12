@@ -23,6 +23,7 @@ function UI(o) {
   this.display = o.display;
   this.entry = o.entry;
   this.chime=o.chime;
+  this.homeWidget=o.homeWidget || null;
   this.page = "home";
   this.nativePage = null;
   this.visible = false;
@@ -31,7 +32,11 @@ function UI(o) {
   this.cache = {};
   this.rendering = null;
   this.renderAgain = false;
+  this.paintedPhonePhase = null;
   this.localWifi=false;
+  this.continuousPhone=false;
+  try {if(this.recording && this.recording.continuousPhone)this.continuousPhone=this.recording.continuousPhone();}
+  catch(e){this.report(e);}
   this.visit = null;
   this.drivePage = 0;
   this.qrUrl = "";
@@ -41,6 +46,8 @@ function UI(o) {
   this.message = "";
   this.backupUI = new (require("./remote-backup-ui").RemoteBackupUI)(this);
   this.recordedDrivesUI = new(require("./recorded-drives-ui").RecordedDrivesUI)(this);
+  this.devicesUI=new(require("./saved-phones-ui").SavedPhonesUI)(this,"PAIRED_DEVICES","DEV");
+  this.savedPhonesUI=new(require("./saved-phones-ui").SavedPhonesUI)(this);
   this.playbackUI=new(require("./parked-recordings").ParkedRecordings)(this);
   this.nowMs = o.nowMs || Date.now;
   this.deleteNoticeId = null;
@@ -56,6 +63,7 @@ UI.prototype.component = function (n) {
   if ((this.page === "connect" || this.page === "settings") && /^HOME_/.test(n)) {
     var aliases = { HOME_STATUS: "STATUS", HOME_TITLE: "TITLE", HOME_AUTO: "BACK" };
     if (this.page === "connect") aliases.HOME_QR = "QR";
+    else aliases.HOME_FRONT = "FORGET";
     return aliases[n] ? this.rhmi.getByName((this.page === "connect" ? "PHONE_" : "ABOUT_") + aliases[n]) : null;
   }
   return this.rhmi.getByName(n);
@@ -82,6 +90,7 @@ UI.prototype.update = function (p) {
   if (this.recording) this.recording.update(p);
 };
 UI.prototype.revoke = function () {
+  this.paintedPhonePhase = null;
   this.playbackUI.leave();
   if (this.visit)
     this.update({
@@ -104,7 +113,7 @@ UI.prototype.beat = function () {
 UI.prototype.text = async function (n, value) {
   var c = this.component(n);
   if (c && c.setValue && this.cache[n] !== String(value)) {
-    await c.setValue(0, "Text", String(value), "Text");
+    await c.setValue(0,"Text",String(value),"Text");
     this.cache[n] = String(value);
   }
 };
@@ -113,11 +122,71 @@ UI.prototype.initialize = async function () {
   this.backupUI.initialize();
   this.recordedDrivesUI.initialize();
   this.playbackUI.bind();
+  for (const [name,transport] of [["DISCONNECT_CAR","car"],["DISCONNECT_TAIL","tailnet"]]) {
+    this.listen(this.component(name),"action",function(){
+      const handle=self.cache[name+".handle"];
+      if (self.closed || !self.visible || self.page!=="connect" || !handle) return;
+      self.update({disconnectDevice:{id:crypto.randomBytes(16).toString("hex"),transport:transport,handle:handle}});
+    });
+  }
+  this.listen(this.component("PHONE_CONTINUOUS"),"change",function(e){
+    if(!self.visible || self.page!=="connect" || !self.visit || !e || !self.recording)return;
+    try {self.recording.setContinuousPhone(e.selected===true,self.localWifi);self.continuousPhone=e.selected===true;self.message="";}
+    catch(error){self.report(error);self.message="Could not save continuous phone connection.";}
+    self.cache.continuousPhoneChecked=null;
+    self.render().catch(self.report);
+  });
   this.listen(this.component("PHONE_LOCAL_WIFI"),"change",function(e){
     if(!self.visible || self.page!=="connect" || !self.visit || !e)return;
+    try {
+      if(self.recording&&self.recording.setVisitWifi)self.recording.setVisitWifi(self.visit,e.selected===true);
+      if(self.continuousPhone)self.recording.setContinuousPhone(true,e.selected===true);
+    }catch(error){self.report(error);self.message="Could not save Wi-Fi setting.";self.cache.localChecked=null;self.render().catch(self.report);return;}
     self.localWifi=e.selected===true;
     self.beat();self.render().catch(self.report);
   });
+  this.listen(this.component("PHONE_TAILSCALE"),"change",function(e){
+    if(!self.visible || self.page!=="connect" || !self.visit || !e || !self.recording || !self.recording.setTailscaleEnabled)return;
+    try {self.recording.setTailscaleEnabled(e.selected===true);self.message="";}
+    catch(error){self.report(error);self.message="Could not save Tailscale setting.";}
+    self.cache.tailscaleChecked=null;
+    self.render().catch(self.report);
+  });
+  this.listen(this.component("ABOUT_RECORDING_SLEEP"), "change", function (event) {
+    if (self.closed || !self.visible || self.nativePage !== "ABOUT" ||
+        !event || typeof event.selected !== "boolean" || !self.recording ||
+        self.cache.recordingSleepChecked === event.selected) return;
+    try {
+      self.recording.setSleepRecording(event.selected);
+      self.message="";
+    } catch (e) {
+      self.report(e);
+      self.message="Could not save recording sleep setting.";
+    }
+    self.cache.recordingSleepChecked=null;
+    self.render().catch(self.report);
+  });
+  this.listen(this.component("ABOUT_WIDGET_TAP"), "action", function () {
+    if (!self.visible || self.nativePage !== "ABOUT" || !self.homeWidget) return;
+    try {
+      if(self.homeWidget.refreshTapPreference)self.homeWidget.refreshTapPreference();
+      self.homeWidget.setLockOnTap(!self.homeWidget.lockOnTap); self.message="";
+    }
+    catch (e) { self.report(e); self.message="Could not save widget setting."; }
+    self.render().catch(self.report);
+  });
+  this.listen(this.component("HUB_PAIR"),"action",()=>this.enterPairing().catch(this.report));
+  for(const [name,page,state] of [["HUB_DEVICES","devices","PAIRED_DEVICES"],["HUB_TAIL","tailDetail","TAILNET_DETAIL"],["HUB_RATE","rateDetail","RATE_DETAIL"]]){
+    this.listen(this.component(name),"action",async ()=>{
+      if(this.page!=="phoneHub"||!this.visible)return;
+      try{if(page==="devices"){this.devicesUI.reset();this.message="";}await this.openNativePage(page,state);await this.render();}catch(e){this.report(e);}
+    });
+  }
+  this.listen(this.component("TAILNET_CHECK"),"change",async e=>{
+    if(this.page!=="tailDetail"||!this.visible||!e||typeof e.selected!=="boolean")return;
+    try{this.recording.setTailscaleEnabled(e.selected);await this.render();}catch(err){this.report(err);}
+  });
+  this.savedPhonesUI.bind();this.devicesUI.bind();
   ["PHONE_BACK", "ABOUT_BACK"].forEach(function (name) {
     self.listen(self.component(name), "action", function () {
       if (self.nativePage === (name === "PHONE_BACK" ? "CONNECT_PHONE" : "ABOUT") && self.visible)
@@ -162,6 +231,11 @@ UI.prototype.initialize = async function () {
     var h = self.component("HOME"),
       id = h.getId(),
       roots = stack && Array.isArray(stack.ROOT_APP) ? stack.ROOT_APP : [];
+    var hub=self.component("PHONE_HUB");
+    if(hub && hub.getId && String(roots[roots.length-1])===String(hub.getId()) && String(hub.getId())!==String(id)){
+      if(self.page!=="phoneHub"){self.revoke();self.cache={};}
+      self.nativePage="PHONE_HUB";self.page="phoneHub";self.visible=true;self.render().catch(self.report);return;
+    }
     var gallery = self.component("PARKED_RECORDINGS");
     if(self.playbackUI.active && self.nativePage === "PARKED_VIDEO" && gallery &&
         String(roots[roots.length-1]) === String(gallery.getId())){
@@ -280,14 +354,10 @@ UI.prototype.press = async function (row, nativeUsb) {
       this.drivePage = 0;
       await this.openNativePage("usb", "USB_STORAGE");
     } else if (row === "HOME_LEFT") {
-      if(!desk.drive){this.message="Connect a writable USB drive first.";await this.render();return;}
-      this.revoke();
-      this.visit = crypto.randomBytes(16).toString("hex");
-      await this.openNativePage("connect", "CONNECT_PHONE");
-      this.beat();
+      await this.openNativePage("phoneHub","PHONE_HUB");
     }
     else if (row === "HOME_REMOTE") {this.revoke();await this.backupUI.open();return;}
-    else if (row === "HOME_RIGHT") {this.message="";await this.openNativePage("settings", "ABOUT");}
+    else if (row === "HOME_RIGHT") {this.savedPhonesUI.reset();this.message="";await this.openNativePage("settings", "ABOUT");}
   } else if (this.page === "delete-confirm") {
     if(row === "HOME_ALL"){
       if(!desk.drive||desk.drive.mount!==this.deleteVolume){this.message="The selected USB drive changed. Nothing deleted.";this.page="usb";}
@@ -344,8 +414,20 @@ UI.prototype.press = async function (row, nativeUsb) {
   }
   await this.render();
 };
+UI.prototype.enterPairing = async function(){
+  if(this.page!=="phoneHub"||!this.visible)return;
+      if(!this.desk().drive)return;
+      this.revoke();
+      if(this.recording&&this.recording.continuousPhone)this.continuousPhone=this.recording.continuousPhone();
+      if(this.continuousPhone && this.recording.continuousPhoneLocal)this.localWifi=this.recording.continuousPhoneLocal();
+      this.visit = crypto.randomBytes(16).toString("hex");
+      await this.openNativePage("connect", "CONNECT_PHONE");
+      this.beat();
+  await this.render();
+};
 UI.prototype.back = async function () {
   if(this.closed || !this.visible || (this.backupUI && this.backupUI.active || this.recordedDrivesUI && this.recordedDrivesUI.active))return;
+  if(["connect","tailDetail","rateDetail","devices"].includes(this.page)){this.revoke();await this.openNativePage("phoneHub","PHONE_HUB");await this.render();return;}
   if (this.page === "usb-help" || this.page === "usb-speed") {
     this.message="";this.page = "usb";
     await this.render();
@@ -417,6 +499,65 @@ UI.prototype.render = function () {
   })();
   return this.rendering;
 };
+UI.prototype.phoneTransfer = function (desk) {
+  var transfer = desk.transfer || {};
+  return transfer.visit && transfer.visit !== this.visit ? {} : transfer;
+};
+UI.prototype.paintConnection = async function (transfer, tail, backup) {
+  const local = transfer.paired && transfer.sessionHandle;
+  const remote = tail.browserConnected && tail.sessionHandle;
+  const active = !!(local || remote);
+  const name = transfer.clientKind === "phone" ? "Phone" : transfer.clientKind === "browser" ? "Browser" : "Device";
+  const lines = [];
+  if (local) {
+    lines.push(name + (transfer.connectionPhase === "disconnected" ? " inactive" : " connected"));
+    if (transfer.connectionPhase === "loading") lines.push("Loading recordings…");
+    else if (transfer.connectionPhase === "failed") lines.push("Player setup failed");
+  }
+  if (remote) lines.push("Tailscale browser connected");
+  function speed(traffic, label) {
+    if (traffic) lines.push(label + " · " + (traffic.bytesPerSecond/1048576).toFixed(1) + " MiB/s");
+  }
+  if (local) speed(transfer.viewerTraffic,"Transferring to " + name.toLowerCase());
+  if (remote) speed(tail.viewerTraffic,"Transferring to browser");
+  if (transfer.phoneGoogleBackup || (backup.phone && backup.phone.active)) lines.push("Google Drive backup via phone");
+  else if (backup.state === "Uploading" || backup.diagnosticPhase === "uploading")
+    lines.push("Google Drive backup via car" + (backup.bytesPerSecond ? " · " + (backup.bytesPerSecond/1048576).toFixed(1) + " MiB/s" : ""));
+  else if (backup.diagnosticPhase === "verifying") lines.push("Verifying Google Drive backup");
+  if (local && !remote && !transfer.viewerTraffic && lines.length === 1 && transfer.connectionPhase === "connected")
+    lines.push("No transfer in progress");
+  await this.text("SESSION_ACTIVITY", lines.join("\n"));
+  const activity = this.component("SESSION_ACTIVITY");
+  if (activity && activity.setVisible && this.cache.sessionActive !== active) {
+    await activity.setVisible(active);
+    this.cache.sessionActive = active;
+  }
+  await this.text("PAIR_SHOW", active ? "Connected device" + (local && remote ? "s" : "") : "Pair a phone");
+  for (const [key,handle,label] of [["DISCONNECT_CAR",local,"Disconnect "+name.toLowerCase()],["DISCONNECT_TAIL",remote,"Disconnect Tailscale browser"]]) {
+    const comp=this.component(key);
+    if (handle) await this.text(key,label);
+    if(comp && comp.setVisible && this.cache[key+".handle"] !== handle) {
+      await comp.setVisible(!!handle); this.cache[key+".handle"]=handle;
+    }
+  }
+};
+UI.prototype.nextPhonePhase = function (transfer) {
+  var reported = transfer.connectionPhase || (transfer.paired ? "connected" : "waiting");
+  var steps = ["connecting", "paired"];
+  if (transfer.catalogStarted) steps.push("loading");
+  steps.push("connected");
+  var target = steps.indexOf(reported);
+  if (!transfer.pairAttempt || target < 0) return reported;
+  // The recorder and RHMI poll separately. Advance at most one confirmed
+  // milestone per paint, and time its dwell from the RHMI write completing.
+  var previous = this.paintedPhonePhase;
+  if (!previous || previous.visit !== this.visit || previous.attempt !== transfer.pairAttempt)
+    return steps[0];
+  var current = steps.indexOf(previous.phase);
+  if (current < 0 || current >= target) return reported;
+  if (this.nowMs() - previous.at < 850) return previous.phase;
+  return steps[current + 1];
+};
 UI.prototype.renderPage = async function () {
   if (this.closed) return;
   if(this.playbackUI.active){await this.playbackUI.render();return;}
@@ -426,7 +567,44 @@ UI.prototype.renderPage = async function () {
     intent = this.intent(),
     drive = desk.drive,
     labels = { HOME_TITLE: "BimmerVision iDrive 8 Beta" },
-    transfer = desk.transfer || {};
+    transfer = this.phoneTransfer(desk);
+  if(this.page==="devices"){
+    const forget=await this.devicesUI.paint(desk);
+    if(forget)await this.devicesUI.text("DEV_FORGET",forget);
+    await this.devicesUI.property("DEV_FORGET","Visible",!!forget);
+    await this.text("DEV_STATUS",this.message||("Tailscale browser: "+(desk.tailscale&&desk.tailscale.paired?"approved":"no active approval")));
+    return;
+  }
+  if(["phoneHub","tailDetail","rateDetail"].includes(this.page)){
+    const tail=desk.tailscale||{},on=this.recording&&this.recording.tailscaleEnabled?this.recording.tailscaleEnabled():tail.enabled===true;
+    const tr=desk.transfer||{},speed=desk.recordingSpeed,dl=tr.download;
+    const rate=n=>(n/1048576).toFixed(1)+" MiB/s";
+    const access=(on?"Access on":"Access off")+(tail.url?" · Connection available":on?" · "+(tail.error||"Waiting for connection"):"");
+    const explanation = "When recording is enabled, transfer speed adapts automatically to keep recording smooth and reliable.";
+    const lines=[];
+    if(desk.activeId||desk.state==="Recording"){
+      lines.push("While recording: "+(!speed?"checking":speed.effective?"up to "+rate(speed.effective):"uncapped"));
+      lines.push(speed&&speed.usbEstimate?"USB estimate: "+rate(speed.usbEstimate):"USB estimate pending");
+    }else lines.push("Recording inactive");
+    lines.push(dl&&!dl.complete&&dl.endedAtMs==null&&Number.isFinite(dl.bytesPerSecond)?"Current download: "+rate(dl.bytesPerSecond):"No active download");
+    if(this.page==="phoneHub"){
+      const pair = this.component("HUB_PAIR");
+      if (pair && pair.setEnabled) await pair.setEnabled(!!desk.drive);
+      const summaries={DEVICES:Array.isArray(desk.savedPhones)?desk.savedPhones.length+" saved · View or remove devices":"Saved devices unavailable",PAIR:!desk.drive?"Connect a writable recording USB to pair.":tr.phoneConnected?"Phone connected":"Open Connect Phone and scan the pairing code.",TAIL:access,RATE:[explanation].concat(lines).join("\n")};
+      for(const key of Object.keys(summaries)){
+        const name="SUMMARY_"+key,comp=this.component(name);
+        if(comp&&comp.setValue&&this.cache[name]!==summaries[key]){await comp.setValue(0,"Text",summaries[key],"Text");this.cache[name]=summaries[key];}
+      }
+    }else if(this.page==="tailDetail"){
+      const box=this.component("TAILNET_CHECK");
+      if(box&&box.setRowSelected&&this.cache.tailOn!==on){await box.setRowSelected(0,on);this.cache.tailOn=on;}
+      await this.text("TAILNET_INFO",access+(on&&tail.url?"\n"+tail.url:"")+(on?(tail.paired?"\nApproved browser can connect with this screen closed.":"\nOpen Connect Phone for the browser pairing code."):""));
+    }else {
+      await this.text("RATE_INFO",explanation);
+      await this.text("RATE_METRICS",lines.join("\n"));
+    }
+    return;
+  }
   var deletionNotice="";
   if(this.page==="usb" && this.deleteNoticeId && desk.volumeToken===this.deleteNoticeVolumeToken) {
     var result=desk.deleteResult;
@@ -453,15 +631,19 @@ UI.prototype.renderPage = async function () {
     var activityLine = !drive ? "" : desk.testingSpeed ? "Testing USB speed · Do not disconnect" :
       desk.deleting ? "Do not disconnect - Deleting recordings" :
       (desk.writeInProgress === true || desk.writeInProgress === undefined && videoWriting) ? writingMessage :
-      desk.safeToRemove === false || desk.error ? "USB error - Safe removal not confirmed" : "Safe to Remove";
+      desk.safeToRemove === false || desk.error ? "Safe removal not confirmed" : "Safe to Remove";
     var backupLine = backupActivity(desk.backup);
     labels.HOME_STATUS = [storageLine,captureLine,activityLine,backupLine].filter(Boolean).join("\n");
+    const tr = desk.transfer || {};
+    if (tr.phoneConnected) labels.HOME_STATUS += "\nPhone connected";
+    if (tr.browserConnected || desk.tailscale && desk.tailscale.browserConnected)
+      labels.HOME_STATUS += "\nBrowser connected";
     labels.HOME_ALL = enabled ? "Pause recording" : "Enable recording";
-    labels.HOME_FRONT = canOpenRecordings(desk,intent)?"Recordings":"Recordings (Park · recording off)";
+    labels.HOME_FRONT = canOpenRecordings(desk,intent) ? "Recordings" : "Recordings (Park · recording off)";
     labels.HOME_REAR = "USB storage";
     labels.HOME_REMOTE = "Remote Backup";
-    labels.HOME_LEFT = "Connect Phone";
-    labels.HOME_RIGHT = "Beta feedback";
+    labels.HOME_LEFT = "Phone & Transfers";
+    labels.HOME_RIGHT = "Settings & Help";
   } else if (this.page === "delete-confirm") {
     labels.HOME_STATUS="Erase all unlocked recordings?\n"+(drive ? drive.name||drive.mount : "USB disconnected")+" · "+(desk.lockedRecordingCount==null?"Locked count unavailable":desk.lockedRecordingCount+" locked")+"\nLocked recordings are kept. This cannot be undone.";
     labels.HOME_ALL="Erase unlocked recordings";labels.HOME_FRONT="Cancel";labels.HOME_AUTO="Back";
@@ -517,7 +699,7 @@ UI.prototype.renderPage = async function () {
         "\nNo writable USB drive detected\nConnect a USB drive";
 
     if(drive) labels.HOME_DELETE="Erase all unlocked recordings…";
-    if(drive) labels.HOME_STATUS+="\n"+(desk.recordingCount==null?"":desk.recordingCount+" recordings · ")+(desk.lockedRecordingCount==null?"Locked count unavailable · ":desk.lockedRecordingCount+" locked · ")+(desk.deleting?"Do not disconnect - Deleting recordings":desk.writeInProgress?writingMessage:desk.safeToRemove===false||desk.error?"USB error - Safe removal not confirmed":"Safe to Remove");
+    if(drive) labels.HOME_STATUS+="\n"+(desk.recordingCount==null?"":desk.recordingCount+" recordings · ")+(desk.lockedRecordingCount==null?"Locked count unavailable · ":desk.lockedRecordingCount+" locked · ")+(desk.deleting?"Do not disconnect - Deleting recordings":desk.writeInProgress?writingMessage:desk.safeToRemove===false||desk.error?"Safe removal not confirmed":"Safe to Remove");
     if (drives.length > 2) labels.HOME_REAR = "Next drives";
     if (drive) labels.HOME_LEFT = "Test Drive Speed";
     if(drive){
@@ -530,25 +712,105 @@ UI.prototype.renderPage = async function () {
     labels.HOME_RIGHT = "USB help";
     labels.HOME_AUTO = "Back";
   } else if(this.page==="settings") {
-    labels.HOME_STATUS="BimmerVision "+require('../package.json').version+" · iDrive 8 Beta · Report feedback on GitHub\nHexphase/BimmerVision\nComputer: Visit BimmerVision.App and connect your USB drive to view footage.\nPhone: Connect Phone opens your car recordings.";
+    labels.HOME_TITLE = "Settings & Help";
+    if (this.recording && this.recording.sleepRecording) {
+      let enabled = false;
+      try {enabled = this.recording.sleepRecording();}
+      catch (e) {this.report(e);}
+      labels.ABOUT_RECORDING_SLEEP = "Sleep recording 3 minutes after engine off";
+      const checkbox = this.component("ABOUT_RECORDING_SLEEP");
+      if (checkbox && checkbox.setRowSelected && this.cache.recordingSleepChecked !== enabled) {
+        // Set the cache first in case RHMI echoes this programmatic update.
+        this.cache.recordingSleepChecked = enabled;
+        await checkbox.setRowSelected(0, enabled);
+      }
+    }
+    if(this.homeWidget&&this.homeWidget.refreshTapPreference)this.homeWidget.refreshTapPreference();
+    if (this.homeWidget) labels.ABOUT_WIDGET_TAP = "Widget tap: " + (this.homeWidget.lockOnTap ? "Lock recording" : "Open app");
+    labels.HOME_FRONT = await this.savedPhonesUI.paint(desk);
+    labels.HOME_STATUS="BimmerVision iDrive 8 Beta "+require('../package.json').version+" · GitHub: Hexphase/BimmerVision\nOpen Phone & Transfers to pair your phone.";
+    labels.ABOUT_CREDIT="Scan to report beta results on GitHub.";
     labels.HOME_AUTO="Back";
   } else {
+    if(this.recording&&this.recording.continuousPhone)this.continuousPhone=this.recording.continuousPhone();
+    if(this.recording&&this.recording.visitWifi&&this.visit)this.localWifi=this.recording.visitWifi(this.visit,this.localWifi);
     var address=this.localWifi?transfer.localAddress:(transfer.url||"").split("/?")[0];
     var checkbox=this.component("PHONE_LOCAL_WIFI");
     if(checkbox && checkbox.setRowSelected && this.cache.localChecked!==this.localWifi){
       await checkbox.setRowSelected(0,this.localWifi===true);this.cache.localChecked=this.localWifi;
     }
-    labels.HOME_STATUS = "Connect Phone" +
-      (transfer.paired ? " · Connected" : transfer.code ? " · Code " + transfer.code : "") + "\n" +
-      (transfer.paired ? "One device connected" : address || (this.localWifi ? "Waiting for car Wi-Fi connection" : transfer.error || "Starting connection…")) +
-      "\n" + (this.localWifi ? "Join the same Wi-Fi · Keep this screen open" : "BMW Wi-Fi / CarPlay · Keep this screen open");
+    var tailscale=desk.tailscale || {}, tailscaleOn=tailscale.enabled===true;
+    try {if(this.recording && this.recording.tailscaleEnabled)tailscaleOn=this.recording.tailscaleEnabled();}
+    catch(e){this.report(e);}
+    var tailscaleBox=this.component("PHONE_TAILSCALE");
+    if(tailscaleBox && tailscaleBox.setRowSelected && this.cache.tailscaleChecked!==tailscaleOn){
+      await tailscaleBox.setRowSelected(0,tailscaleOn);this.cache.tailscaleChecked=tailscaleOn;
+    }
+    labels.PHONE_TAILSCALE_STATUS="Access off";
+    if(tailscaleOn){
+      labels.PHONE_TAILSCALE_STATUS=tailscale.url ? tailscale.url +
+        (tailscale.code ? "\nTailscale code " + tailscale.code : tailscale.paired ? "\nBrowser approved" : "") :
+        (tailscale.error || "Starting Tailscale access…");
+    }
+    var continuousBox=this.component("PHONE_CONTINUOUS");
+    if(continuousBox && continuousBox.setRowSelected && this.cache.continuousPhoneChecked!==this.continuousPhone){
+      await continuousBox.setRowSelected(0,this.continuousPhone);
+      this.cache.continuousPhoneChecked=this.continuousPhone;
+    }
+    await this.paintConnection(transfer,tailscale,desk.backup || {});
+    var phase = this.nextPhonePhase(transfer), phoneVisit = this.visit;
+    var title = "Connect Phone", detail = address || transfer.error ||
+      (this.localWifi ? "Waiting for car Wi-Fi connection" : "Starting connection…");
+    if (phase === "connecting") {
+      title += " · Connecting…";
+      detail = "Pairing with your phone…";
+    } else if (phase === "paired") {
+      title += " · Connected";
+      detail = "Phone paired";
+    } else if (phase === "loading") {
+      title += " · Loading recordings…";
+      detail = "Phone connected";
+    } else if (phase === "connected") {
+      title += " · Connected";
+      detail = "One device connected";
+      if (transfer.iphoneVerification) {
+        var check = transfer.iphoneVerification;
+        detail = "Remember phone: " + check.slice(0, 5) + " " + check.slice(5);
+      }
+    } else {
+      if (transfer.code) {
+        title += " · Code " + transfer.code;
+        detail += " · Saved phone? Tap Connect in the app";
+      }
+      if (phase === "failed" || phase === "disconnected") {
+        detail = (phase === "failed" ? "Connection failed" : "Phone disconnected") +
+          (transfer.code ? " · Scan again" : " · Reopen Connect Phone to pair again");
+      }
+    }
+    labels.HOME_STATUS = title + "\n" + detail + "\n" +
+      (this.continuousPhone ? "Saved phones can connect outside this screen" :
+       this.localWifi ? "Join the same Wi-Fi · Keep this screen open" : "BMW Wi-Fi / CarPlay · Keep this screen open");
+    if (transfer.code && address) {
+      const heading = phase === "connecting" ? "Connecting…" : phase === "failed" ? "Connection failed" :
+        phase === "disconnected" ? "Phone disconnected" : "Manual pairing";
+      labels.HOME_STATUS = heading + "\nIP address: " + address.replace(/^https?:\/\//,"").split("/")[0] +
+        "\nPairing code: " + transfer.code + "\n" +
+        (this.localWifi ? "Join the same Wi-Fi." : "Join BMW Wi-Fi or CarPlay.");
+    }
     labels.HOME_AUTO = "Back";
   }
   if(this.page==="home"&&desk.backup&&desk.backup.autoUpload&&desk.backup.storageFull)labels.HOME_BACKUP_WARNING="REMOTE BACKUP PAUSED -  REMOTE STORAGE FULL";
   var notice=this.message||desk.storageWarning||desk.error||deletionNotice;
   if(desk.resourceWarning && this.page==="home")labels.HOME_STATUS=desk.resourceWarning+"\n"+labels.HOME_STATUS;
-  if(notice&&this.page!=="usb-help"&&this.page!=="usb-speed")labels.HOME_STATUS+="\n"+notice;
+  if(notice&&this.page==="settings")labels.HOME_STATUS=notice+"\n"+labels.HOME_STATUS;
+  else if(notice&&this.page!=="usb-help"&&this.page!=="usb-speed")labels.HOME_STATUS+="\n"+notice;
+  if (this.nativePage === "USB_STORAGE") {
+    labels.HOME_TITLE = "USB storage";
+  }
   var all = ["HOME_STATUS", "HOME_TITLE", "HOME_QR", "HOME_BACKUP_WARNING"].concat(ROWS);
+  if(this.nativePage==="CONNECT_PHONE")all.push("PHONE_TAILSCALE_STATUS");
+  if(this.nativePage==="ABOUT")all.push("ABOUT_CREDIT");
+  if(this.nativePage==="ABOUT")all.push("ABOUT_WIDGET_TAP","ABOUT_RECORDING_SLEEP");
   if(this.nativePage==="USB_STORAGE")all=all.concat(["HOME_INFO1","HOME_INFO2","HOME_INFO3","HOME_INFO4","HOME_INFO5","HOME_INFO6","HOME_INFO7","HOME_INFO8"]);
   for (var j = 0; j < all.length; j++) {
     var name = all[j],
@@ -556,10 +818,15 @@ UI.prototype.renderPage = async function () {
       value = labels[name];
     if (c && c.setVisible) await c.setVisible(value !== undefined);
     if (value !== undefined) await this.text(name, value);
+    if (name === "HOME_STATUS" && phase && phoneVisit === this.visit && this.page === "connect") {
+      var previous = this.paintedPhonePhase;
+      if (!previous || previous.visit !== phoneVisit || previous.attempt !== transfer.pairAttempt || previous.phase !== phase)
+        this.paintedPhonePhase = {visit:phoneVisit, attempt:transfer.pairAttempt, phase:phase, at:this.nowMs()};
+    }
     if (name === "HOME_ALL" && c && c.setEnabled)
       await c.setEnabled(this.page !== "home" || !!drive);
-    if(name === "HOME_FRONT" && c && c.setEnabled) await c.setEnabled(this.page!=="home"||canOpenRecordings(desk,intent));
-    if(name === "HOME_LEFT" && c && c.setEnabled) await c.setEnabled(this.page !== "home" || !!drive);
+    if(name === "HOME_FRONT" && c && c.setEnabled) await c.setEnabled(this.page !== "home" || canOpenRecordings(desk,intent));
+    if(name === "HOME_LEFT" && c && c.setEnabled) await c.setEnabled(true);
     if(name === "HOME_DELETE" && c && c.setEnabled) await c.setEnabled(!!drive && !desk.deleting);
     if (name === "HOME_QR" && c && c.setVisible)
       await c.setVisible(this.page === "connect" && transfer.on === true && !!(this.localWifi?transfer.localUrl:transfer.url) && this.nativeQr === true);
@@ -568,7 +835,7 @@ UI.prototype.renderPage = async function () {
 UI.prototype.publishQr = async function (url,componentName,resourceName) {
   var image = this.component(componentName||"HOME_QR");
   resourceName=resourceName||"pairing-qr.png";
-  if (!image || !image.setRowGraphic || !image.getResourceBundle) return false;
+  if (!image || !image.getResourceBundle || !image.setRowGraphic) return false;
   var bundle = image.getResourceBundle();
   if (!bundle || !bundle.resourceFolder || !bundle.createResourceHandles) return false;
   var file = path.join(bundle.resourceFolder, resourceName);
@@ -590,8 +857,9 @@ UI.prototype.paint = async function () {
   if (this.closed || !this.visible) return;
   if((this.backupUI && this.backupUI.active || this.recordedDrivesUI && this.recordedDrivesUI.active)){await this.render();return;}
   if (this.page === "connect" && this.visit) {
-    var transfer = this.desk().transfer || {};
-    var qrUrl=this.localWifi?transfer.localUrl:transfer.url;
+    var desk=this.desk(), transfer = this.phoneTransfer(desk);
+    var occupied = transfer.paired && transfer.sessionHandle || desk.tailscale && desk.tailscale.browserConnected;
+    var qrUrl=occupied ? "" : this.localWifi ? transfer.localUrl : transfer.url;
     if (qrUrl && qrUrl !== this.qrUrl) {
       var shown = false;
       this.nativeQr = false;
@@ -617,6 +885,8 @@ UI.prototype.paint = async function () {
         this.externalQr = false;
       }
     } else if (!qrUrl && (this.qrUrl || this.nativeQr)) {
+      const image=this.component("PHONE_QR");
+      if(image&&image.setVisible)await image.setVisible(false);
       this.qrUrl = "";
       this.externalQr = false;
       this.nativeQr = false;

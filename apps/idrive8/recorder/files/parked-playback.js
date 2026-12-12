@@ -1,6 +1,6 @@
 'use strict';
 const fs=require('fs'),path=require('path'),cp=require('child_process'),crypto=require('crypto');
-const io=require('./io'),clock=require('./recorder').nowUs;
+const io=require('./io'),clock=require('./recorder').nowUs,continuousSince=require('./recording-sleep').continuousSince;
 function fresh(t,now,limit){return Number.isFinite(t)&&now>=t&&now-t<=limit}
 function allowed(status,gear,now){
  const speed=status.telemetry&&status.telemetry.speed;
@@ -24,14 +24,15 @@ class ParkedPlayback{
      proxy=await require('/usr/lib/someip.node').buildProxy(cfg,'1');await proxy.init();
      await proxy.subscribe({name:'DataPowerTrain2',onReceive:v=>{
        if(epoch!==(this.gearEpoch||0))return;
-       this.gear={park:!!v&&v.statusGearSelectionDrive==='P',at:clock()};
+       const at=clock(),park=!!v&&v.statusGearSelectionDrive==='P';
+       this.gear={park,at,sinceUs:park?continuousSince(this.gear&&{atUs:this.gear.at,sinceUs:this.gear.sinceUs},at):null};
        if(!this.gear.park&&this.key)this.block();
      }});
      if(epoch===(this.gearEpoch||0)){this.proxy=proxy;proxy=null}
    }catch(e){}finally{if(proxy)await proxy.shutdown().catch(()=>{});this.connecting=false}
  }
  stop(){
-   this.epoch++;this.key=null;
+   this.epoch++;this.key=null;this.playing=null;
    if(this.worker){this.worker.kill();this.worker=null}
    if(this.file){try{fs.unlinkSync(this.file)}catch(e){}this.file=null}
    this.state={};
@@ -40,16 +41,23 @@ class ParkedPlayback{
  close(){this.stop();this.denied=null;this.gearEpoch=(this.gearEpoch||0)+1;this.gear=null;
    if(this.proxy){this.proxy.shutdown().catch(()=>{});this.proxy=null}}
  available(status){return allowed(status,this.gear,clock())}
+ lockReader(command,library){
+   const clip=this.playing;
+   if(!clip||clip.library!==library||clip.volume!==command.volumeToken||clip.id!==command.clipId||
+      !this.state.file||this.state.key!==command.playbackKey||this.key!==command.playbackKey)
+     throw Error('The playing recording changed.');
+   return clip.reader;
+ }
  async releasePlayer(){
    const closed=this.workerClosed;
    this.stop();
    if(closed)await closed;
  }
- update(cmd,status,lib){
+ update(cmd,status,lib,monitorPark){
    const now=clock();
    if(!cmd||!fresh(cmd.beat,now,1800000)||!lib||cmd.volume!==status.volumeToken){
      if(this.key||this.file||this.denied){this.stop();this.denied=null;}
-     if(lib&&status.recordingEnabled===false)this.listen().catch(()=>{});
+     if(monitorPark||lib&&status.recordingEnabled===false)this.listen().catch(()=>{});
      else if(this.proxy||this.gear)this.close();
      this.state={ready:!!lib&&this.available(status)};return;
    }
@@ -78,6 +86,7 @@ class ParkedPlayback{
      this.file='/dev/shm/mgu-video-bv-'+crypto.randomBytes(12).toString('hex')+'.frame';
      const frame=fs.openSync(this.file,'wx+',384);fds.unshift(frame);
      worker=cp.spawn(process.execPath,[path.join(__dirname,'parked-feed.js')],{uid:65534,gid:44,stdio:['ignore','ignore','ignore'].concat(fds,'ipc')});
+     this.playing={library:lib,id:cmd.id,volume:cmd.volume,reader:release};
      this.worker=worker;this.workerClosed=new Promise(resolve=>worker.once('close',resolve));let wrote=false;
      worker.on('message',msg=>{if(epoch===this.epoch&&Number.isFinite(msg.position)&&msg.position>=cmd.seek-.1){
        wrote=true;this.state={key:cmd.key,position:msg.position,quad:msg.quad===true,file:this.file};}});

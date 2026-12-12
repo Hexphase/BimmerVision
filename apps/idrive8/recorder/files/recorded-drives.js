@@ -68,11 +68,23 @@ RecordedDrives.prototype.command = function (command) {
         if(!library||!volume||volume!==context.volumeToken)throw Error("USB drive changed.");
         const clipId=library.id(command.clipId);
         if(command.action==="lockClip"&&typeof command.locked!=="boolean")throw Error("Invalid lock setting.");
-        await self.options.prepareClip();
+        const fromPlayer=command.action==="lockClip"&&command.playbackKey!==undefined;
+        if(!fromPlayer)await self.options.prepareClip();
+        function checkTarget(){
+          const current=self.options.context();
+          if(current.library!==library||current.volumeToken!==volume||!self.options.canEditClip())
+            throw Error("Recording unavailable.");
+        }
         await self.options.mutate(async function(){
-          if(self.options.context().volumeToken!==volume||!self.options.canEditClip())throw Error("Recording unavailable.");
+          checkTarget();
           if(command.action==="deleteClip")await library.remove(clipId);
-          else await library.setLocked(clipId,command.locked);
+          else {
+            const playingReader=fromPlayer?function(){
+              checkTarget();
+              return self.options.playingReader(command,library);
+            }:undefined;
+            await library.setLocked(clipId,command.locked,playingReader);
+          }
         });
         self.clipResult={id:id,ok:true};
         if(self.options.afterChange)await self.options.afterChange().catch(()=>{});

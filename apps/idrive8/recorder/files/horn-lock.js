@@ -18,7 +18,16 @@ HornLocks.prototype.observe=function(e,atUs){
  if(source.indexOf('BDC.HUPE_TASTER')>=0)source='BDC.HUPE_TASTER';
  var old=this.sources[source];if(old&&sampleUs<=old.atUs)return false;this.sources[source]={atUs:sampleUs,pressed:value};if(!old||old.pressed!==value){this.dirty=true;this.pending=true;this.change++;}
  if(!value||old&&old.pressed)return false;
- this.windows.push({timelineId:this.timelineId,startUs:Math.max(0,sampleUs-30000000),endUs:sampleUs+30000000,revision:++this.revision});this.dirty=true;this.pending=true;return true;
+ return this.protectAt(sampleUs);
+};
+// The widget and the physical horn protect whole recordings on the same timeline.
+// A manual request has its own identity; it never changes the horn sensor state.
+HornLocks.prototype.protectAt=function(atUs,requestId){
+ if(requestId && this.windows.some(function(w){return w.widgetRequestId===requestId;}))return false;
+ var window={timelineId:this.timelineId,startUs:Math.max(0,atUs-30000000),endUs:atUs+30000000,revision:++this.revision};
+ if(requestId)window.widgetRequestId=requestId;
+ this.windows.push(window);this.change++;this.dirty=true;this.pending=true;
+ return true;
 };
 HornLocks.prototype.apply=function(m){return apply(m,this.windows);};
 // Called only under Library's serial lock, including before destructive changes.

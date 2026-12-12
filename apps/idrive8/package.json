@@ -1,7 +1,7 @@
 {
   "name": "bimmervision-id8-beta-release",
   "private": true,
-  "version": "0.2.106",
+  "version": "0.2.141",
   "scripts": {
     "build": "node scripts/build-release.js",
     "test": "node --test tests/*.test.js"

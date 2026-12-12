@@ -12,7 +12,8 @@ function Recorder(options){
  this.initialEvents=typeof o.initialEvents==='function'?o.initialEvents:(Array.isArray(o.initialEvents)?function(){return o.initialEvents;}:null);
  if(this.queueLimit<38||!Number.isSafeInteger(this.queueLimit))throw Error('Queue limit too small');if(this.queueLimit>MAX_QUEUE_LIMIT)this.queueLimit=MAX_QUEUE_LIMIT;this.predecessorLease=require('./library').reservePredecessor(this.root);
  this.batchTimer=null;this.batchTarget=Math.min(128*1024,Math.floor(this.queueLimit/4));
- this.ioMetrics={writeGuardUs:0,writeBytes:0,writeCalls:0,writeUs:0,maxWriteUs:0,syncCalls:0,syncUs:0,maxSyncUs:0};
+ this.onWriteFault=o.onWriteFault;
+ this.ioMetrics={writeErrors:0,writeGuardUs:0,writeBytes:0,writeCalls:0,writeUs:0,maxWriteUs:0,syncCalls:0,syncUs:0,maxSyncUs:0};
  this.queue=[];this.queuedBytes=0;this.pendingDrops=0;this.pendingEvents=0;this.dropped=0;this.accepted=0;this.writtenVideoPackets=0;this.lastVideoWriteUs=null;this.sequence=0;this.sessionId=uuid();this.previousId=null;this.current=null;this.running=null;this.stopping=false;this.stopped=false;this.state='Waiting for stream';this.error=null;this.streamBoundary={};this.captureGroups={};this.pendingSequenceGaps=0;this.lastDropUs=0;this.latestAt=0;this.observedGaps=0;this.syncRequested=false;
  var reorder=o.reorderWindow==null?128:o.reorderWindow;var self=this,readySources=new Set();this.units=new rtp.AccessUnits(function(unit){if(typeof o.onVideoReady==='function'&&!readySources.has(unit.ssrc)&&readySources.size<8){readySources.add(unit.ssrc);o.onVideoReady(unit);}},function(e){if(e.reason==='rtp-sequence-gap'){self.observedGaps+=e.packets||0;}self.event(e,e.atUs);},{window:reorder,metadataOnly:true});this.syncTimer=setInterval(function(){if(!self.stopping&&!self.error&&self.current){self.syncRequested=true;self.kick();}},1000);if(this.syncTimer.unref)this.syncTimer.unref();
 }
@@ -114,12 +115,12 @@ Recorder.prototype.drain=async function(){
  }
 };
 Recorder.prototype.finish=async function(reason,atUs){
- if(!this.current)return;var c=this.current,m=c.manifest;if(reason==='segment')this.predecessorLease.protect(c.id);await this.guard.check(c.fd);await this.writeEvent({type:'end',reason:reason},atUs);await this.sync(c.fd);await io.close(c.fd);c.fd=null;
+ if(!this.current)return;var c=this.current,m=c.manifest;if(reason==='segment')this.predecessorLease.protect(c.id);await this.guard.check(c.fd);await this.writeEvent({type:'end',reason:reason},atUs);await this.sync(c.fd);var closing=c.fd;c.fd=null;await io.close(closing);
  m.endMonotonicUs=Math.max(m.endMonotonicUs,atUs);m.durationSeconds=Math.max(0,(m.endMonotonicUs-m.startMonotonicUs)/1000000);m.bytes=c.bytes;m.stopReason=reason;m.complete=true;
  var self=this;async function publish(){if(self.hornLocks)self.hornLocks.apply(m);await self.guard.check();await io.atomicJSON(path.join(c.dir,'manifest.json'),m);await io.syncDir(c.dir);await self.guard.check();await io.rename(c.dir,path.join(self.root,c.id));if(self.library)self.library.invalidateSummary(c.id);await io.syncDir(self.root);self.previousId=c.id;self.current=null;if(self.hornLocks&&m.locked===true&&m.hornLockRevision>0)self.hornLocks.pending=true;}
  if(this.hornLocks)await this.hornLocks.library.lock(publish);else await publish();
 };
-Recorder.prototype.fault=async function(e){clearTimeout(this.batchTimer);clearInterval(this.syncTimer);this.error=String(e&&e.message||e);this.state=e&&e.code==='ENOSPC'?'Storage full':'Drive unavailable';this.queue=[];this.queuedBytes=0;if(this.current&&this.current.fd!=null){try{await io.close(this.current.fd);}catch(ignore){}this.current.fd=null;}};
+Recorder.prototype.fault=async function(e){this.ioMetrics.writeErrors++;var saved=this.onWriteFault&&this.onWriteFault(e);clearTimeout(this.batchTimer);clearInterval(this.syncTimer);this.error=String(e&&e.message||e);this.state=e&&e.code==='ENOSPC'?'Storage full':'Drive unavailable';this.queue=[];this.queuedBytes=0;if(this.current&&this.current.fd!=null){try{await io.close(this.current.fd);}catch(ignore){}this.current.fd=null;}await saved;};
 Recorder.prototype.stop=async function(reason){
  if(this.stopped)return;if(this.stopPromise)return this.stopPromise;this.units.flush();this.stopping=true;clearTimeout(this.batchTimer);clearInterval(this.syncTimer);Object.keys(this.captureGroups).forEach(function(k){this.captureGroups[k].complete=true;},this);this.kick();var self=this;
  this.stopPromise=(async function(){while(self.running)await self.running;if(!self.error&&self.current){try{await self.flushLoss();await self.finish(reason||'stopped',Math.max(self.latestAt,self.nowUs()));}catch(e){await self.fault(e);}}self.predecessorLease.release();self.stopped=true;if(!self.error)self.state='Stopped';})();return this.stopPromise;

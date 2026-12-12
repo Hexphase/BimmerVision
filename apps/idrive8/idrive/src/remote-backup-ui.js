@@ -76,6 +76,11 @@ RemoteBackupUI.prototype.initialize = function () {
       });
     });
   }
+  bind("BACKUP_PHONE", "action", async function () {
+    await self.back();
+    await o.openNativePage("phoneHub", "PHONE_HUB");
+    await o.render();
+  });
   bind("BACKUP_SETUP", "action", function () {
     return self.setup();
   });
@@ -293,7 +298,7 @@ RemoteBackupUI.prototype.render = async function () {
     return;
   }
   await this.text("BACKUP_TITLE", "Remote Backup");
-  await this.text("BACKUP_SETUP", "Setup Remote Backup");
+  await this.text("BACKUP_SETUP", "Set up iDrive backup");
   await this.property("BACKUP_SETUP", "Visible", !configured);
   await this.property("BACKUP_SETUP", "Enabled", true);
   await this.text(
@@ -302,7 +307,6 @@ RemoteBackupUI.prototype.render = async function () {
   );
   await this.property("BACKUP_ACCOUNT", "Visible", configured);
   await this.property("BACKUP_ACCOUNT", "Enabled", configured);
-  await this.text("BACKUP_WIFI_GUIDANCE", "We recommend BimmerVision Web for backups.\nEnable in-car backup only when parked near fast Wi-Fi.");
   var status = b.state || "Set up Google Drive to enable remote backup";
   if (b.remainingDrives != null)
     status += " · " + b.remainingDrives + " drives remaining";

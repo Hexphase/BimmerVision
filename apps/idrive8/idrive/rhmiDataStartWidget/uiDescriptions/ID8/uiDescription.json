@@ -1,0 +1,35 @@
+{
+  "schemaVersion": "1.3.0",
+  "containers": {
+    "500": {
+      "type": "logical",
+      "name": "startWidgetLogical",
+      "components": {
+        "501": {
+          "type": "startWidget",
+          "name": "BIMMERVISION_WIDGET",
+          "properties": {
+            "UUID": {
+              "value": "ede8b9ef-0d82-590f-aa07-b4123c9dabda",
+              "type": "Text"
+            }
+          },
+          "cells": {
+            "Widget": {
+              "value": "LT_Table_OnlineApps_DriveRecorderWidget",
+              "type": "Text"
+            },
+            "SelectionName": {
+              "value": "SID_BV_WIDGET_NAME",
+              "type": "StringId"
+            },
+            "SelectionIcon": {
+              "value": "bimmervision2.png",
+              "type": "ResourceId"
+            }
+          }
+        }
+      }
+    }
+  }
+}

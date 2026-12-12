@@ -10,6 +10,7 @@
   const yieldUI=()=>new Promise(resolve=>setTimeout(resolve,0));
   const rawZip = typeof module === 'object' && module.exports ? require('./raw-zip') : globalThis.BVRawZip;
   const {scan, validHeader} = typeof module === 'object' && module.exports ? require('./recording-metadata') : globalThis.BVRecordingMetadata;
+  const mappingStore = typeof module === 'object' && module.exports ? require('./camera-store').CameraStore : CameraStore;
   const LABEL = 'USB view only, mappings saved this browser';
   const abort = () => new DOMException('USB reading cancelled', 'AbortError');
   function check(signal) { if (signal && signal.aborted) throw abort(); }
@@ -23,9 +24,6 @@
     return UUID.test(id) ? id.toLowerCase() : null;
   }
   function json(value, status = 200) { return new Response(JSON.stringify(value), {status, headers: {'Content-Type': 'application/json'}}); }
-  function validMapping(m) {
-    return m && m.schemaVersion === 1 && m.confirmed === true && ['frontRear', 'leftRight'].includes(m.phase0) && ['frontRear', 'leftRight'].includes(m.phase1) && m.phase0 !== m.phase1 && typeof m.flipHalves === 'boolean';
-  }
   function ranged(blob, range, method) {
     const headers = {'Accept-Ranges': 'bytes', 'Content-Type': 'application/octet-stream'};
     let start = 0, end = blob.size - 1, status = 200;
@@ -50,33 +48,54 @@
       if(++discoveryCount%200===0){await yieldUI();check(signal);}
       const parts = safeParts(path);
       if (!parts || parts.length < 2) continue;
-      const id=recordingId(parts[parts.length-2]);
-      if (!id) continue;
+      const folder = parts[parts.length - 2];
       const dir = parts.slice(0, -1).join('/'), filename = parts[parts.length - 1];
       if (!['manifest.json', 'capture.bvr', 'mapping.json'].includes(filename)) continue;
-      if (!groups.has(dir)) groups.set(dir, {id, directory:parts.slice(1,-1), files: new Map(), handles: new Map(), ambiguous: false});
+      if (!groups.has(dir)) groups.set(dir, {
+        id: recordingId(folder), folder, directory: parts.slice(1, -1),
+        files: new Map(), handles: new Map(), ambiguous: false
+      });
       const group = groups.get(dir);
       if (group.files.has(filename)) group.ambiguous = true;
       group.files.set(filename, file);
       if(handle)group.handles.set(filename,handle);
     }
     const ids = new Map();
-    for (const group of groups.values()) ids.set(group.id.toLowerCase(), (ids.get(group.id.toLowerCase()) || 0) + 1);
-    let count = 0;
+    const candidates = [];
     for (const group of groups.values()) {
+      check(signal);
+      if (!group.id) {
+        const manifestFile = group.files.get('manifest.json');
+        if (!group.files.has('capture.bvr')) continue;
+        try {
+          if (!manifestFile?.size || manifestFile.size > MAX_JSON) throw Error('Missing or invalid manifest');
+          const manifest = JSON.parse(await manifestFile.text());
+          if (typeof manifest?.id !== 'string' || !UUID.test(manifest.id)) throw Error('Invalid recording ID in manifest');
+          group.id = manifest.id.toLowerCase();
+          group.manifest = manifest;
+        } catch (error) {
+          warnings.push(`${group.folder}: ${error.message}`);
+          continue;
+        }
+      }
+      candidates.push(group);
+      ids.set(group.id, (ids.get(group.id) || 0) + 1);
+    }
+    let count = 0;
+    for (const group of candidates) {
       check(signal);
       const mf = group.files.get('manifest.json'), capture = group.files.get('capture.bvr');
       try {
-        if (ids.get(group.id.toLowerCase()) !== 1 || group.ambiguous) throw Error('Duplicate recording ID or ambiguous files');
+        if (ids.get(group.id) !== 1 || group.ambiguous) throw Error('Duplicate recording ID or ambiguous files');
         if (!mf || !capture || mf.size > MAX_JSON || mf.size === 0) throw Error('Missing archive or invalid manifest size');
-        const manifest = JSON.parse(await mf.text());
+        const manifest = group.manifest ?? JSON.parse(await mf.text());
         if (!manifest || !UUID.test(manifest.id) || manifest.id.toLowerCase() !== group.id || manifest.complete !== true || manifest.schemaVersion !== 1 || manifest.format !== 'bvr1') throw Error('Invalid or incomplete recording manifest');
         if (!Number.isSafeInteger(manifest.bytes) || manifest.bytes !== capture.size || capture.size < 16) throw Error('Archive size does not match manifest');
         const header = new Uint8Array(await capture.slice(0, 16).arrayBuffer());
         if (!validHeader(header)) throw Error('Invalid archive header');
         recordings.set(manifest.id.toLowerCase(), {directory:group.directory, manifest, manifestFile:mf, manifestHandle:group.handles.get('manifest.json'), captureHandle:group.handles.get('capture.bvr'), capture, mappingFile: group.files.get('mapping.json'), overview: {route: [], endpoints: null, routeStatus: 'indexing'}});
       } catch (error) { warnings.push(`${group.id}: ${error.message}`); }
-      onProgress({phase: 'catalog', completed: ++count, total: groups.size});
+      onProgress({phase: 'catalog', completed: ++count, total: candidates.length});
       if(count%20===0){await yieldUI();check(signal);}
     }
     let closed = false, lockQueue=Promise.resolve(), revision=0;
@@ -175,14 +194,14 @@
         if (method === 'POST') {
           let mapping;
           try { mapping = JSON.parse(init.body === undefined && request ? await request.text() : init.body); } catch (_) { return json({error: 'Invalid mapping JSON'}, 400); }
-          if (!validMapping(mapping)) return json({error: 'Invalid confirmed camera mapping'}, 400);
-          const value = {schemaVersion: 1, confirmed: true, phase0: mapping.phase0, phase1: mapping.phase1, flipHalves: mapping.flipHalves};
+          const value = mappingStore.valid(mapping) && mappingStore.confirmed(mapping);
+          if (!value) return json({error: 'Invalid confirmed camera mapping'}, 400);
           try { globalThis.localStorage.setItem(key, JSON.stringify(value)); } catch (_) { return json({error: 'Enable browser storage to save this mapping. USB files were not changed.'}, 507); }
           return json(value);
         }
         if (method !== 'GET') return json({error: 'USB view only'}, 403);
-        try { const value = JSON.parse(globalThis.localStorage.getItem(key)); if (validMapping(value)) return json(value); } catch (_) {}
-        if (record.mappingFile && record.mappingFile.size <= MAX_JSON) { try { const value = JSON.parse(await record.mappingFile.text()); if (validMapping(value)) return json(value); } catch (_) {} }
+        try { const value = JSON.parse(globalThis.localStorage.getItem(key)); if (mappingStore.valid(value)) return json(value); } catch (_) {}
+        if (record.mappingFile && record.mappingFile.size <= MAX_JSON) { try { const value = JSON.parse(await record.mappingFile.text()); if (mappingStore.valid(value)) return json(value); } catch (_) {} }
         return json({error: 'No confirmed camera mapping'}, 404);
       }
     };
@@ -215,7 +234,7 @@
         if(++visited%100===0){options.onProgress?.({phase:'discovery',message:'Finding your recordings…'});await yieldUI();check(options.signal);}
         if (!safeParts(name)) continue;
         if (child.kind === 'directory') {
-          if (depth === 0 || name === 'BimmerVision' || name === 'BimmerVision-iD8-Beta' || name === 'Library' || recordingId(name)) await walk(child, prefix + name + '/', depth + 1);
+          await walk(child, prefix + name + '/', depth + 1);
         } else if (['manifest.json', 'capture.bvr', 'mapping.json'].includes(name)) entries.push({path: prefix + name, file: await child.getFile(), handle: child});
       }
     }

@@ -3,6 +3,8 @@
  * Encodes selected camera view + telemetry HUD into standard MP4 on device.
  * Triggers native iOS Share Sheet ("Save Video" to Camera Roll) with zero car server CPU load.
  */
+const ExportCameraStore = typeof module !== 'undefined' && module.exports ? require('./camera-store').CameraStore : CameraStore;
+
 class ClipExporter {
   static recordedTime(manifest, seconds) {
     const targetUs = manifest?.startMonotonicUs + seconds * 1e6;
@@ -27,17 +29,19 @@ class ClipExporter {
 
   // Select source images at the export timestamp, isolated by recorded mode
   // boundaries. No camera selection may crop or omit a takeover image.
-  _cameraFramesAt(time, bitmaps = this.player?.decodedFrames) {
+  _cameraFramesAt(time, bitmaps = this.player?.decodedFrames, mapping = ExportCameraStore.at(this.player?.cameraMapping, time)) {
     const player=this.player,units=player?.accessUnits || [];
     const cameraView=player?.parser?.getCameraViewAtTime?.(time,player?.manifest?.startMonotonicUs) || null;
     const result={cameraView,rawFrame:null,fr:null,lr:null};
     if(!units.length)return cameraView ? result : null;
     let lo=0,hi=units.length-1,index=-1;
     while(lo<=hi){const mid=(lo+hi)>>1;if(units[mid].time<=time){index=mid;lo=mid+1;}else hi=mid-1;}
-    const p0Fr=player.cameraMapping?.phase0!=='leftRight';
+    const p0Fr = mapping.phase0 !== 'leftRight';
     const seen=new Set();
     for(let i=index;i>=Math.max(0,index-12);i--){
-      const unit=units[i];if(cameraView && unit.atUs<cameraView.atUs)break;
+      const unit=units[i];
+      if (cameraView && unit.atUs < cameraView.atUs) break;
+      if (!cameraView?.single && Math.round(unit.time * 1e6) < mapping.atUs) break;
       const frame=unit.damaged?null:bitmaps?.get(unit.index);
       if(cameraView?.single){
         if(unit.damaged || frame){result.rawFrame=frame || null;break;}
@@ -354,7 +358,7 @@ class ClipExporter {
           if (player._nativePairs && player._nativePairs.length >= 2) {
             player._nativePairs[0].getContext('2d').drawImage(nativeVideo, 0, 0, 1280, 480, 0, 0, 1280, 480);
             player._nativePairs[1].getContext('2d').drawImage(nativeVideo, 0, 480, 1280, 480, 0, 0, 1280, 480);
-            const p0FrNative = mapping.phase0 === 'frontRear';
+            const p0FrNative = ExportCameraStore.at(mapping, time).phase0 !== 'leftRight';
             player.lastFrFrame = player._nativePairs[p0FrNative ? 0 : 1];
             player.lastLrFrame = player._nativePairs[p0FrNative ? 1 : 0];
           }
@@ -389,7 +393,7 @@ class ClipExporter {
           }
         }
 
-        const cameraFrames=this._cameraFramesAt(time,bitmaps);
+        const cameraFrames=this._cameraFramesAt(time,bitmaps,ExportCameraStore.at(mapping,time));
 
         this.renderFrame(canvas, {
           view: view,
@@ -560,7 +564,6 @@ class ClipExporter {
     const originalTime=player.currentTime,wasPlaying=player.isPlaying;
     if(!nativeVideo)player.pause?.();
     const mapping = { ...(player.cameraMapping || {}) };
-    const p0FrNative = mapping.phase0 === 'frontRear';
     const frameDelayMs = 1000 / fps;
 
     let playedSmoothly = false;
@@ -603,6 +606,7 @@ class ClipExporter {
             if (player._nativePairs && player._nativePairs.length >= 2) {
               player._nativePairs[0].getContext('2d').drawImage(nativeVideo, 0, 0, 1280, 480, 0, 0, 1280, 480);
               player._nativePairs[1].getContext('2d').drawImage(nativeVideo, 0, 480, 1280, 480, 0, 0, 1280, 480);
+              const p0FrNative = ExportCameraStore.at(mapping, curTime).phase0 !== 'leftRight';
               player.lastFrFrame = player._nativePairs[p0FrNative ? 0 : 1];
               player.lastLrFrame = player._nativePairs[p0FrNative ? 1 : 0];
             }
@@ -658,6 +662,7 @@ class ClipExporter {
             if (player._nativePairs && player._nativePairs.length >= 2) {
               player._nativePairs[0].getContext('2d').drawImage(nativeVideo, 0, 0, 1280, 480, 0, 0, 1280, 480);
               player._nativePairs[1].getContext('2d').drawImage(nativeVideo, 0, 480, 1280, 480, 0, 0, 1280, 480);
+              const p0FrNative = ExportCameraStore.at(mapping, time).phase0 !== 'leftRight';
               player.lastFrFrame = player._nativePairs[p0FrNative ? 0 : 1];
               player.lastLrFrame = player._nativePairs[p0FrNative ? 1 : 0];
             }
@@ -760,11 +765,12 @@ class ClipExporter {
     const w = targetCanvas.width || exportW;
     const h = targetCanvas.height || exportH;
     const view = options.view || 'quad';
-    const frames=options.cameraFrames ?? this._cameraFramesAt(options.time ?? this.player?.currentTime ?? 0);
+    const time = options.time ?? this.player?.currentTime ?? 0;
+    const mapping = ExportCameraStore.at(options.mapping || this.player?.cameraMapping, time);
+    const frames=options.cameraFrames ?? this._cameraFramesAt(time, undefined, mapping);
     const cameraView=frames?.cameraView;
     const fr = frames ? frames.fr : options.fr;
     const lr = frames ? frames.lr : options.lr;
-    const mapping = options.mapping || (this.player ? this.player.cameraMapping : { phase0: 'frontRear', flipHalves: false });
     const x0 = mapping?.flipHalves ? 640 : 0;
     const x1 = mapping?.flipHalves ? 0 : 640;
 

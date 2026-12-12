@@ -1,6 +1,6 @@
 'use strict';
 var fs=require('fs'),path=require('path'),crypto=require('crypto');
-var message='iDrive 8 Beta. Camera compatibility is being tested.\nReport your results in About.\nTurn off other third-party apps that use the cameras.\nThey can interfere with recording and prevent\nBimmerVision from capturing all camera views.';
+var message='iDrive 8 Beta. Camera compatibility is being tested.\nReport your results in Settings & Help.\nTurn off other third-party apps that use the cameras.\nThey can interfere with recording and prevent\nBimmerVision from capturing all camera views.';
 function Notice(directory,owner){this.directory=directory;this.owner=owner;this.file=path.join(directory,'camera-conflict-notice.json');}
 Notice.prototype.checkDirectory=function(){var s=fs.lstatSync(this.directory);if(!s.isDirectory()||s.isSymbolicLink()||s.uid!==this.owner||(s.mode&511)!==448)throw Error('Unsafe notice directory');};
 Notice.prototype.pending=function(){

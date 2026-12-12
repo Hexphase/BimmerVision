@@ -1,5 +1,5 @@
 'use strict';
-var path=require('path'),io=require('./io');
+var path=require('path'),io=require('./io'),sleep=require('./recording-sleep');
 var NAMES=['speed','brake','accelerator','blinker','latitude','longitude','steeringAngleDeg','horn'];
 async function profileFile(source,root){
  var name=source.name.replace(/\./g,'_')+'.json',original=path.join(source.dir,name);
@@ -23,8 +23,15 @@ Telemetry.prototype.take=function(source,reading,atUs){
   return;
  }
  if(reading){if(kind==='speed'||(kind==='pace'&&typeof reading.speed==='number'&&isFinite(reading.speed)))values.speed={value:reading.speed,unit:reading.speedUnit};if(kind==='horn')values.horn={value:reading.horn};if(kind==='brake')values.brake={value:reading.braking};if(kind==='gas')values.accelerator={value:reading.accelerator};if(kind==='indicator')values.blinker={value:reading.indicator};if(kind==='position'){values.latitude={value:reading.latitude,unit:'deg'};values.longitude={value:reading.longitude,unit:'deg'};}if(kind==='steering')values.steeringAngleDeg={value:reading.degrees,unit:'deg',valid:reading.valid===true};}
- if(!reading){Object.keys(this.fields).forEach(function(k){if(self.fields[k].source===sourceName)self.fields[k].valid=false;});if(this.unclassified[kind]==null||atUs-this.unclassified[kind]>2000000){this.unclassified[kind]=atUs;this.onEvent({type:'telemetry-unclassified',source:sourceName,kind:kind,reason:'OEM value did not match validated profile'},atUs);}}
- Object.keys(values).forEach(function(k){var v=values[k],good=v.value!==undefined&&v.value!==null&&(typeof v.value!=='number'||isFinite(v.value));self.fields[k]={value:good?v.value:null,atUs:atUs,valid:good&&v.valid!==false,source:sourceName};if(v.unit)self.fields[k].unit=v.unit;});
+ if(!reading){Object.keys(this.fields).forEach(function(k){if(self.fields[k].source===sourceName){
+   self.fields[k].valid=false;
+   if(k==='speed')self.sleepSpeed=null;
+  }});if(this.unclassified[kind]==null||atUs-this.unclassified[kind]>2000000){this.unclassified[kind]=atUs;this.onEvent({type:'telemetry-unclassified',source:sourceName,kind:kind,reason:'OEM value did not match validated profile'},atUs);}}
+ Object.keys(values).forEach(function(k){var v=values[k],good=v.value!==undefined&&v.value!==null&&(typeof v.value!=='number'||isFinite(v.value));self.fields[k]={value:good?v.value:null,atUs:atUs,valid:good&&v.valid!==false,source:sourceName};if(v.unit)self.fields[k].unit=v.unit;
+  if(k==='speed'){
+   var speed=self.fields[k];
+   self.sleepSpeed=Object.assign({},speed,{sinceUs:sleep.validSpeed(speed,atUs)&&speed.value===0?sleep.continuousSince(self.sleepSpeed,atUs):null});
+  }});
  this.onEvent({type:'telemetry',fields:this.snapshot(atUs)},atUs);
 };
 function timeout(promise,ms,label){return new Promise(function(resolve,reject){var timer=setTimeout(function(){var e=Error(label+' timed out');e.ambiguousSubscription=/ subscribe$/.test(label);reject(e);},ms);Promise.resolve(promise).then(function(v){clearTimeout(timer);resolve(v);},function(e){clearTimeout(timer);reject(e);});});}

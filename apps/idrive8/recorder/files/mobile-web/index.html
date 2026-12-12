@@ -9,7 +9,7 @@
   <meta name="theme-color" content="#0b0b0c">
   <title>BimmerVision iDrive 8 Beta</title>
   <link rel="icon" type="image/x-icon" href="assets/bimmervision.ico">
-  <link rel="stylesheet" href="style.css?v=export-picker-contrast-1">
+  <link rel="stylesheet" href="style.css?v=advanced-calibration-1">
   <link rel="stylesheet" href="mobile.css?v=web-020">
   <link rel="stylesheet" href="hosted.css?v=usb-lock-prompt-1">
   <link rel="stylesheet" href="driving-view.css?v=compact-driving-header-1">
@@ -18,7 +18,7 @@
   <link rel="stylesheet" href="homepage.css?v=usb-folder-control-1">
   <link rel="stylesheet" href="remote-backup-page.css?v=backup-workspace-1">
   <link rel="stylesheet" href="welcome.css?v=usb-lock-prompt-1">
-  <link rel="stylesheet" href="dashboard.css?v=overview-clip-touch-1">
+  <link rel="stylesheet" href="dashboard.css?v=drive-tools-1">
 </head>
 <body class="mobile-redesign" data-source-readonly="false" data-screen="library">
   <main id="sourceScreen" class="source-screen" aria-labelledby="sourceTitle">
@@ -57,7 +57,7 @@
         </header>
 
         <nav class="dashboard-actions" aria-label="BimmerVision actions">
-            <a href="https://github.com/Hexphase/BimmerVision/releases/tag/id8-v0.2.106" class="dashboard-action dashboard-download">
+            <a href="https://github.com/Hexphase/BimmerVision/releases?q=id8-v" class="dashboard-action dashboard-download">
               <svg class="dashboard-action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M5 16v4h14v-4"/></svg>
               <span class="dashboard-action-copy"><strong>Get the Car App</strong><small>Download on GitHub</small></span>
               <svg class="dashboard-chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 18 6M7 6h11v11"/></svg>
@@ -127,11 +127,11 @@
         </header>
         <div class="dashboard-sheet-body source-workspace">
           <section id="homeAbout" class="home-about" hidden>
-            <p class="dashboard-sheet-description">BMW’s built-in Drive Recorder on iDrive 7 saves short clips. BimmerVision adds continuous dashcam recording using the cameras already in your BMW.</p>
+            <p class="dashboard-sheet-description">The iDrive 8 beta uses the cameras already in your BMW for continuous recording.</p>
             <dl>
               <div>
                 <dt>Record continuously to USB</dt>
-                <dd>On compatible iDrive 7 BMWs, the car app records up to four camera views directly to a USB drive. Pressing the horn protects footage from just before and after the honk. BimmerVision records independently of BMW Drive Recorder and has been tested with the factory feature disabled. Recording on a BMW without a Drive Recorder subscription is still unverified.</dd>
+                <dd>On compatible x86-64 iDrive 8 BMWs with Surround View, the beta can record up to four views to USB. Check the saved views on your car. Horn protection depends on the signals your car provides.</dd>
               </div>
               <div>
                 <dt>See what the cameras alone can’t show</dt>
@@ -146,7 +146,7 @@
                 <dd>Export a video to share, or use Remote Backup to save the original recordings to your Google Drive.</dd>
               </div>
             </dl>
-            <a class="source-primary" href="https://github.com/Hexphase/BimmerVision/releases/tag/id8-v0.2.106">Get the Car App</a>
+            <a class="source-primary" href="https://github.com/Hexphase/BimmerVision/releases?q=id8-v">Get the Car App</a>
           </section>
           <nav id="sourceList" aria-label="Recording sources">
             <button type="button" id="openCarRecordings" class="source-row">
@@ -171,7 +171,7 @@
             </button>
           </nav>
       <section id="carConnection" class="home-connect" hidden>
-        <p>Open Connect Phone in iDrive. If pairing is required, enter the eight-digit code shown there.</p>
+        <p>Open Phone &amp; Transfers in iDrive and select Connect Phone. If pairing is required, enter the eight-digit code shown there.</p>
         <form id="carConnectForm">
           <label for="carCode">Pairing code</label>
           <input id="carCode" name="carCode" type="text" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" autocomplete="off">
@@ -326,6 +326,13 @@
           <img src="assets/chevron.svg" width="22" height="22" alt="">
         </button>
             <h2 id="driveOverviewSheetTitle">Drive overview</h2>
+            <details class="overview-drive-menu">
+              <summary aria-label="Drive actions">•••</summary>
+              <div class="overview-drive-menu-items">
+                <button type="button" data-open-overview=".overview-stats">More drive stats</button>
+                <button type="button" data-open-overview=".overview-manage">Manage drive</button>
+              </div>
+            </details>
           </header>
           <div class="drive-overview-stage">
           <section class="home-trip-stats overview-trip-summary" aria-labelledby="overviewTitle">
@@ -414,6 +421,10 @@
           <!-- Segments / Recordings in this Drive -->
           <div class="drive-segments-box">
             <div class="drive-segments-heading"><h3 class="segments-header" tabindex="-1"><span class="overview-section-label"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h15v13H5zM2 8v12h15m-6-13 5 3.5-5 3.5z"/></svg><span>Clips</span></span></h3><button id="overviewBackupBtn" class="clip-row-backup" type="button" disabled hidden>Send entire drive to Remote Backup</button></div>
+            <label class="overview-recordings-filter">Show recordings
+              <select id="overviewClipFilter"><option value="all">All</option><option value="locked">Locked</option></select>
+            </label>
+            <p id="overviewNoLocked" hidden>No locked recordings in this drive.</p>
             <div id="driveSegmentsList" class="segments-list">
               <!-- Dynamically populated -->
             </div>
@@ -553,6 +564,7 @@
                   <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4zM9 13a3 3 0 1 0 6 0 3 3 0 0 0-6 0z"/></svg>
                   <strong>Four-camera view unavailable</strong>
                   <p id="cameraViewUnavailableReason"></p>
+                  <button id="takeoverCalibrationBtn" class="identify-action-btn" type="button">Advanced Calibration</button>
                 </div>
               </section>
               <section id="drivingViewPanel" class="panel-card driving-panel" data-state="empty" aria-label="Driving visualization">
@@ -797,11 +809,11 @@
   </div>
 
   <!-- Camera Identity & Calibration Modal (Matches Mac/Windows Desktop Dialog) -->
-  <div id="identifyModal" class="modal-backdrop">
+  <div id="identifyModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="identifyModalTitle" inert>
     <div class="modal-sheet" style="max-width: 680px;">
       <div class="modal-header">
         <div style="display:flex;align-items:center;gap:10px;">
-          <h2 class="modal-title">Camera Identity</h2>
+          <h2 class="modal-title" id="identifyModalTitle">Camera Identity</h2>
           <span id="identifyPromptBadge" class="identify-prompt-badge" style="display:none;">First Playback</span>
         </div>
         <button id="closeIdentifyBtn" class="modal-close-btn" aria-label="Close camera identity"><svg class="" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
@@ -814,20 +826,38 @@
 
         <p id="identifySaveStatus" class="identify-save-status" role="status" aria-live="polite"></p>
 
-        <!-- Live Raw Side-by-Side Preview Canvas with Split Markers -->
-        <div class="identify-canvas-box">
-          <canvas id="identifyCanvas" width="1280" height="480"></canvas>
-          <div class="identify-canvas-labels">
-            <span id="identifyLeftLabel" class="identify-label-badge">LEFT HALF (640×480)</span>
-            <span id="identifyRightLabel" class="identify-label-badge">RIGHT HALF (640×480)</span>
+        <div id="advancedCalibrationControls" hidden>
+          <label for="calibrationCheckpoint">Review checkpoints</label>
+          <select id="calibrationCheckpoint"></select>
+          <label for="calibrationScrubber">Recording position <output id="calibrationTime"></output></label>
+          <input id="calibrationScrubber" type="range" min="0" step="any" value="0">
+          <div class="calibration-frame-buttons">
+            <button class="identify-action-btn" id="calibrationPreviousFrame" type="button">Previous frame</button>
+            <button class="identify-action-btn" id="calibrationNextFrame" type="button">Next frame</button>
           </div>
         </div>
 
-        <div id="identifyInfoPill" class="identify-info-pill">
-          Loading frame metadata...
+        <div class="calibration-previews">
+          <div class="identify-canvas-box">
+            <canvas id="identifyCanvas" width="1280" height="480" aria-label="Source pair preview"></canvas>
+            <div class="identify-canvas-labels" id="identifyLabels">
+              <span id="identifyLeftLabel" class="identify-label-badge">LEFT HALF (640×480)</span>
+              <span id="identifyRightLabel" class="identify-label-badge">RIGHT HALF (640×480)</span>
+            </div>
+          </div>
+          <div class="identify-canvas-box" id="identifyAlternatePreview" hidden>
+            <canvas id="identifyAlternateCanvas" width="1280" height="480" aria-label="Alternate source pair preview"></canvas>
+            <div class="identify-canvas-labels">
+              <span id="identifyAlternateLeftLabel" class="identify-label-badge"></span>
+              <span id="identifyAlternateRightLabel" class="identify-label-badge"></span>
+            </div>
+          </div>
         </div>
 
-        <div class="identify-actions-grid">
+        <button id="identifyInfoPill" type="button" class="identify-info-pill">Loading frame metadata…</button>
+        <p id="calibrationFrameStatus" class="identify-save-status" role="status" hidden></p>
+
+        <div class="identify-actions-grid" id="identifyActions">
           <button id="assignFrontRearBtn" class="identify-action-btn">
             Front / Rear Pair
           </button>
@@ -842,7 +872,9 @@
           </button>
         </div>
 
-        <div style="display: flex; gap: 10px;">
+        <button id="openAdvancedCalibration" class="identify-action-btn" type="button">Advanced Calibration</button>
+        <div class="calibration-footer">
+          <button id="cancelAdvancedCalibration" class="identify-action-btn" type="button" hidden>Cancel</button>
           <button id="resetIdentifyBtn" class="identify-action-btn" style="flex: 1; background: transparent; border-color: rgba(255,255,255,0.1);">
             Reset Default
           </button>
@@ -944,7 +976,8 @@
   <script src="raw-download.js?v=web-020"></script>
   <script src="raw-zip.js?v=web-020"></script>
   <script src="recording-metadata.js?v=drive-metadata-1"></script>
-  <script src="local-source.js?v=usb-lock-prompt-1"></script>
+  <script src="camera-store.js?v=advanced-calibration-1"></script>
+  <script src="local-source.js?v=drive-tools-1"></script>
   <script src="google-drive-backup.js?v=drive-backup-3"></script>
   <script src="welcome.js?v=drive-overview-sheet-1"></script>
   <script src="source-controller.js?v=usb-lock-prompt-1"></script>
@@ -960,16 +993,15 @@
   <script src="sedan-selector.js?v=camera-sheet-1"></script>
   <script src="drive-timeline.js?v=telemetry-card-1"></script>
   <script src="speed-limit-client.js?v=web-020"></script>
-  <script src="player.js?v=live-view-1"></script>
-  <script src="exporter.js?v=video-save-2"></script>
-  <script src="camera-store.js?v=web-020"></script>
+  <script src="player.js?v=advanced-calibration-1"></script>
+  <script src="exporter.js?v=advanced-calibration-1"></script>
   <script src="release-checker.js?v=web-020"></script>
   <script src="catalog-refresh.js?v=web-020"></script>
   <script src="recording-notice.js?v=web-020"></script>
   <script src="playback-layout.js?v=clip-controls-2"></script>
   <script src="recording-navigation.js?v=workspace-1"></script>
   <script src="recording-backup-action.js?v=remote-backup-77"></script>
-  <script src="app.js?v=video-save-2"></script>
+  <script src="app.js?v=drive-tools-1"></script>
   <script src="remote-backup-page.js?v=playback-action-cards-1"></script>
 </body>
 </html>

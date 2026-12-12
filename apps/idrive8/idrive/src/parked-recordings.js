@@ -71,7 +71,7 @@ class ParkedRecordings{
    this.display.onTouch=(phase,x,y)=>{
      if(phase!==3||!this.active||!this.clip||!this.owner.visible||this.owner.nativePage!=='PARKED_VIDEO')return;
      const box=this.display.embed;
-     if(!box||y>box.h)return;
+     if(!box||x<0||x>box.w||y<0||y>box.h)return;
      if(y<box.h-96){
        if((this.owner.desk().parkedPlayback||{}).quad!==true)return;
        const tile=require('./embedded-playback').tileAt(box,x,y);
@@ -79,11 +79,16 @@ class ParkedRecordings{
        else if(tile!==null)this.tile=tile;
        this.owner.render().catch(this.owner.report);return;
      }
+     const bar=video.transport(box.w);
+     if(x>=bar.lock-8&&x<=bar.lock+84){
+       if(!this.clip.locked)this.chooseAction(this.clip,'PROTECT').catch(this.owner.report);
+       return;
+     }
      clearTimeout(this.dialTimer);
      this.dialTarget=null;
      if(x<135){
        this.toggle()
-     }else if(x>=145)this.play(this.clamp((x-160)/(box.w-220)*this.clip.duration),this.paused);
+     }else if(x>=bar.start-15&&x<=bar.end+15&&bar.end>bar.start)this.play(this.clamp((x-bar.start)/(bar.end-bar.start)*this.clip.duration),this.paused);
      this.owner.render().catch(this.owner.report);
    };
  }
@@ -105,7 +110,7 @@ class ParkedRecordings{
      o.listen(o.component(prefix+'_'+action),'action',()=>{
        if(!this.active||!o.visible||this.pending||this.confirming)return;
        if(o.nativePage!==(prefix==='VIDEO'?'PARKED_VIDEO':'PARKED_RECORDINGS'))return;
-       const target=this.clip||this.highlight;
+       const target=prefix==='VIDEO'?this.clip:this.clip||this.highlight;
        if(target)this.chooseAction(target,action).catch(o.report);
      });
    }
@@ -125,9 +130,20 @@ class ParkedRecordings{
    on('PLAY_BACK','action',()=>{if(!this.clip)return o.back();this.resetClip();this.beat();return o.render()});
    on('PARKED_RECORDINGS','visible',e=>{if(e&&!e.visible){this.leave();o.visible=false;o.nativePage=null;o.page='home';o.cache={}}});
  }
+ displayedClip(desk){
+   const st=desk.parkedPlayback||{},age=now()-desk.heartbeatMonotonicUs;
+   return !!(this.clip&&desk.drive&&age>=0&&age<1800000&&desk.recordingsAvailable===true&&desk.recordingEnabled===false&&
+     this.volume===desk.volumeToken&&st.key===this.key&&st.file&&st.file===(this.fallback?this.shown:this.display.boundFile));
+ }
  async chooseAction(target,action){
    const o=this.owner;
-   if(!this.clips.includes(target)||o.desk().volumeToken!==this.volume)return;
+   const desk=o.desk();
+   if(!this.active||this.pending||this.confirming||!this.clips.includes(target)||desk.volumeToken!==this.volume)return;
+   if(action!=='DELETE'&&target===this.clip&&(o.nativePage==='PARKED_VIDEO'||this.fallback)){
+     if(!this.displayedClip(desk))return;
+     this.submit(target,'lockClip',this.key);
+     await o.render();return;
+   }
    if(action==='DELETE'&&target.locked)return;
    if(action==='DELETE')this.confirming=target;
    this.highlight=target;this.note='';
@@ -138,9 +154,10 @@ class ParkedRecordings{
    if(action==='LOCK')this.submit(target,'lockClip');
    await o.render();
  }
- submit(target,action){
+ submit(target,action,playbackKey){
    if(this.pending||!this.active||this.owner.desk().volumeToken!==this.volume)return;
    const command={id:crypto.randomBytes(16).toString('hex'),volumeToken:this.volume,clipId:target.id,action:action,locked:!target.locked};
+   if(playbackKey)command.playbackKey=playbackKey;
    this.pending=command;this.note=action==='deleteClip'?'Deleting recording…':'Updating recording…';
    this.owner.update({driveCommand:command});
  }
@@ -148,6 +165,7 @@ class ParkedRecordings{
    const cmd=this.pending;
    if(!cmd||!result||result.id!==cmd.id)return;
    this.pending=null;
+   if(this.volume!==cmd.volumeToken||this.owner.desk().volumeToken!==cmd.volumeToken)return;
    if(!result.ok){this.note=result.message||'Recording could not be updated.';return}
    if(cmd.action==='deleteClip'){
      this.clips=this.clips.filter(c=>c.id!==cmd.clipId);
@@ -166,12 +184,16 @@ class ParkedRecordings{
    this.leave();const o=this.owner,desk=o.desk();this.volume=desk.volumeToken;this.pending=null;this.confirming=null;this.highlight=null;this.clips=[];this.page=0;this.cache={};this.resetClip();
    await o.openNativePage('recordings','PARKED_RECORDINGS');this.active=true;this.loading=true;this.note='';
    this.beat();await o.render();const token=this.volume;
-   try{if(desk.drive&&desk.drive.mount)this.clips=await list(path.join(desk.drive.mount,'BimmerVision'),()=>this.active&&this.volume===token)}
+   try{if(desk.drive&&desk.drive.mount)this.clips=await list(path.join(desk.drive.mount,'BimmerVision-iD8-Beta'),()=>this.active&&this.volume===token)}
    catch(e){this.note='USB recordings unavailable.'}finally{this.loading=false}
    if(this.active)await o.render();
  }
+ lockState(){
+   if(this.pending&&this.pending.clipId===this.clip.id&&this.pending.action==='lockClip')return 'pending';
+   return this.clip.locked?'locked':'open';
+ }
  drawControls(position,seekFocus){
-   video.redraw(this.display,position/this.clip.duration,this.paused,false,this.tile,seekFocus);
+   video.redraw(this.display,position/this.clip.duration,this.paused,false,this.tile,seekFocus,this.lockState());
  }
  clamp(position){return Math.max(0,Math.min(this.clip.duration-.1,position))}
  toggle(){const st=this.owner.desk().parkedPlayback||{};
@@ -191,11 +213,13 @@ class ParkedRecordings{
  async render(){
    const desk=this.owner.desk(),st=desk.parkedPlayback||{},clip=this.clip;
    this.finishAction(desk.clipResult);
-   const target=clip||this.highlight;
+   const videoPage=this.owner.nativePage==='PARKED_VIDEO';
+   const target=videoPage?clip:clip||this.highlight;
    const actionable=!!target&&!this.pending&&!this.confirming&&desk.recordingsAvailable===true&&this.volume===desk.volumeToken;
-   const prefix=this.owner.nativePage==='PARKED_VIDEO'?'VIDEO':'LIST';
+   const prefix=videoPage?'VIDEO':'LIST';
+   const playing=clip&&(videoPage||this.fallback);
    await this.text(prefix+'_LOCK',target&&target.locked?'Unlock recording':'Lock recording');
-   await this.property(prefix+'_LOCK','Enabled',actionable);
+   await this.property(prefix+'_LOCK','Enabled',actionable&&(!playing||this.displayedClip(desk)));
    await this.property(prefix+'_DELETE','Enabled',actionable&&!target.locked);
    await this.property('CLIP_CANCEL','Visible',!!this.confirming);
    await this.property('CLIP_CONFIRM','Visible',!!this.confirming);
@@ -221,12 +245,13 @@ class ParkedRecordings{
    if(slider&&this.step!==step){this.step=step;await slider.setStepValue(step)}
    const elapsed=time(pos)+' / '+time(clip.duration);
    if(slider&&elapsed!==this.elapsed){this.elapsed=elapsed;await slider.setValue(0,'TextDescription',elapsed,'Text')}
-   if(this.owner.nativePage==='PARKED_VIDEO'&&message){
-     this.resetClip();this.beat();await this.owner.openNativePage('recordings','PARKED_RECORDINGS');this.note=message;return;
+   if(this.owner.nativePage==='PARKED_VIDEO'&&(st.message||!desk.drive)){
+     this.resetClip();this.beat();await this.owner.openNativePage('recordings','PARKED_RECORDINGS');this.note=st.message||message;return;
    }
-   if(this.owner.nativePage==='PARKED_VIDEO'&&this.display.boundFile&&(st.key!==this.key||!st.file)&&!message){
+   if(this.owner.nativePage==='PARKED_VIDEO'&&this.display.boundFile&&(st.key!==this.key||!st.file)){
      await this.text('VIDEO_TITLE','Seeking   '+elapsed);
-     this.drawControls(pos,true);return;
+     if(this.clip===clip&&this.owner.nativePage==='PARKED_VIDEO')this.drawControls(pos,true);
+     return;
    }
    if(!this.active||!this.clip||st.key!==this.key||!st.file||!/^\/dev\/shm\/mgu-video-bv-[0-9a-f]{24}\.frame$/.test(st.file))return;
    const epoch=this.key,age=now()-desk.heartbeatMonotonicUs;
@@ -242,8 +267,9 @@ class ParkedRecordings{
        if(this.owner.nativePage!=='PARKED_VIDEO')return;
        if(!st.quad)this.tile=null;
        const hint=st.quad?(this.tile===null?'Tap a camera':'Tap for all cameras'):'';
-       await this.text('VIDEO_TITLE',date(clip,this.owner.displayTimeZone,desk.dashboardOffsetMinutes)+'   '+elapsed+(hint?'   ·   '+hint:''));
-       video.present(this.display,st.file,pos/clip.duration,this.paused,st.ended,this.tile,preview);
+       await this.text('VIDEO_TITLE',(this.note||date(clip,this.owner.displayTimeZone,desk.dashboardOffsetMinutes))+'   '+elapsed+(hint?'   ·   '+hint:''));
+       if(this.key!==epoch||this.owner.nativePage!=='PARKED_VIDEO'||!this.owner.visible)return;
+       video.present(this.display,st.file,pos/clip.duration,this.paused,st.ended,this.tile,preview,this.lockState());
        return;
      }
      if((this.display.caps&272)!==272)throw Error('Renderer needs NV12 video support');

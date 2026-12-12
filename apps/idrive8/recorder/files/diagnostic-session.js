@@ -32,12 +32,13 @@ function resources(){
  }
  if(unavailable.length)result.unavailable=unavailable;return result;
 }
-function DiagnosticSession(options){var o=options||{};this.now=o.nowMs||Date.now;this.enabled=o.enabled===true;this.targetMount=null;this.targetGuard=null;this.logger=null;this.mount=null;this.detaching=null;this.signature=null;this.lastTransition=-Infinity;this.lastHealth=-Infinity;this.lastEvent=-Infinity;this.eventWindow=0;this.closed=false;this.flushTimer=null;this.backgroundFlush=null;this.lastFlush=-Infinity;this.lastApps=-Infinity;this.pressure=new headUnit.Pressure();this.resourceWarning="";this.lastResourceSample=-Infinity;}
+function DiagnosticSession(options){var o=options||{};this.now=o.nowMs||Date.now;this.enabled=o.enabled===true;this.targetMount=null;this.targetGuard=null;this.logger=null;this.mount=null;this.detaching=null;this.signature=null;this.lastTransition=-Infinity;this.lastHealth=-Infinity;this.lastEvent=-Infinity;this.eventWindow=0;this.closed=false;this.flushTimer=null;this.backgroundFlush=null;this.lastFlush=-Infinity;this.lastApps=-Infinity;this.appResources=o.appResources;this.appSampler=null;this.appWork=null;this.pressure=new headUnit.Pressure();this.resourceWarning="";this.lastResourceSample=-Infinity;}
 DiagnosticSession.prototype.startLogger=function(){
  if(!this.enabled||this.closed||this.detaching||this.logger||!this.targetMount)return;
  var self=this,guard=this.targetGuard;this.mount=this.targetMount;
  this.logger=new DiagnosticLog({directory:path.join(this.mount,'BimmerVision-iD8-Beta-Logs'),check:async function(){if(!self.enabled)throw Error('Recording disabled');await guard.check();if(!self.enabled)throw Error('Recording disabled');}});
  this.signature=null;this.lastTransition=this.lastHealth=this.lastEvent=-Infinity;this.eventWindow=0;this.lastFlush=-Infinity;this.lastApps=-Infinity;
+ this.appSampler=(process.platform==='linux'||this.appResources)?new headUnit.AppSampler(this.appResources):null;
  this.logger.log('session-start',{schemaVersion:1,version:text(version)});
 };
 DiagnosticSession.prototype.attach=function(mount,guard){
@@ -68,14 +69,22 @@ DiagnosticSession.prototype.observe=function(status){
    if(this.logger.log('health',{state:state,resourceWarning:this.resourceWarning,resources:sample,metrics:numbers(status.metrics,METRICS),recordingCount:typeof status.recordingCount==='number'?status.recordingCount:null})){health=true;}
   }
   if(health){
-   if(process.platform==='linux'&&now-this.lastApps>=30000){
-    this.lastApps=now;
-    this.logger.log('running-apps',headUnit.runningApps());
-   }
+   this.scheduleApps(now);
    this.scheduleFlush(now);
   }
   return true;
  }catch(ignore){return false;}
+};
+DiagnosticSession.prototype.scheduleApps=function(now){
+ if(!this.appSampler||this.appWork||now-this.lastApps<30000)return;
+ var self=this,logger=this.logger,sampler=this.appSampler;
+ function active(){return self.enabled&&!self.closed&&!self.detaching&&self.logger===logger&&!logger.disabled;}
+ this.lastApps=now;
+ // One asynchronous, cancellable scan at a time. The originating USB logger owns its sample.
+ this.appWork=new Promise(function(resolve){setImmediate(resolve);}).then(async function(){
+  var result=await sampler.sample(active);
+  if(result&&active()&&logger.log('running-apps',result))self.scheduleFlush(self.now());
+ }).catch(function(){}).then(function(){self.appWork=null;});
 };
 // Coalesce durability requests; even the USB guard's synchronous internals stay
 // outside observe()/recorder-control callers. A busy disk never blocks control.

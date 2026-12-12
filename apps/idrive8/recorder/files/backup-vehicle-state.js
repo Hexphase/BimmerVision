@@ -1,31 +1,46 @@
 "use strict";
 var fs=require("fs"),path=require("path"),nowUs=require("./recorder").nowUs;
+var sleep=require("./recording-sleep"),OFF_MODES=["KOM_WOHNEN","KOM_PARKEN_BN_IO","KOM_STANDFUNKTIONEN_KUNDE_NICHT_IM_FZG"];
+function engineStopped(value){return value.statusCombustionEngineDrive==="MOTOR_STEHT"&&value.statusMotorDrive==="KEIN_E_MINUS_MASCHINE_VERFUEGBAR";}
 var SOURCES={
  condition:{name:"de_bmw_infrastructure_VehicleCondition",serviceId:5425,field:"VehicleCondition",member:"controlBasePartialNetworks",enums:{KOM_WOHNEN:5,KOM_FAHREN:10,KOM_PARKEN_BN_IO:2,KOM_STANDFUNKTIONEN_KUNDE_NICHT_IM_FZG:3}},
  engine:{name:"de_bmw_powertrain_Powertrain",serviceId:38192,field:"StatusCombustionEngine",member:"statusCombustionEngineDrive",enums:{MOTOR_STEHT:0,MOTOR_STARTET:1,MOTOR_LAEUFT:2}}
 };
 function VehicleState(options){var o=options||{};this.nowUs=o.nowUs||nowUs;this.profileRoot=o.profileRoot||"/var/opt/public/oap";this.someip=o.someip;this.samples={};this.lastOffAtUs=null;this.proxies={};this.subscriptions={};this.attempts={};this.closed=false;this.timer=null;this.connecting=null;}
 VehicleState.prototype.receive=function(kind,value){
- if(this.closed)return;var sample={value:value||{},atUs:this.nowUs()};this.samples[kind]=sample;
+ if(this.closed)return;
+ var previous=this.samples[kind],sample={value:value||{},atUs:this.nowUs(),sinceUs:null};
+ this.samples[kind]=sample;
  // Use the latest positive event, rather than the slower policy polling time,
  // while retaining the requirement for a previously corroborated off state.
  if(kind==="condition"){
-  var mode=sample.value.controlBasePartialNetworks,positive=["KOM_WOHNEN","KOM_PARKEN_BN_IO","KOM_STANDFUNKTIONEN_KUNDE_NICHT_IM_FZG"].indexOf(mode)>=0;
+  var mode=sample.value.controlBasePartialNetworks,positive=OFF_MODES.indexOf(mode)>=0;
+  var grace=this.lastOffAtUs!==null&&sample.atUs-this.lastOffAtUs<=1000000;
+  if(sample.value.statusConditionVehicle!=="FAHREN"&&(positive||mode==="KEINE_KOMMUNIKATION"&&grace)){
+   // If communication faded for longer than the documented grace, an
+   // accessory report starts a new continuous window even between polls.
+   if(previous&&previous.value.controlBasePartialNetworks==="KEINE_KOMMUNIKATION"&&!grace)previous=null;
+   sample.sinceUs=sleep.continuousSince(previous,sample.atUs);
+  }
   if(sample.value.statusConditionVehicle==="FAHREN"||!positive&&mode!=="KEINE_KOMMUNIKATION")this.lastOffAtUs=null;
   else if(positive&&this.lastOffAtUs!==null)this.lastOffAtUs=sample.atUs;
  }
- if(kind==="engine"&&(sample.value.statusCombustionEngineDrive!=="MOTOR_STEHT"||sample.value.statusMotorDrive!=="KEIN_E_MINUS_MASCHINE_VERFUEGBAR"))this.lastOffAtUs=null;
+ if(kind==="engine"){
+  if(engineStopped(sample.value))sample.sinceUs=sleep.continuousSince(previous,sample.atUs);
+  else this.lastOffAtUs=null;
+ }
 };
 VehicleState.prototype.snapshot=function(speed){
  var now=this.nowUs(),c=this.samples.condition,e=this.samples.engine;
- function fresh(v){return v&&Number.isSafeInteger(v.atUs)&&now>=v.atUs&&now-v.atUs<=2000000;}
+ function fresh(v){return v&&sleep.fresh(v.atUs,now);}
  var v=c&&c.value||{},engine=e&&e.value||{},mode=v.controlBasePartialNetworks;
  // This is the published network operating mode, not the separately qualified
  // statusConditionVehicle member (which this car reports unavailable when off).
  // Require independent engine-stop AND fresh zero-speed corroboration.
- var offMode=["KOM_WOHNEN","KOM_PARKEN_BN_IO","KOM_STANDFUNKTIONEN_KUNDE_NICHT_IM_FZG"].indexOf(mode)>=0;
- var ready=mode==="KOM_FAHREN"||mode==="KOM_FAHRBEREITSCHAFT_HERSTELLEN"||v.statusConditionVehicle==="FAHREN";
- var stopped=engine.statusCombustionEngineDrive==="MOTOR_STEHT"&&engine.statusMotorDrive==="KEIN_E_MINUS_MASCHINE_VERFUEGBAR";
+ var offMode=OFF_MODES.indexOf(mode)>=0;
+ var ready=!this.closed&&fresh(c)&&(mode==="KOM_FAHREN"||mode==="KOM_FAHRBEREITSCHAFT_HERSTELLEN"||v.statusConditionVehicle==="FAHREN");
+ var stopped=engineStopped(engine);
+ var engineActive=!!(!this.closed&&fresh(e)&&(engine.statusCombustionEngineDrive==="MOTOR_STARTET"||engine.statusCombustionEngineDrive==="MOTOR_LAEUFT"));
  var speedValid=speed&&speed.valid===true&&Number.isFinite(speed.value)&&fresh(speed);
  var valid=!!(!this.closed&&fresh(c)&&fresh(e)&&speedValid);
  // This car emits 550–720 ms of KEINE_KOMMUNIKATION between accessory reports.
@@ -35,7 +50,7 @@ VehicleState.prototype.snapshot=function(speed){
  var recentOff=Number.isSafeInteger(this.lastOffAtUs)&&now>=this.lastOffAtUs&&now-this.lastOffAtUs<=1000000;
  var off=valid&&!ready&&stopped&&speed.value===0&&(offMode||mode==="KEINE_KOMMUNIKATION"&&recentOff);
  if(off&&offMode)this.lastOffAtUs=c.atUs;else if(!off)this.lastOffAtUs=null;
- return {validated:valid,vehicleOff:!!off,parked:false,driveReady:ready?true:off?false:null,driving:!!(ready||speedValid&&speed.value>0),speedKph:speedValid?speed.value:null,atUs:valid?Math.min(c.atUs,e.atUs,speed.atUs):0,operatingMode:mode||null,engineState:engine.statusCombustionEngineDrive||null,electricState:engine.statusMotorDrive||null,conditionAgeUs:c?now-c.atUs:null,engineAgeUs:e?now-e.atUs:null,offGraceAgeUs:this.lastOffAtUs===null?null:now-this.lastOffAtUs,source:"BMW vehicle operating mode + engine state + speed",reason:off?"Vehicle off verified":ready?"Vehicle is drive-ready":valid?"Vehicle-off state not verified":"Waiting for fresh vehicle-off signals"};
+ return {validated:valid,vehicleOff:!!off,offSinceUs:off?Math.max(c.sinceUs,e.sinceUs):null,engineActive:engineActive,parked:false,driveReady:ready?true:off?false:null,driving:!!(ready||speedValid&&speed.value>0),speedKph:speedValid?speed.value:null,atUs:valid?Math.min(c.atUs,e.atUs,speed.atUs):0,operatingMode:mode||null,engineState:engine.statusCombustionEngineDrive||null,electricState:engine.statusMotorDrive||null,conditionAgeUs:c?now-c.atUs:null,engineAgeUs:e?now-e.atUs:null,offGraceAgeUs:this.lastOffAtUs===null?null:now-this.lastOffAtUs,source:"BMW vehicle operating mode + engine state + speed",reason:off?"Vehicle off verified":ready?"Vehicle is drive-ready":valid?"Vehicle-off state not verified":"Waiting for fresh vehicle-off signals"};
 };
 function timeout(p,ms){return new Promise(function(resolve,reject){var timer=setTimeout(function(){reject(Error("Vehicle-state subscription timed out"));},ms);Promise.resolve(p).then(function(v){clearTimeout(timer);resolve(v);},function(e){clearTimeout(timer);reject(e);});});}
 VehicleState.prototype.profile=function(kind){

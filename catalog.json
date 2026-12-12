@@ -92,28 +92,28 @@
       "id": "bimmervision-id8-beta",
       "kind": "app",
       "title": "BimmerVision iDrive 8 Beta",
-      "version": "0.2.106",
+      "version": "0.2.141",
       "description": "Experimental BimmerVision build for x86-64 iDrive 8 with factory Surround View. Camera compatibility is being tested. Report results at Hexphase/BimmerVision.",
       "mguHmi": [
         "ID8"
       ],
       "requires": {
-        "bimmervision-id8-recorder": "0.2.106"
+        "bimmervision-id8-recorder": "0.2.141"
       },
       "artifact": {
-        "name": "bimmervision-id8-beta@0.2.106.tgz",
-        "size": 85346,
-        "sha256": "0bf93cc6ac8841a9d907ce3c9c6cead6e2a420b8acd2811f5fdb3f750fdda0a3",
-        "url": "https://github.com/Hexphase/BimmerVision/releases/download/id8-v0.2.106/bimmervision-id8-beta@0.2.106.tgz"
+        "name": "bimmervision-id8-beta@0.2.141.tgz",
+        "size": 161067,
+        "sha256": "36359b6d9b61ef92742f562c01bd0c3976e3c5d077c2aa5de5457ab6f8213cdc",
+        "url": "https://github.com/Hexphase/BimmerVision/releases/download/id8-v0.2.141/bimmervision-id8-beta@0.2.141.tgz"
       },
-      "icon": "https://github.com/Hexphase/BimmerVision/releases/download/id8-v0.2.106/store-icon.png",
+      "icon": "https://github.com/Hexphase/BimmerVision/releases/download/id8-v0.2.141/store-icon.png",
       "iconSha256": "2699dd3db86fef702d0889c7c6bd7b231bb62490898a257dc41113a48a158836"
     },
     {
       "id": "bimmervision-id8-recorder",
       "kind": "tool",
       "title": "BimmerVision iDrive 8 Beta Recorder",
-      "version": "0.2.106",
+      "version": "0.2.141",
       "description": "Required recorder service for BimmerVision. Sets up this car automatically; never includes another car’s credentials.",
       "mguHmi": [
         "ID8"
@@ -124,10 +124,10 @@
         "mgu-uplink": "0.7.12"
       },
       "artifact": {
-        "name": "bimmervision-id8-recorder@0.2.106.tgz",
-        "size": 6238485,
-        "sha256": "c1b0e359109af30b789fc61cdfa8af9282b5d434df02267ce03bc0a6e0a7f322",
-        "url": "https://github.com/Hexphase/BimmerVision/releases/download/id8-v0.2.106/bimmervision-id8-recorder@0.2.106.tgz"
+        "name": "bimmervision-id8-recorder@0.2.141.tgz",
+        "size": 6265082,
+        "sha256": "be0ae74b22485d5a6b592123715b6ae8ea24143a73b2963050b97cb6a20fd5a5",
+        "url": "https://github.com/Hexphase/BimmerVision/releases/download/id8-v0.2.141/bimmervision-id8-recorder@0.2.141.tgz"
       },
       "optional": true,
       "uninstallable": true

@@ -48,6 +48,17 @@ function Recording(dir, preferenceDirectory) {
   this.controlFile = path.join(dir, "recorder-control.json");
   this.statusFile = path.join(dir, "recorder-status.json");
 }
+Recording.prototype.sleepRecording = function () {return preference.sleepRecording(this.preferenceDirectory,uid());};
+Recording.prototype.setSleepRecording = function (enabled) {preference.setSleepRecording(this.preferenceDirectory,uid(),enabled);};
+Recording.prototype.widgetLocksOnTap = function () {return preference.widget(this.preferenceDirectory,uid());};
+Recording.prototype.setWidgetLocksOnTap = function (enabled) {preference.setWidget(this.preferenceDirectory,uid(),enabled);};
+Recording.prototype.visitWifi = function (visit,fallback) {return preference.visitWifi(this.directory,uid(),visit,fallback);};
+Recording.prototype.setVisitWifi = function (visit,enabled) {preference.setVisitWifi(this.directory,uid(),visit,enabled);};
+Recording.prototype.continuousPhone = function () {return preference.readPhone(this.preferenceDirectory,uid());};
+Recording.prototype.continuousPhoneLocal = function () {return preference.phonePolicy(this.preferenceDirectory,uid()).localWifi;};
+Recording.prototype.setContinuousPhone = function (enabled,localWifi) {preference.writePhone(this.preferenceDirectory,uid(),enabled,localWifi);};
+Recording.prototype.tailscaleEnabled = function () {return preference.tailnet(this.preferenceDirectory,uid())!==null;};
+Recording.prototype.setTailscaleEnabled = function (enabled) {preference.setTailnet(this.preferenceDirectory,uid(),enabled);};
 Recording.prototype.read = function () {
   try {
     directory(this.directory);
@@ -65,6 +76,8 @@ Recording.prototype.intent = function () {
     directory(this.directory);
     var current = preference.controls(read(this.controlFile)), saved = preference.read(this.preferenceDirectory, uid());
     if (saved !== undefined) current.continuous = saved;
+    var volume = preference.selectedVolume(this.preferenceDirectory,uid());
+    if (volume !== undefined) current.volume = volume;
     if (typeof current.continuous !== 'boolean') current.continuous = false;
   } catch (e) {
     current = { continuous: false };
@@ -75,6 +88,7 @@ Recording.prototype.update = function (patch) {
   directory(this.directory);
   var current = preference.controls(read(this.controlFile));
   patch = preference.controls(patch);
+  if (Object.prototype.hasOwnProperty.call(patch,'volume')) preference.setVolume(this.preferenceDirectory,uid(),patch.volume);
   if (Object.prototype.hasOwnProperty.call(patch, 'continuous')) {
     preference.write(this.preferenceDirectory, uid(), patch.continuous);
     patch.recordingAction = crypto.randomBytes(16).toString('hex');

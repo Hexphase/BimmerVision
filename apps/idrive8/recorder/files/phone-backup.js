@@ -356,7 +356,7 @@ PhoneBackup.prototype.release = async function (j, b) {
     this.revoke();
     return { pending: true, verified: false };
 };
-PhoneBackup.prototype.read = async function (j, b) {
+PhoneBackup.prototype.read = async function (j, b, readAt) {
     var a = this.authorize(j, b);
     if (!a.registered)
         throw Error("Register remote upload targets before reading source bytes");
@@ -364,13 +364,13 @@ PhoneBackup.prototype.read = async function (j, b) {
         throw Error('A phone source read is already active');
     a.readBusy = true;
     try {
-        return await this.readFile(a, b);
+        return await this.readFile(a, b, readAt);
     }
     finally {
         a.readBusy = false;
     }
 };
-PhoneBackup.prototype.readFile = async function (a, b) {
+PhoneBackup.prototype.readFile = async function (a, b, readAt) {
     var f = a.job.files[b.index];
     if (!Number.isInteger(b.index) || !f || !Number.isSafeInteger(b.offset) || b.offset < 0 || !Number.isSafeInteger(b.length) || b.length < 1 || b.length > MAX || b.offset + b.length > f.size)
         throw Error('Invalid bounded file range');
@@ -381,7 +381,7 @@ PhoneBackup.prototype.readFile = async function (a, b) {
         await this.check(a, fd);
         if (sig(await io.fstat(fd)) !== f.signature)
             throw Error('USB source changed');
-        var bytes = await io.readAt(fd, b.length, b.offset);
+        var bytes = await (readAt || io.readAt)(fd, b.length, b.offset, this.check.bind(this,a,fd));
         if (bytes.length !== b.length || sig(await io.fstat(fd)) !== f.signature)
             throw Error('USB source changed');
         await this.check(a, fd);

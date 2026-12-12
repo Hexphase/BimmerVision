@@ -2,7 +2,7 @@
 
 ![BimmerVision showing four-camera playback in iDrive 7 alongside the upcoming mobile app](docs/images/bimmervision-overview.png)
 
-BimmerVision records four camera views to USB on compatible BMWs with **iDrive 7 and factory 360° Surround View**. Watch and export your recordings on your phone or computer, or review clips in iDrive while parked.
+BimmerVision is available for **iDrive 7** and as an **[iDrive 8 beta](https://github.com/Hexphase/BimmerVision/releases/tag/id8-v0.2.141)**. It records up to four camera views to USB on compatible BMWs with factory 360° Surround View. Watch and export your recordings on your phone or computer, or review clips in iDrive while parked.
 
 **[Set up recording in iDrive](#install-record-watch)** · **[Watch in the web app](https://bimmervision.app/)** · **[Preview the mobile apps](#bimmervision-on-mobile)**
 
@@ -10,13 +10,15 @@ BimmerVision records four camera views to USB on compatible BMWs with **iDrive 7
 
 ## Install, record, watch
 
-You’ll need a BMW with **factory 360° Surround View**, an **iDrive 7 MGU head unit** with **MGU Store**, and a writable **USB 3.0 or newer** flash drive formatted as **exFAT** or **FAT32**.
+You’ll need a BMW with **factory 360° Surround View**, **MGU Store** on an **iDrive 7** or **x86-64 iDrive 8** head unit, and a writable **USB 3.0 or newer** flash drive formatted as **exFAT** or **FAT32**.
 
-1. **Install on iDrive.** In MGU Store, add `Hexphase/BimmerVision` as a GitHub source, select the **Releases** channel, and refresh. Install **BimmerVision**. The Store installs the matching recorder. If prompted to restart iDrive, park first.
+1. **Install on iDrive.** In MGU Store, add `Hexphase/BimmerVision` as a GitHub source, select the **Releases** channel, and refresh. Choose **BimmerVision** for iDrive 7 or **BimmerVision iDrive 8 Beta** for iDrive 8. The Store installs the matching recorder. If prompted to restart iDrive, park first.
 2. **Record to USB.** Plug the flash drive into a supported USB data port. Open **BimmerVision** and select **Enable recording**. The app remembers this for future drives.
 3. **Watch your clips.** On iDrive, park and pause recording before opening **Recordings**. On a phone or computer, open the [BimmerVision web app](https://bimmervision.app/).
 
 BimmerVision captures the camera stream directly and works with the factory Drive Recorder feature switched off on the test vehicle. That car has an entitlement. Recording on a car that has never had a Drive Recorder entitlement still needs verification.
+
+On iDrive 8, follow the [parked camera test](apps/idrive8/README.md#install-and-report-a-test) before relying on recordings. Live capture and widget support still need verification on iDrive 8 hardware.
 
 [Setup guide](https://bimmervision.app/wiki/index.html#setup)
 
@@ -75,7 +77,7 @@ Update each app with its matching companion through MGU Store. Updates and app r
 - **Missing camera views.** Compare normal driving with footage captured during a parking maneuver. If views are missing throughout a normal drive, close other apps that use the camera stream and check all four factory views in iDrive.
 - **Phone can’t connect or playback is slow.** Check the phone and car connection. If Android Auto blocks access to the car-hosted player, try a shared Wi‑Fi connection or open the USB recordings directly in the web player. To test a slow transfer, park, pause recording and retry with a completed clip.
 
-If the problem persists, include your BMW model and year, iDrive generation, BimmerVision and recorder versions, approximate date and local time, and steps to reproduce it. For recording problems, attach a ZIP of `BimmerVision-Logs/` from the USB drive if available. Keep pairing codes and QR screenshots out of public reports.
+If the problem persists, include your BMW model and year, iDrive generation, BimmerVision and recorder versions, approximate date and local time, and steps to reproduce it. For recording problems, attach a ZIP of `BimmerVision-Logs/` (iDrive 7) or `BimmerVision-iD8-Beta-Logs/` (iDrive 8 beta) from the USB drive if available. Keep pairing codes and QR screenshots out of public reports.
 
 [Full troubleshooting guide](https://bimmervision.app/wiki/index.html#troubleshooting) · [Report an issue on GitHub](https://github.com/Hexphase/BimmerVision/issues)
 

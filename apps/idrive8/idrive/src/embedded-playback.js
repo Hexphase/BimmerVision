@@ -10,7 +10,10 @@ function tileAt(box,x,y) {
   if(x<p.x||x>=p.x+p.w||y<p.y||y>=p.y+p.h)return null;
   return (x>=p.x+p.w/2?1:0)+(y>=p.y+p.h/2?2:0);
 }
-function frame(width, height, position, paused, ended, tile, seekFocus) {
+function transport(width) {
+  return {start:160,end:width-160,lock:width-112};
+}
+function frame(width, height, position, paused, ended, tile, seekFocus, lockState) {
   const words = [];
   function number(value) {
     const data = Buffer.alloc(4);
@@ -21,7 +24,7 @@ function frame(width, height, position, paused, ended, tile, seekFocus) {
     words.push(op, ...coords.map(number), color);
   }
   const white = 0xf5f7faff, blue = 0x54baffff;
-  const cy = height - 48, start = 160, end = width - 60;
+  const cy = height - 48, {start,end,lock}=transport(width);
   const p=picture(width,height);
   words.push(1,0x101215ff,13,...[p.x,p.y,p.w,p.h].map(number));
   const zoom=Number.isInteger(tile),scale=zoom?2:1;
@@ -41,12 +44,23 @@ function frame(width, height, position, paused, ended, tile, seekFocus) {
   if(x>start) shape(2,[start,cy-2,x-start,4],blue);
   if(seekFocus) shape(4,[x-9,cy-16,18,32,4],blue);
   shape(4,[x-2,cy-10,4,20,2],white);
+  const locked=lockState==='locked', pending=lockState==='pending';
+  const button=locked?0x1769a6ff:0x262a30ff, ink=pending?0x8d9298ff:white;
+  shape(4,[lock,cy-32,76,64,6],button);
+  // A hollow shackle above the body opens on the right until the lock is confirmed.
+  shape(4,[lock+25,cy-21,26,29,10],ink);
+  shape(4,[lock+31,cy-15,14,23,5],button);
+  if(!locked)shape(2,[lock+44,cy-6,8,11],button);
+  shape(4,[lock+19,cy-1,38,23,4],ink);
+  if(pending){
+    for(const dx of [27,36,45])shape(4,[lock+dx,cy+9,4,4,2],button);
+  }else shape(4,[lock+36,cy+6,4,10,2],button);
   const data = Buffer.alloc(words.length*4);
   words.forEach((v,i)=>data.writeUInt32LE(v>>>0,i*4));
   return data;
 }
 
-function present(display, file, position, paused, ended, tile, seekFocus) {
+function present(display, file, position, paused, ended, tile, seekFocus, lockState) {
   const box = display.embed;
   if(display.boundFile!==file) {
     display.mode=2;
@@ -67,12 +81,12 @@ function present(display, file, position, paused, ended, tile, seekFocus) {
     const grab=Buffer.alloc(8);grab.writeUInt32LE(1,0);grab.writeUInt32LE(3,4);
     display.send(0x4d520002,grab);
   }
-  redraw(display,position,paused,ended,tile,seekFocus);
+  redraw(display,position,paused,ended,tile,seekFocus,lockState);
 }
 
-function redraw(display,position,paused,ended,tile,seekFocus) {
+function redraw(display,position,paused,ended,tile,seekFocus,lockState) {
   if(!display.embed||!display.boundFile)return;
-  display.lastVideoFrame=frame(display.embed.w,display.embed.h,position,paused,ended,tile,seekFocus);
+  display.lastVideoFrame=frame(display.embed.w,display.embed.h,position,paused,ended,tile,seekFocus,lockState);
   display.send(7,display.lastVideoFrame);
 }
-module.exports={present,tileAt,redraw};
+module.exports={present,tileAt,redraw,transport};

@@ -12,7 +12,7 @@ Official MGU Store installs use the provisioned release catalog. Select the defa
 
 `node scripts/build-release.js` creates the normal, unprovisioned source artifacts and Store app package. It never embeds a Google device identity. A source builder must supply their own Google device client privately before using native Remote Backup.
 
-The recorder first reads its existing private client configuration at `/var/opt/bimmervision-recorder/google-drive-client.json` (or the configured `BV_GOOGLE_CLIENT_FILE` path). Existing ownership, regular-file, non-symlink, 16 KiB limit, and owner-only permission checks remain in place. An unsafe or malformed private file fails closed; it does not silently select another client. When the private file is absent, an official provisioned recorder release can use its bundled `google-device-client.json`.
+The recorder first reads its existing private client configuration at `/var/opt/bimmervision-id8-recorder/google-drive-client.json` (or the configured `BV_GOOGLE_CLIENT_FILE` path). Existing ownership, regular-file, non-symlink, 16 KiB limit, and owner-only permission checks remain in place. An unsafe or malformed private file fails closed; it does not silently select another client. When the private file is absent, an official provisioned recorder release can use its bundled `google-device-client.json`.
 
 ## Stage a provisioned release outside the checkout
 

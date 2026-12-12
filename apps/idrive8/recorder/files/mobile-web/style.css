@@ -2704,3 +2704,96 @@ body {
 .raw-recording-download { margin-top:16px;padding-top:14px;border-top:1px solid var(--tesla-line);text-align:center; }
 .raw-recording-download a { color:var(--m-blue);font-size:13px; }
 .raw-recording-download p { color:var(--tesla-muted);font-size:11px;line-height:1.5;margin:8px 0 0; }
+
+#identifyModal .modal-sheet {
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+}
+
+#identifyModal [hidden] {
+  display: none;
+}
+
+#identifyInfoPill {
+  cursor: pointer;
+  text-align: left;
+}
+
+#advancedCalibrationControls {
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+}
+
+#calibrationCheckpoint {
+  width: 100%;
+  padding: 9px;
+  color: inherit;
+  border: 1px solid var(--tesla-line);
+  border-radius: 8px;
+  background: var(--tesla-elevated);
+}
+
+#calibrationScrubber {
+  width: 100%;
+  accent-color: var(--m-blue);
+}
+
+#calibrationTime {
+  float: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.calibration-frame-buttons,
+.calibration-footer {
+  display: flex;
+  gap: 8px;
+}
+
+.calibration-frame-buttons button {
+  flex: 1;
+}
+
+.calibration-footer .modal-primary-btn {
+  flex: 2;
+  width: auto;
+}
+
+#identifyModal.is-advanced .modal-body {
+  gap: 10px;
+}
+
+#identifyModal.is-advanced .identify-canvas-box,
+#identifyModal.is-advanced .identify-actions-grid {
+  margin-bottom: 0;
+}
+
+#identifyModal.is-advanced .calibration-previews {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+#identifyModal.is-advanced .calibration-previews:has(#identifyAlternatePreview[hidden]) {
+  grid-template-columns: 1fr;
+}
+
+#identifyAlternateCanvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+#identifyModal .identify-action-btn:disabled {
+  opacity: .45;
+  cursor: default;
+}
+
+@media (max-width: 480px) {
+  #identifyModal.is-advanced .calibration-previews {
+    grid-template-columns: 1fr;
+  }
+  .calibration-footer {
+    flex-wrap: wrap;
+  }
+}

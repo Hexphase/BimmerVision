@@ -337,28 +337,6 @@
             }
           ]
         },
-        "245": {
-          "type": "label",
-          "name": "BACKUP_WIFI_GUIDANCE",
-          "properties": {
-            "Visible": {
-              "value": 1,
-              "type": "UInt"
-            },
-            "Focusable": {
-              "value": 0,
-              "type": "UInt"
-            }
-          },
-          "rows": [
-            {
-              "Text": {
-                "value": "We recommend BimmerVision Web for backups.\nEnable in-car backup only when parked near fast Wi-Fi.",
-                "type": "Text"
-              }
-            }
-          ]
-        },
         "213": {
           "type": "label",
           "name": "BACKUP_STATUS",
@@ -746,7 +724,7 @@
           "name": "BACKUP_SLEEP_NOTICE",
           "properties": {
             "Visible": {
-              "value": 1,
+              "value": 0,
               "type": "UInt"
             },
             "Focusable": {
@@ -929,7 +907,29 @@
           "rows": [
             {
               "Text": {
-                "value": "Only upload locked drives and horn-protected clips.\nLock recordings under USB storage \u2192 Recorded Drives.",
+                "value": "Only upload locked drives and horn-protected clips.\nLock recordings under USB storage → Recorded Drives.",
+                "type": "Text"
+              }
+            }
+          ]
+        },
+        "20": {
+          "type": "button",
+          "name": "BACKUP_PHONE",
+          "properties": {
+            "Visible": {
+              "value": 1,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 3,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "value": "BimmerVision phone app",
                 "type": "Text"
               }
             }
@@ -1131,7 +1131,7 @@
           "rows": [
             {
               "Text": {
-                "value": "Loading recorded drives\u2026",
+                "value": "Loading recorded drives…",
                 "type": "Text"
               }
             }
@@ -1292,51 +1292,11 @@
       "name": "CONNECT_PHONE",
       "properties": {
         "ParentState": {
-          "value": 1,
+          "value": 900,
           "type": "UInt"
         }
       },
       "components": {
-        "503": {
-          "type": "label",
-          "name": "PHONE_STATUS",
-          "properties": {
-            "Visible": {
-              "value": 1,
-              "type": "UInt"
-            },
-            "Focusable": {
-              "value": 0,
-              "type": "UInt"
-            }
-          },
-          "rows": [
-            {
-              "Text": {
-                "value": "SID_HOME_STATUS",
-                "type": "StringId"
-              }
-            }
-          ]
-        },
-        "509": {
-          "type": "image",
-          "name": "PHONE_QR",
-          "properties": {
-            "Visible": {
-              "value": 0,
-              "type": "UInt"
-            }
-          },
-          "rows": [
-            {
-              "Graphic": {
-                "value": "pairing-qr.png",
-                "type": "ResourceId"
-              }
-            }
-          ]
-        },
         "512": {
           "type": "title",
           "name": "PHONE_TITLE",
@@ -1387,12 +1347,272 @@
           "rows": [
             {
               "Text": {
-                "value": "Use the Wi-Fi network the car is connected to",
+                "value": "Use shared Wi-Fi",
                 "type": "Text"
               },
               "eParam_RowSelected": {
                 "value": false,
                 "type": "Bool"
+              }
+            }
+          ]
+        },
+        "516": {
+          "type": "checkBox",
+          "name": "PHONE_TAILSCALE",
+          "properties": {
+            "Visible": {
+              "value": 1,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 3,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "value": "Allow Tailscale access",
+                "type": "Text"
+              },
+              "eParam_RowSelected": {
+                "value": false,
+                "type": "Bool"
+              }
+            }
+          ]
+        },
+        "515": {
+          "type": "checkBox",
+          "name": "PHONE_CONTINUOUS",
+          "properties": {
+            "Visible": {
+              "value": 1,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 3,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "value": "Allow background phone access",
+                "type": "Text"
+              },
+              "eParam_RowSelected": {
+                "value": false,
+                "type": "Bool"
+              }
+            }
+          ]
+        },
+        "525": {
+          "type": "label",
+          "name": "PAIR_HEADER",
+          "rows": [
+            {
+              "Text": {
+                "value": "Connect Phone",
+                "type": "Text"
+              }
+            }
+          ],
+          "properties": {
+            "Focusable": {
+              "value": 0,
+              "type": "UInt"
+            }
+          }
+        },
+        "526": {
+          "type": "label",
+          "name": "PAIR_SHOW",
+          "rows": [
+            {
+              "Text": {
+                "value": "Pair a phone",
+                "type": "Text"
+              }
+            }
+          ],
+          "properties": {
+            "Focusable": {
+              "value": 0,
+              "type": "UInt"
+            }
+          }
+        },
+        "530": {
+          "type": "button",
+          "name": "DISCONNECT_CAR",
+          "rows": [
+            {
+              "Text": {
+                "value": "Disconnect device",
+                "type": "Text"
+              }
+            }
+          ],
+          "properties": {
+            "Focusable": {
+              "value": 3,
+              "type": "UInt"
+            },
+            "Visible": {
+              "type": "UInt",
+              "value": 0
+            }
+          }
+        },
+        "531": {
+          "type": "button",
+          "name": "DISCONNECT_TAIL",
+          "rows": [
+            {
+              "Text": {
+                "value": "Disconnect Tailscale browser",
+                "type": "Text"
+              }
+            }
+          ],
+          "properties": {
+            "Focusable": {
+              "value": 3,
+              "type": "UInt"
+            },
+            "Visible": {
+              "type": "UInt",
+              "value": 0
+            }
+          }
+        },
+        "503": {
+          "type": "label",
+          "name": "PHONE_STATUS",
+          "properties": {
+            "Visible": {
+              "value": 1,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 0,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "type": "Text",
+                "value": ""
+              }
+            }
+          ]
+        },
+        "509": {
+          "type": "image",
+          "name": "PHONE_QR",
+          "properties": {
+            "Visible": {
+              "value": 0,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Graphic": {
+                "value": "pairing-qr.png",
+                "type": "ResourceId"
+              }
+            }
+          ]
+        },
+        "532": {
+          "type": "label",
+          "name": "SESSION_ACTIVITY",
+          "properties": {
+            "Visible": {
+              "value": 0,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 0,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "type": "Text",
+                "value": ""
+              }
+            }
+          ]
+        },
+        "517": {
+          "type": "label",
+          "name": "PHONE_TAILSCALE_STATUS",
+          "properties": {
+            "Visible": {
+              "value": 1,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 0,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "type": "Text",
+                "value": ""
+              }
+            }
+          ]
+        },
+        "522": {
+          "type": "label",
+          "name": "RECONNECT_HINT",
+          "properties": {
+            "Visible": {
+              "value": 1,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 0,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "type": "Text",
+                "value": "Connected devices stay connected while active. Saved phones can reconnect while the head unit is awake. Pair new devices here."
+              }
+            }
+          ]
+        },
+        "523": {
+          "type": "label",
+          "name": "WIFI_HINT",
+          "properties": {
+            "Visible": {
+              "value": 1,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 0,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "type": "Text",
+                "value": "Use this when the car and phone are on the same Wi-Fi network."
               }
             }
           ]
@@ -1409,6 +1629,28 @@
         }
       },
       "components": {
+        "604": {
+          "type": "label",
+          "name": "ABOUT_CREDIT",
+          "properties": {
+            "Visible": {
+              "value": 1,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 0,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "value": "Report beta results on GitHub using the QR code.",
+                "type": "Text"
+              }
+            }
+          ]
+        },
         "603": {
           "type": "label",
           "name": "ABOUT_STATUS",
@@ -1443,6 +1685,130 @@
             }
           ]
         },
+        "617": {
+          "type": "checkBox",
+          "name": "ABOUT_RECORDING_SLEEP",
+          "properties": {
+            "Visible": {
+              "value": 1,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 3,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "value": "Sleep recording 3 minutes after engine off",
+                "type": "Text"
+              },
+              "eParam_RowSelected": {
+                "value": false,
+                "type": "Bool"
+              }
+            }
+          ]
+        },
+        "606": {
+          "type": "button",
+          "name": "ABOUT_WIDGET_TAP",
+          "properties": {
+            "Visible": {
+              "value": 1,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 3,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "value": "SID_ABOUT_WIDGET_TAP",
+                "type": "StringId"
+              }
+            }
+          ]
+        },
+        "614": {
+          "type": "dropDownMenu",
+          "name": "ABOUT_PHONE_LIST",
+          "properties": {
+            "Visible": {
+              "value": 1,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 3,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "ItemText": {
+                "value": "No saved phones",
+                "type": "Text"
+              }
+            }
+          ],
+          "cells": {
+            "SelectedItem": {
+              "value": 0,
+              "type": "UInt"
+            },
+            "HeaderText": {
+              "value": "Saved phones",
+              "type": "Text"
+            }
+          }
+        },
+        "615": {
+          "type": "button",
+          "name": "ABOUT_REMOVE_PHONE",
+          "properties": {
+            "Visible": {
+              "type": "UInt",
+              "value": 0
+            },
+            "Focusable": {
+              "type": "UInt",
+              "value": 3
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "value": "Confirm removal",
+                "type": "Text"
+              }
+            }
+          ]
+        },
+        "605": {
+          "type": "button",
+          "name": "ABOUT_FORGET",
+          "properties": {
+            "Visible": {
+              "value": 1,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 3,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "value": "SID_ABOUT_FORGET",
+                "type": "StringId"
+              }
+            }
+          ]
+        },
         "611": {
           "type": "button",
           "name": "ABOUT_BACK",
@@ -1465,7 +1831,29 @@
             }
           ]
         },
-        "614": {
+        "616": {
+          "type": "label",
+          "name": "ABOUT_HELP",
+          "properties": {
+            "Visible": {
+              "value": 1,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 0,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "type": "Text",
+                "value": "For help and troubleshooting, visit\nhttps://BimmerVision.App/Help"
+              }
+            }
+          ]
+        },
+        "618": {
           "type": "image",
           "name": "ABOUT_FEEDBACK_QR",
           "properties": {
@@ -1951,7 +2339,7 @@
           "rows": [
             {
               "Text": {
-                "value": "Loading recorded drives\u2026",
+                "value": "Loading recorded drives…",
                 "type": "Text"
               }
             }
@@ -2460,6 +2848,504 @@
         "OptionComponents": {
           "value": "861, 862",
           "type": "Text"
+        }
+      }
+    },
+    "900": {
+      "type": "state",
+      "name": "PHONE_HUB",
+      "properties": {
+        "ParentState": {
+          "type": "UInt",
+          "value": 1
+        }
+      },
+      "components": {
+        "902": {
+          "type": "label",
+          "name": "PHONE_HUB_TITLE",
+          "properties": {
+            "Visible": {
+              "type": "UInt",
+              "value": 1
+            },
+            "Focusable": {
+              "type": "UInt",
+              "value": 0
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "type": "Text",
+                "value": "Phone & Transfers"
+              }
+            }
+          ]
+        },
+        "903": {
+          "type": "button",
+          "name": "HUB_PAIR",
+          "properties": {
+            "Visible": {
+              "type": "UInt",
+              "value": 1
+            },
+            "Focusable": {
+              "type": "UInt",
+              "value": 3
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "type": "Text",
+                "value": "Connect Phone"
+              }
+            }
+          ]
+        },
+        "904": {
+          "type": "button",
+          "name": "HUB_TAIL",
+          "properties": {
+            "Visible": {
+              "type": "UInt",
+              "value": 1
+            },
+            "Focusable": {
+              "type": "UInt",
+              "value": 3
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "type": "Text",
+                "value": "Tailscale access"
+              }
+            }
+          ]
+        },
+        "905": {
+          "type": "button",
+          "name": "HUB_RATE",
+          "properties": {
+            "Visible": {
+              "type": "UInt",
+              "value": 1
+            },
+            "Focusable": {
+              "type": "UInt",
+              "value": 3
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "type": "Text",
+                "value": "Transfer speed"
+              }
+            }
+          ]
+        },
+        "915": {
+          "type": "button",
+          "name": "HUB_DEVICES",
+          "properties": {
+            "Visible": {
+              "type": "UInt",
+              "value": 1
+            },
+            "Focusable": {
+              "type": "UInt",
+              "value": 3
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "type": "Text",
+                "value": "Paired devices"
+              }
+            }
+          ]
+        },
+        "910": {
+          "type": "label",
+          "name": "SUMMARY_PAIR",
+          "properties": {
+            "Visible": {
+              "value": 1,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 0,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "type": "Text",
+                "value": "Open pairing to connect your phone."
+              }
+            }
+          ]
+        },
+        "911": {
+          "type": "label",
+          "name": "SUMMARY_TAIL",
+          "properties": {
+            "Visible": {
+              "value": 1,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 0,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "type": "Text",
+                "value": "Checking access…"
+              }
+            }
+          ]
+        },
+        "912": {
+          "type": "label",
+          "name": "SUMMARY_RATE",
+          "properties": {
+            "Visible": {
+              "value": 1,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 0,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "type": "Text",
+                "value": "Checking transfer activity…"
+              }
+            }
+          ]
+        },
+        "916": {
+          "type": "label",
+          "name": "SUMMARY_DEVICES",
+          "properties": {
+            "Visible": {
+              "value": 1,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 0,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "type": "Text",
+                "value": "Saved phones and browser approval"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "940": {
+      "type": "state",
+      "name": "TAILNET_DETAIL",
+      "properties": {
+        "ParentState": {
+          "type": "UInt",
+          "value": 900
+        }
+      },
+      "components": {
+        "942": {
+          "type": "label",
+          "name": "TAILNET_DETAIL_TITLE",
+          "properties": {
+            "Visible": {
+              "type": "UInt",
+              "value": 1
+            },
+            "Focusable": {
+              "type": "UInt",
+              "value": 0
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "type": "Text",
+                "value": "Tailscale access"
+              }
+            }
+          ]
+        },
+        "943": {
+          "type": "checkBox",
+          "name": "TAILNET_CHECK",
+          "properties": {
+            "Visible": {
+              "type": "UInt",
+              "value": 1
+            },
+            "Focusable": {
+              "type": "UInt",
+              "value": 3
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "type": "Text",
+                "value": "Allow Tailscale access"
+              }
+            }
+          ]
+        },
+        "944": {
+          "type": "label",
+          "name": "TAILNET_INFO",
+          "properties": {
+            "Visible": {
+              "type": "UInt",
+              "value": 1
+            },
+            "Focusable": {
+              "type": "UInt",
+              "value": 0
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "type": "Text",
+                "value": ""
+              }
+            }
+          ]
+        }
+      }
+    },
+    "960": {
+      "type": "state",
+      "name": "RATE_DETAIL",
+      "properties": {
+        "ParentState": {
+          "type": "UInt",
+          "value": 900
+        }
+      },
+      "components": {
+        "962": {
+          "type": "label",
+          "name": "RATE_DETAIL_TITLE",
+          "properties": {
+            "Visible": {
+              "type": "UInt",
+              "value": 1
+            },
+            "Focusable": {
+              "type": "UInt",
+              "value": 0
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "type": "Text",
+                "value": "Transfer speed"
+              }
+            }
+          ]
+        },
+        "963": {
+          "type": "label",
+          "name": "RATE_INFO",
+          "properties": {
+            "Visible": {
+              "type": "UInt",
+              "value": 1
+            },
+            "Focusable": {
+              "type": "UInt",
+              "value": 0
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "type": "Text",
+                "value": ""
+              }
+            }
+          ]
+        },
+        "965": {
+          "type": "label",
+          "name": "RATE_METRICS",
+          "properties": {
+            "Visible": {
+              "type": "UInt",
+              "value": 1
+            },
+            "Focusable": {
+              "type": "UInt",
+              "value": 0
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "type": "Text",
+                "value": ""
+              }
+            }
+          ]
+        }
+      }
+    },
+    "980": {
+      "type": "state",
+      "name": "PAIRED_DEVICES",
+      "properties": {
+        "ParentState": {
+          "type": "UInt",
+          "value": 900
+        }
+      },
+      "components": {
+        "982": {
+          "type": "label",
+          "name": "DEV_TITLE",
+          "properties": {
+            "Visible": {
+              "type": "UInt",
+              "value": 1
+            },
+            "Focusable": {
+              "type": "UInt",
+              "value": 0
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "type": "Text",
+                "value": "Paired devices"
+              }
+            }
+          ]
+        },
+        "983": {
+          "type": "dropDownMenu",
+          "name": "DEV_PHONE_LIST",
+          "properties": {
+            "Visible": {
+              "value": 1,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 3,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "ItemText": {
+                "value": "No saved phones",
+                "type": "Text"
+              }
+            }
+          ],
+          "cells": {
+            "SelectedItem": {
+              "value": 0,
+              "type": "UInt"
+            },
+            "HeaderText": {
+              "value": "Saved phones",
+              "type": "Text"
+            }
+          }
+        },
+        "984": {
+          "type": "button",
+          "name": "DEV_REMOVE_PHONE",
+          "properties": {
+            "Visible": {
+              "type": "UInt",
+              "value": 0
+            },
+            "Focusable": {
+              "type": "UInt",
+              "value": 3
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "value": "Confirm removal",
+                "type": "Text"
+              }
+            }
+          ]
+        },
+        "985": {
+          "type": "button",
+          "name": "DEV_FORGET",
+          "properties": {
+            "Visible": {
+              "value": 1,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 3,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "value": "SID_ABOUT_FORGET",
+                "type": "StringId"
+              }
+            }
+          ]
+        },
+        "986": {
+          "type": "label",
+          "name": "DEV_STATUS",
+          "properties": {
+            "Visible": {
+              "type": "UInt",
+              "value": 1
+            },
+            "Focusable": {
+              "type": "UInt",
+              "value": 0
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "type": "Text",
+                "value": ""
+              }
+            }
+          ]
         }
       }
     }

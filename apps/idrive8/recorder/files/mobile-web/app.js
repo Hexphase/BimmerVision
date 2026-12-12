@@ -200,6 +200,27 @@ document.addEventListener("DOMContentLoaded", async () => {
   const getTrashSvg = (size = 15) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>`;
   const libraryBackButton = document.getElementById('backToDrives');
   const overviewSheet = document.getElementById('driveOverviewSheet');
+  const overviewMenu = overviewSheet.querySelector('.overview-drive-menu');
+  const overviewFilter = document.getElementById('overviewClipFilter');
+  function filterOverviewClips() {
+    const locked = overviewFilter.value === 'locked';
+    let matches = 0;
+    for (const item of driveSegmentsList.children) {
+      item.hidden = locked && item.dataset.locked !== 'true';
+      if (!item.hidden) matches++;
+    }
+    document.getElementById('overviewNoLocked').hidden = !locked || matches > 0;
+  }
+  overviewFilter.addEventListener('change', filterOverviewClips);
+  overviewMenu.addEventListener('click', event => {
+    const button = event.target.closest('button[data-open-overview]');
+    if (!button) return;
+    const panel = overviewSheet.querySelector(button.dataset.openOverview);
+    panel.open = true;
+    overviewMenu.open = false;
+    panel.querySelector('summary').focus({preventScroll: true});
+    panel.scrollIntoView({block: 'nearest'});
+  });
   function showDriveOverview(open) {
     if (open && !overviewSheet.open) {
       overviewSheet.showModal();
@@ -208,6 +229,8 @@ document.addEventListener("DOMContentLoaded", async () => {
       overviewMap.render();
     } else if (!open && overviewSheet.open) {
       overviewSheet.close();
+      overviewFilter.value = 'all';
+      filterOverviewClips();
       overviewSheet.querySelectorAll('details').forEach(details => { details.open = false; });
     }
   }
@@ -265,7 +288,8 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   async function ensureCarSession() { /* Selected source owns pairing. */ }
   async function allowUsbLock(source){
-    if(source?.kind!=='usb' || source.canLock)return true;
+    if(source?.kind!=='usb')return source?.readOnly!==true;
+    if(source.canLock)return true;
     const dialog=document.getElementById('usbWriteDialog');
     if(dialog.open)return false;
     const choose=document.getElementById('usbWriteChoose'),cancel=document.getElementById('usbWriteCancel');
@@ -442,6 +466,21 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   // 5. Fetch USB Recordings & Group as Drives
   let libraryLoading=null, librarySignature=null;
+  let browserOverviews=new Map(), pendingOverviews=[];
+  function mergeBrowserOverviews(clips) {
+    const next=new Map();
+    for(const clip of clips){
+      const signature=[clip.bytes,clip.startMonotonicUs,clip.endMonotonicUs].join(':');
+      const cached=browserOverviews.get(clip.id);
+      if(clip.routeStatus==='indexing' && cached?.signature===signature)Object.assign(clip,cached.overview);
+      if(clip.routeStatus && clip.routeStatus!=='indexing'){
+        next.set(clip.id,{signature,overview:{route:clip.route,endpoints:clip.endpoints,routeStatus:clip.routeStatus}});
+      }
+    }
+    browserOverviews=next;
+    pendingOverviews=clips.filter(clip=>clip.routeStatus==='indexing')
+      .sort((a,b)=>String(b.startedAt||'').localeCompare(String(a.startedAt||''))).map(clip=>clip.id);
+  }
   function recordedLocationStatus(drive) {
     if (drive.segments.some(({clip}) => clip.routeStatus === 'indexing')) return 'Reading recorded location…';
     if (drive.segments.some(({clip}) => clip.routeStatus === 'failed')) return 'Could not read recorded location';
@@ -460,12 +499,18 @@ document.addEventListener("DOMContentLoaded", async () => {
     if(window.BVSourceManager.source!==librarySource)return;
     player.nativeAvailable = BimmerVisionPlayer.useNativePreview(capabilities.nativePreview === true, window.isSecureContext, typeof VideoDecoder !== "undefined", new URLSearchParams(location.search).get("playback") === "native");
     await ensureCarSession();
-    const res = await apiFetch("/api/v1/recordings");
+    const carCatalog=librarySource.kind==='car';
+    const selectedIds=new Set((selectedDrive?.segments||[]).map(seg=>seg.clip.id));
+    const priority=pendingOverviews.filter(id=>selectedIds.has(id));
+    const batch=priority.concat(pendingOverviews.filter(id=>!selectedIds.has(id))).slice(0,8);
+    const path=carCatalog ? '/api/v1/recordings?view=browser'+(batch.length?'&overview='+batch.join(','):'') : '/api/v1/recordings';
+    const res = await apiFetch(path);
     if (!res.ok) throw new Error("Could not reach car server API");
     const data = await res.json();
     if(window.BVSourceManager.source!==librarySource)return;
     if(quiet && !viewRecordings.classList.contains('active'))return;
     const rawClips = (data.recordings || []).filter(clip=>clip.complete===true);
+    if(carCatalog)mergeBrowserOverviews(rawClips);
     const signature=JSON.stringify(rawClips.map(c=>[c.id,c.locked,c.bytes,c.durationSeconds,c.routeStatus,(c.route||[]).length,c.endpoints,c.metrics]));
     if(onlyChanged && signature===librarySignature)return;
     librarySignature=signature;
@@ -632,11 +677,13 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
   window.BVSourceManager.subscribe(()=>{
     loadToken++;player.cancelLoad();hideLoadingModal();
+    browserOverviews.clear();pendingOverviews=[];
     activeClip=null;activeDrive=null;selectedDrive=null;detectedDrives=[];librarySignature=null;updatePlaybackBackup();
     homeTripTotals=null;renderHomeTrips();
     window.BVRecordingBackupAction.update(overviewBackupBtn,null,window.BVSourceManager.source?.kind);
     recordingNavigation.update(false);
-    document.getElementById('exportModal').classList.remove('open');document.getElementById('identifyModal').classList.remove('open');
+    document.getElementById('exportModal').classList.remove('open');
+    if (document.getElementById('identifyModal').classList.contains('open')) dismissIdentify({restore:false});
     showDriveOverview(false);switchTab('recordings');loadLibrary();checkForUpdates(true);
   });
   window.addEventListener('bimmervision:library-updated',()=>loadLibrary({quiet:true,onlyChanged:true}));
@@ -655,7 +702,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     selectedDrive = drive;
-    window.BVRecordingBackupAction.update(overviewBackupBtn,drive,window.BVSourceManager.source?.kind);
+    const source = window.BVSourceManager.source;
+    window.BVRecordingBackupAction.update(overviewBackupBtn,drive,source?.kind==='car'&&source.readOnly?null:source?.kind);
     overviewPlayBtn.disabled=false;
 
     const isDriveLocked = drive.segments.length > 0 && drive.segments.every(s => s.clip.locked);
@@ -698,6 +746,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     drive.segments.forEach((seg, sIdx) => {
       const item = document.createElement("div");
       item.className = "overview-clip";
+      item.dataset.locked = String(seg.clip.locked === true);
       const duration = seg.clip.durationSeconds;
       const timing = Number.isFinite(duration)
         ? `${DriveTimeline.format(seg.offset)} into drive · ${DriveTimeline.format(Math.round(duration))} long`
@@ -768,6 +817,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
       driveSegmentsList.appendChild(item);
     });
+    filterOverviewClips();
   }
 
   function updateMetricsDisplay(drive) {
@@ -846,7 +896,9 @@ document.addEventListener("DOMContentLoaded", async () => {
   function updatePlaybackBackup() {
     const button = document.getElementById('backupPlaybackBtn');
     const kind = window.BVSourceManager.source?.kind;
-    const eligible = ['car','usb'].includes(kind) && activeClip?.complete === true &&
+    const tailnet = kind === 'car' && window.BVSourceManager.readOnly;
+    button.hidden = tailnet;
+    const eligible = !tailnet && ['car','usb'].includes(kind) && activeClip?.complete === true &&
       typeof activeClip.id === 'string' &&
       detectedDrives.some(drive => drive.segments.some(segment => segment.clip.id === activeClip.id));
     button.disabled = !eligible;
@@ -886,6 +938,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   async function playClipInDrive(clip, autoPlay = true, startAt = 0) {
+    if (document.getElementById('identifyModal').classList.contains('open')) dismissIdentify({restore:false});
     showDriveOverview(false);
     const token = ++loadToken;
     player.cancelLoad();
@@ -914,7 +967,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       if(token!==loadToken)return;
       const savedMapping=await cameraStore.load(clip.id);
       if(token!==loadToken)return;
-      if(savedMapping){player.saveCameraMapping(savedMapping,clip.id);sessionConfirmedClips.add(clip.id);}
+      if(savedMapping){player.saveCameraMapping({...savedMapping, changes:savedMapping.changes},clip.id);sessionConfirmedClips.add(clip.id);}
       await player.seekAndWait(startAt);
       if(token!==loadToken)return;
       await paintLoading();
@@ -1228,7 +1281,12 @@ document.addEventListener("DOMContentLoaded", async () => {
     const rawId=player.activeClipId || player.manifest?.id;
     if(rawLink){rawLink.hidden=!rawId;rawLink.href='#';rawLink.dataset.rawRecording=rawId||'';}
     const nativeNote = document.getElementById('nativeExportNote');
-    if (nativeNote) nativeNote.hidden = !native;
+    if (nativeNote) {
+      nativeNote.hidden = !native;
+      nativeNote.textContent = player.cameraMapping?.changes?.length
+        ? 'Use the custom export to apply the saved calibration. The direct download uses the original layout.'
+        : 'Direct 4-camera preview download without cockpit telemetry overlays.';
+    }
 
     document.getElementById('customExportOptions').hidden = false;
     exportProgress.style.display = "none";
@@ -1315,7 +1373,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     } finally {exportInProgress=false;}
   });
 
-  // 11. Camera Identity Modal Controller (Matches Mac/Windows Desktop Alignment)
+  // 11. Camera Identity and Advanced Calibration
   const identifyModal = document.getElementById("identifyModal");
   const closeIdentifyBtn = document.getElementById("closeIdentifyBtn");
   const doneIdentifyBtn = document.getElementById("doneIdentifyBtn");
@@ -1330,6 +1388,24 @@ document.addEventListener("DOMContentLoaded", async () => {
   const identifyRightLabel = document.getElementById("identifyRightLabel");
   const identifyPromptBadge = document.getElementById("identifyPromptBadge");
   const identifyModalDesc = document.getElementById("identifyModalDesc");
+  const identifyModalTitle = document.getElementById("identifyModalTitle");
+  const identifySaveStatus = document.getElementById("identifySaveStatus");
+  const advancedControls = document.getElementById("advancedCalibrationControls");
+  const openAdvancedBtn = document.getElementById("openAdvancedCalibration");
+  const cancelAdvancedBtn = document.getElementById("cancelAdvancedCalibration");
+  const alternatePreview = document.getElementById("identifyAlternatePreview");
+  const alternateCanvas = document.getElementById("identifyAlternateCanvas");
+  const alternateLeftLabel = document.getElementById("identifyAlternateLeftLabel");
+  const alternateRightLabel = document.getElementById("identifyAlternateRightLabel");
+  const identifyLabels = document.getElementById("identifyLabels");
+  const frameStatus = document.getElementById("calibrationFrameStatus");
+  const checkpointSelect = document.getElementById("calibrationCheckpoint");
+  const calibrationScrubber = document.getElementById("calibrationScrubber");
+  const calibrationTime = document.getElementById("calibrationTime");
+  const previousFrameBtn = document.getElementById("calibrationPreviousFrame");
+  const nextFrameBtn = document.getElementById("calibrationNextFrame");
+  let calibrationDraft = null, calibrationSeek = 0, calibrationScrubTimer;
+  let identifyOpenedAt = 0, standardPreviewTime = 0, standardMoved = false, standardEditable = true;
 
   let onIdentifyComplete = null;
   let identifyInspectPhase = 0;
@@ -1341,163 +1417,370 @@ document.addEventListener("DOMContentLoaded", async () => {
     return sessionConfirmedClips.has(clipId);
   }
 
-  let continueLocally=false, savingIdentity=false, localFallbackMapping=null;
-  async function markClipIdentified(clipId) {
-    await cameraStore.save(clipId,player.cameraMapping);
-    sessionConfirmedClips.add(clipId);
-  }
+  let continueLocally = false, savingIdentity = false, localFallbackMapping = null;
 
   function openIdentifyModal(options = {}) {
+    if (!activeClip || !player.streamComplete || player.loadError) return;
     player.pause();
-    continueLocally=false;
-    document.getElementById('identifySaveStatus').textContent='';
+    continueLocally = false;
+    calibrationDraft = null;
+    identifySaveStatus.textContent = '';
     onIdentifyComplete = options.onComplete || null;
     identifyInspectPhase = 0;
+    identifyOpenedAt = standardPreviewTime = player.currentTime;
+    standardMoved = false;
+    standardEditable = true;
     const isFirstTime = !!options.isFirstTime;
 
-    if (identifyPromptBadge) {
-      identifyPromptBadge.style.display = isFirstTime ? "inline-block" : "none";
+    identifyPromptBadge.style.display = isFirstTime ? "inline-block" : "none";
+    identifyModalDesc.textContent = isFirstTime
+      ? 'Choose the camera pairs for this recording to orient playback and exports.'
+      : 'Name the side-by-side camera pair to orient playback and exports.';
+    if (player.cameraMapping.changes?.length) {
+      identifyModalDesc.textContent += ' These assignments apply before the first saved change.';
     }
-    if (identifyModalDesc) {
-      identifyModalDesc.innerHTML = isFirstTime
-        ? "<strong>Camera Alignment Required:</strong> Please select Front/Rear and Left/Right camera assignments for this recording to ensure cockpit views and exports are correctly oriented."
-        : "Name the side-by-side camera pair for this source frame to ensure views and exports are correctly oriented:";
+    doneIdentifyBtn.textContent = isFirstTime ? "Confirm & Play" : "Apply & Done";
+    resetIdentifyBtn.textContent = 'Reset Default';
+    resetIdentifyBtn.disabled = false;
+    toggleInvertPhaseBtn.textContent = 'Invert Phase Order (0 ↔ 1)';
+    identifyModalTitle.textContent = 'Camera Identity';
+    identifyModal.classList.remove('is-advanced');
+    identifyModal.classList.add('open');
+    identifyModal.inert = false;
+    advancedControls.hidden = cancelAdvancedBtn.hidden = alternatePreview.hidden = frameStatus.hidden = true;
+    openAdvancedBtn.hidden = identifyInfoPill.hidden = identifyLabels.hidden = false;
+    assignFrontRearBtn.hidden = assignLeftRightBtn.hidden = false;
+    toggleFlipHalvesBtn.disabled = toggleInvertPhaseBtn.disabled = false;
+    if (options.advanced) openAdvancedCalibration();
+    else {
+      closeIdentifyBtn.focus();
+      prepareStandardCalibration();
     }
-    if (doneIdentifyBtn) {
-      doneIdentifyBtn.textContent = isFirstTime ? "Confirm & Play" : "Apply & Done";
-    }
-
-    identifyModal.classList.add("open");
-    renderIdentifyFrame();
-    updateIdentifyUi();
   }
 
-  function renderIdentifyFrame() {
-    const raw = player.getCurrentRawFrame(identifyInspectPhase);
-    if (!raw || !raw.bitmap) return;
-
-    const idCtx = identifyCanvas.getContext("2d");
-    idCtx.drawImage(raw.bitmap, 0, 0, 1280, 480);
-
-    // Draw central split indicator line
-    idCtx.strokeStyle = "rgba(61, 168, 242, 0.75)";
-    idCtx.lineWidth = 3;
-    idCtx.beginPath();
-    idCtx.moveTo(640, 0);
-    idCtx.lineTo(640, 480);
-    idCtx.stroke();
+  function drawIdentifyPair(canvas, frame, split = true) {
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (!frame?.bitmap) return;
+    ctx.drawImage(frame.bitmap, 0, 0, canvas.width, canvas.height);
+    if (!split) return;
+    ctx.strokeStyle = 'rgba(61, 168, 242, 0.75)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(640, 0);
+    ctx.lineTo(640, 480);
+    ctx.stroke();
   }
 
-  function updateIdentifyUi() {
-    const raw = player.getCurrentRawFrame(identifyInspectPhase);
-    const map = player.cameraMapping || { phase0: "frontRear", phase1: "leftRight", flipHalves: false };
+  function labelIdentifyPair(left, right, pair, flip, showSize = false) {
+    const labels = pair === 'frontRear' ? ['FRONT','REAR'] : ['LEFT','RIGHT'];
+    if (flip) labels.reverse();
+    const size = showSize ? ' (640×480)' : '';
+    left.textContent = labels[0] + size;
+    right.textContent = labels[1] + size;
+  }
 
-    const isP0 = (identifyInspectPhase === 0);
-    const currentPair = isP0 ? map.phase0 : map.phase1;
-    const pairName = currentPair === "frontRear" ? "Front / Rear" : "Left / Right";
-
-    const ssrc = raw ? raw.ssrc : "—";
-    const rtp = raw ? raw.rtpTimestamp : "—";
-    const auIdx = raw ? raw.auIndex : (isP0 ? "0" : "1");
-
-    identifyInfoPill.innerHTML = `
-      <strong>Source Frame #${auIdx}</strong> · SSRC ${ssrc} · RTP ${rtp}<br>
-      Stream Phase: <strong>${isP0 ? "Phase 0 (Even)" : "Phase 1 (Odd)"}</strong> · Assigned: <span style="color:var(--m-blue);font-weight:700;">${pairName}</span> · Halves: ${map.flipHalves ? "Swapped" : "Standard"} <span style="opacity:0.6;font-size:10px;">(Tap to view alternate pair)</span>
-    `;
-
-    // Dynamic labels above halves
-    if (currentPair === "frontRear") {
-      identifyLeftLabel.textContent = map.flipHalves ? "REAR (640×480)" : "FRONT (640×480)";
-      identifyRightLabel.textContent = map.flipHalves ? "FRONT (640×480)" : "REAR (640×480)";
-    } else {
-      identifyLeftLabel.textContent = map.flipHalves ? "RIGHT (640×480)" : "LEFT (640×480)";
-      identifyRightLabel.textContent = map.flipHalves ? "LEFT (640×480)" : "RIGHT (640×480)";
+  async function prepareStandardCalibration() {
+    const firstChange = player.cameraMapping.changes?.[0]?.atUs;
+    const needsEarlierFrame = firstChange !== undefined && player.currentTime * 1e6 >= firstChange;
+    if (!needsEarlierFrame) {
+      renderStandardCalibration();
+      return;
     }
-
-    // Toggle active highlights on action buttons
-    assignFrontRearBtn.classList.toggle("active-mapping", currentPair === "frontRear");
-    assignLeftRightBtn.classList.toggle("active-mapping", currentPair === "leftRight");
-    toggleFlipHalvesBtn.classList.toggle("active-mapping", !!map.flipHalves);
-    toggleInvertPhaseBtn.classList.remove("active-mapping");
+    const boundary = firstChange / 1e6;
+    let time = player.calibrationFrameTime(boundary);
+    if (time >= boundary) time = player.calibrationFrameTime(boundary, -1);
+    if (time >= boundary || !player.requiresCameraMappingAt(time)) {
+      standardEditable = false;
+      identifyModalDesc.textContent = 'Use Advanced Calibration to adjust the assignments shown at this position.';
+      renderStandardCalibration();
+      return;
+    }
+    const seek = ++calibrationSeek;
+    standardMoved = true;
+    standardEditable = false;
+    standardPreviewTime = time;
+    renderStandardCalibration({waiting:true});
+    try {
+      await player.seekAndWait(time);
+      if (seek !== calibrationSeek) return;
+      standardEditable = true;
+      renderStandardCalibration();
+    } catch (error) {
+      if (seek === calibrationSeek && error.name !== 'AbortError') identifySaveStatus.textContent = error.message;
+    }
   }
 
-  identifyInfoPill.style.cursor = "pointer";
-  identifyInfoPill.addEventListener("click", () => {
+  function renderStandardCalibration({waiting = false} = {}) {
+    const raw = waiting ? null : player.getCurrentRawFrame(identifyInspectPhase, standardPreviewTime);
+    const mapping = standardEditable ? player.cameraMapping : CameraStore.at(player.cameraMapping, standardPreviewTime);
+    const pair = identifyInspectPhase === 0 ? mapping.phase0 : mapping.phase1;
+    drawIdentifyPair(identifyCanvas, raw);
+    labelIdentifyPair(identifyLeftLabel, identifyRightLabel, pair, mapping.flipHalves, true);
+    identifyInfoPill.textContent = waiting ? 'Preparing camera frames…'
+      : `Source frame #${raw?.auIndex ?? '—'} · SSRC ${raw?.ssrc ?? '—'} · RTP ${raw?.rtpTimestamp ?? '—'} · Phase ${identifyInspectPhase} · ${pair === 'frontRear' ? 'Front / Rear' : 'Left / Right'} · Halves ${mapping.flipHalves ? 'swapped' : 'standard'} · View alternate pair`;
+    identifyInfoPill.disabled = waiting;
+    assignFrontRearBtn.disabled = assignLeftRightBtn.disabled = toggleFlipHalvesBtn.disabled = toggleInvertPhaseBtn.disabled =
+      resetIdentifyBtn.disabled = !standardEditable;
+    assignFrontRearBtn.classList.toggle('active-mapping', pair === 'frontRear');
+    assignLeftRightBtn.classList.toggle('active-mapping', pair === 'leftRight');
+    toggleFlipHalvesBtn.classList.toggle('active-mapping', mapping.flipHalves);
+  }
+
+  function formatCalibrationTime(time) {
+    const milliseconds = Math.round(time * 1000);
+    return `${Math.floor(milliseconds / 60000)}:${(milliseconds % 60000 / 1000).toFixed(3).padStart(6, '0')}`;
+  }
+
+  function refreshCalibrationCheckpoints() {
+    const points = new Map(calibrationDraft.checkpoints.map(point => [Math.round(point.time * 1e6), point]));
+    for (const {atUs} of calibrationDraft.mapping.changes || []) {
+      points.set(atUs, {...points.get(atUs), time: atUs / 1e6, change: true});
+    }
+    const options = [new Option('Choose a checkpoint or change', '')];
+    for (const [atUs, point] of [...points].sort(([a], [b]) => a - b)) {
+      const suffix = point.change ? ' · Calibration change' : point.modeChange ? ' · Camera mode change' : '';
+      options.push(new Option(formatCalibrationTime(point.time) + suffix, String(atUs)));
+    }
+    checkpointSelect.replaceChildren(...options);
+  }
+
+  function renderAdvancedCalibration() {
+    const {mapping, time, ready, committed} = calibrationDraft;
+    const view = player.parser?.getCameraViewAtTime?.(time, player.manifest?.startMonotonicUs);
+    const assignment = CameraStore.at(mapping, time);
+    const paired = !view?.single;
+    const first = ready ? player.getCurrentRawFrame(paired ? 0 : null, time) : null;
+    const second = ready && paired ? player.getCurrentRawFrame(1, time) : null;
+    drawIdentifyPair(identifyCanvas, first, paired);
+    drawIdentifyPair(alternateCanvas, second);
+    identifyLabels.hidden = !paired;
+    alternatePreview.hidden = !paired;
+    const firstAssignment = CameraStore.at(mapping, first?.time ?? time);
+    const secondAssignment = CameraStore.at(mapping, second?.time ?? time);
+    labelIdentifyPair(identifyLeftLabel, identifyRightLabel, firstAssignment.phase0, firstAssignment.flipHalves);
+    labelIdentifyPair(alternateLeftLabel, alternateRightLabel, secondAssignment.phase1, secondAssignment.flipHalves);
+    const atUs = Math.round(time * 1e6);
+    const changes = mapping.changes?.length ?? 0;
+    const hasChange = mapping.changes?.some(point => point.atUs === atUs);
+    const canEdit = ready && paired && !!(first?.bitmap || second?.bitmap) && !committed && !savingIdentity;
+    toggleFlipHalvesBtn.classList.toggle('active-mapping', assignment.flipHalves);
+    toggleFlipHalvesBtn.disabled = toggleInvertPhaseBtn.disabled = !canEdit;
+    resetIdentifyBtn.disabled = !hasChange || committed || savingIdentity;
+    doneIdentifyBtn.disabled = savingIdentity || (!ready && !committed);
+    previousFrameBtn.disabled = committed || savingIdentity || player.calibrationFrameTime(time, -1) === time;
+    nextFrameBtn.disabled = committed || savingIdentity || player.calibrationFrameTime(time, 1) === time;
+    calibrationScrubber.disabled = checkpointSelect.disabled = committed || savingIdentity;
+    calibrationScrubber.value = time;
+    calibrationTime.textContent = formatCalibrationTime(time);
+    checkpointSelect.value = calibrationDraft.checkpoint;
+    if (checkpointSelect.selectedIndex < 0) checkpointSelect.selectedIndex = 0;
+    const message = !ready ? 'Preparing camera frames…'
+      : !paired ? `${view.label} · Calibration applies to the four-camera view.`
+      : !canEdit && !committed && !savingIdentity ? 'There are no camera pair frames at this position.'
+      : hasChange ? 'Calibration change at this frame.' : '';
+    const earlier = paired ? [[first, 'first'], [second, 'second']]
+      .filter(([frame]) => frame?.time < time)
+      .map(([frame, position]) => `Earlier ${position} preview at ${formatCalibrationTime(frame.time)}`) : [];
+    const previewNote = earlier.length ? `${earlier.join(' · ')}. Edits start at ${formatCalibrationTime(time)}.` : '';
+    frameStatus.textContent = [message, previewNote, `${changes} calibration ${changes === 1 ? 'change' : 'changes'}`].filter(Boolean).join(' ');
+  }
+
+  async function seekCalibration(time, checkpoint = '') {
+    if (!calibrationDraft || savingIdentity || calibrationDraft.committed) return;
+    const draft = calibrationDraft, epoch = ++calibrationSeek;
+    clearTimeout(calibrationScrubTimer);
+    draft.time = time;
+    draft.checkpoint = checkpoint;
+    draft.ready = false;
+    identifySaveStatus.textContent = '';
+    renderAdvancedCalibration();
+    try {
+      await player.seekAndWait(time);
+      if (epoch !== calibrationSeek || draft !== calibrationDraft) return;
+      draft.ready = true;
+      renderAdvancedCalibration();
+    } catch (error) {
+      if (epoch === calibrationSeek && draft === calibrationDraft && error.name !== 'AbortError') {
+        frameStatus.textContent = error.message;
+      }
+    }
+  }
+
+  function openAdvancedCalibration() {
+    if (savingIdentity || calibrationDraft) return;
+    const time = identifyOpenedAt;
+    calibrationDraft = {
+      mapping: {...player.cameraMapping}, time, checkpoint: '', ready: false, committed: false,
+      checkpoints: CameraStore.checkpoints(player.duration, player.parser?.cameraViewEvents, player.manifest?.startMonotonicUs)
+    };
+    identifyModal.classList.add('is-advanced');
+    identifyModalTitle.textContent = 'Advanced Calibration';
+    identifyPromptBadge.style.display = 'none';
+    identifyModalDesc.textContent = 'Find the first frame with incorrect camera labels. Edits apply from that frame until the next change.';
+    openAdvancedBtn.hidden = identifyInfoPill.hidden = assignFrontRearBtn.hidden = assignLeftRightBtn.hidden = true;
+    advancedControls.hidden = cancelAdvancedBtn.hidden = frameStatus.hidden = false;
+    doneIdentifyBtn.textContent = 'Save Calibration';
+    resetIdentifyBtn.textContent = 'Remove change';
+    toggleInvertPhaseBtn.textContent = 'Swap Camera Pairs';
+    calibrationScrubber.max = player.duration;
+    refreshCalibrationCheckpoints();
+    seekCalibration(player.calibrationFrameTime(time));
+    checkpointSelect.focus();
+  }
+
+  function updateCalibrationAssignment(edit) {
+    if (savingIdentity) return;
+    if (!calibrationDraft) {
+      if (!standardEditable) return;
+      player.saveCameraMapping(edit(player.cameraMapping), activeClip?.id);
+      renderStandardCalibration();
+      return;
+    }
+    const {mapping, time} = calibrationDraft;
+    const current = CameraStore.at(mapping, time);
+    try {
+      calibrationDraft.mapping = CameraStore.withChange(mapping, Math.round(time * 1e6), {...current, ...edit(current)});
+      identifySaveStatus.textContent = '';
+      refreshCalibrationCheckpoints();
+      renderAdvancedCalibration();
+    } catch (error) {
+      identifySaveStatus.textContent = error.message;
+    }
+  }
+
+  identifyInfoPill.addEventListener('click', () => {
     identifyInspectPhase = 1 - identifyInspectPhase;
-    renderIdentifyFrame();
-    updateIdentifyUi();
+    renderStandardCalibration();
+  });
+  for (const [button, pair] of [[assignFrontRearBtn, 'frontRear'], [assignLeftRightBtn, 'leftRight']]) {
+    button.addEventListener('click', () => updateCalibrationAssignment(() => {
+      const phase0 = identifyInspectPhase === 0 ? pair : CameraStore.otherPair(pair);
+      return {phase0, phase1: CameraStore.otherPair(phase0)};
+    }));
+  }
+  toggleFlipHalvesBtn.addEventListener('click', () => updateCalibrationAssignment(mapping => ({flipHalves: !mapping.flipHalves})));
+  toggleInvertPhaseBtn.addEventListener('click', () => updateCalibrationAssignment(mapping => ({phase0: mapping.phase1, phase1: mapping.phase0})));
+
+  resetIdentifyBtn.addEventListener('click', () => {
+    if (!calibrationDraft) {
+      updateCalibrationAssignment(() => ({phase0: 'frontRear', phase1: 'leftRight', flipHalves: false}));
+      return;
+    }
+    calibrationDraft.mapping = CameraStore.withChange(calibrationDraft.mapping, Math.round(calibrationDraft.time * 1e6), null);
+    identifySaveStatus.textContent = '';
+    refreshCalibrationCheckpoints();
+    renderAdvancedCalibration();
   });
 
-  assignFrontRearBtn.addEventListener("click", () => {
-    const isP0 = (identifyInspectPhase === 0);
-    player.saveCameraMapping({
-      phase0: isP0 ? "frontRear" : "leftRight",
-      phase1: isP0 ? "leftRight" : "frontRear"
-    }, activeClip?.id);
-    renderIdentifyFrame();
-    updateIdentifyUi();
+  openAdvancedBtn.addEventListener('click', openAdvancedCalibration);
+  document.getElementById('takeoverCalibrationBtn').addEventListener('click', () => openIdentifyModal({advanced: true}));
+  checkpointSelect.addEventListener('change', () => {
+    if (checkpointSelect.value === '') return;
+    const checkpoint = checkpointSelect.value;
+    const time = Number(checkpoint) / 1e6;
+    const frame = player.calibrationFrameTime(time);
+    const modeChange = calibrationDraft.checkpoints.some(point => point.modeChange && point.time === time);
+    seekCalibration(modeChange && frame < time ? player.calibrationFrameTime(time, 1) : frame, checkpoint);
   });
+  calibrationScrubber.addEventListener('input', () => {
+    clearTimeout(calibrationScrubTimer);
+    ++calibrationSeek;
+    const time = player.calibrationFrameTime(Number(calibrationScrubber.value));
+    calibrationDraft.ready = false;
+    calibrationDraft.time = time;
+    calibrationDraft.checkpoint = '';
+    checkpointSelect.value = '';
+    calibrationTime.textContent = formatCalibrationTime(time);
+    doneIdentifyBtn.disabled = resetIdentifyBtn.disabled = true;
+    toggleInvertPhaseBtn.disabled = toggleFlipHalvesBtn.disabled = true;
+    calibrationScrubTimer = setTimeout(() => seekCalibration(time), 90);
+  });
+  previousFrameBtn.addEventListener('click', () => seekCalibration(player.calibrationFrameTime(calibrationDraft.time, -1)));
+  nextFrameBtn.addEventListener('click', () => seekCalibration(player.calibrationFrameTime(calibrationDraft.time, 1)));
 
-  assignLeftRightBtn.addEventListener("click", () => {
-    const isP0 = (identifyInspectPhase === 0);
-    player.saveCameraMapping({
-      phase0: isP0 ? "leftRight" : "frontRear",
-      phase1: isP0 ? "frontRear" : "leftRight"
-    }, activeClip?.id);
-    renderIdentifyFrame();
-    updateIdentifyUi();
-  });
-
-  toggleFlipHalvesBtn.addEventListener("click", () => {
-    const current = player.cameraMapping ? player.cameraMapping.flipHalves : false;
-    player.saveCameraMapping({ flipHalves: !current }, activeClip?.id);
-    renderIdentifyFrame();
-    updateIdentifyUi();
-  });
-
-  toggleInvertPhaseBtn.addEventListener("click", () => {
-    const curP0 = player.cameraMapping ? player.cameraMapping.phase0 : "frontRear";
-    const curP1 = player.cameraMapping ? player.cameraMapping.phase1 : "leftRight";
-    player.saveCameraMapping({
-      phase0: curP1,
-      phase1: curP0
-    }, activeClip?.id);
-    renderIdentifyFrame();
-    updateIdentifyUi();
-  });
-
-  resetIdentifyBtn.addEventListener("click", () => {
-    player.saveCameraMapping({
-      phase0: "frontRear",
-      phase1: "leftRight",
-      flipHalves: false
-    }, activeClip?.id);
-    renderIdentifyFrame();
-    updateIdentifyUi();
-  });
+  function dismissIdentify({restore = true, complete = false} = {}) {
+    const draft = calibrationDraft;
+    ++calibrationSeek;
+    clearTimeout(calibrationScrubTimer);
+    calibrationDraft = null;
+    identifyModal.classList.remove('open');
+    identifyModal.inert = true;
+    const callback = onIdentifyComplete;
+    onIdentifyComplete = null;
+    if (restore && (draft ? !draft.committed : standardMoved)) {
+      player.seekAndWait(identifyOpenedAt).then(() => { if (complete) callback?.(); }).catch(() => {});
+    } else if (complete) callback?.();
+  }
 
   async function completeIdentify() {
-    if(savingIdentity||!activeClip)return;
-    savingIdentity=true;doneIdentifyBtn.disabled=true;
-    const id=activeClip.id;
-    try{
-      if(!continueLocally || localFallbackMapping!==JSON.stringify(player.cameraMapping))await markClipIdentified(id);
-      else sessionConfirmedClips.add(id);
-      if(activeClip?.id!==id)return;
-      identifyModal.classList.remove('open');
-      const cb=onIdentifyComplete;onIdentifyComplete=null;cb?.();
-    }catch(error){
-      document.getElementById('identifySaveStatus').textContent=error.message;
-      continueLocally=!!error.savedLocally;
-      localFallbackMapping=JSON.stringify(player.cameraMapping);
-      doneIdentifyBtn.textContent=continueLocally?'Continue with browser copy':'Retry save';
-    }finally{savingIdentity=false;doneIdentifyBtn.disabled=false;}
+    if (savingIdentity || !activeClip) return;
+    const draft = calibrationDraft;
+    if (draft?.committed) {
+      dismissIdentify({complete: true});
+      return;
+    }
+    const id = activeClip.id, token = loadToken;
+    const mapping = draft?.mapping || player.cameraMapping;
+    const current = () => activeClip?.id === id && token === loadToken && identifyModal.classList.contains('open');
+    savingIdentity = true;
+    if (draft) renderAdvancedCalibration();
+    else doneIdentifyBtn.disabled = true;
+    closeIdentifyBtn.disabled = cancelAdvancedBtn.disabled = true;
+    try {
+      const requireEcho = !!draft || !!mapping.changes?.length;
+      const source = window.BVSourceManager.source;
+      const browserOnly = source?.kind === 'car' && source.readOnly;
+      const confirmed = !draft && continueLocally && localFallbackMapping === JSON.stringify(mapping)
+        ? CameraStore.confirmed(mapping) : await cameraStore.save(id, mapping, {requireEcho, browserOnly});
+      if (!current()) return;
+      player.saveCameraMapping({...confirmed, changes:confirmed.changes}, id);
+      sessionConfirmedClips.add(id);
+      releaseCompletedExport();
+      if (draft) draft.committed = true;
+      if (draft && (browserOnly || source?.kind === 'usb')) {
+        identifySaveStatus.textContent = 'Calibration saved in this browser.';
+        doneIdentifyBtn.textContent = 'Done';
+        cancelAdvancedBtn.hidden = true;
+      } else dismissIdentify({complete: true});
+    } catch (error) {
+      if (!current()) return;
+      identifySaveStatus.textContent = error.message;
+      if (draft && error.savedLocally) {
+        const confirmed = CameraStore.confirmed(mapping);
+        player.saveCameraMapping({...confirmed, changes:confirmed.changes}, id);
+        sessionConfirmedClips.add(id);
+        releaseCompletedExport();
+        draft.committed = true;
+        doneIdentifyBtn.textContent = 'Done';
+        cancelAdvancedBtn.hidden = true;
+      } else if (draft) {
+        doneIdentifyBtn.textContent = 'Retry save';
+      } else {
+        continueLocally = !!error.savedLocally;
+        localFallbackMapping = JSON.stringify(mapping);
+        doneIdentifyBtn.textContent = continueLocally ? 'Continue with browser copy' : 'Retry save';
+      }
+    } finally {
+      savingIdentity = false;
+      closeIdentifyBtn.disabled = cancelAdvancedBtn.disabled = doneIdentifyBtn.disabled = false;
+      if (current() && draft) renderAdvancedCalibration();
+    }
   }
-  // Dismissing an unconfirmed dialog never marks a recording as identified.
-  closeIdentifyBtn.addEventListener('click',()=>{identifyModal.classList.remove('open');onIdentifyComplete=null;});
-  doneIdentifyBtn.addEventListener('click',completeIdentify);
 
-  identifyModal.addEventListener("click", (e) => {
-    if (e.target === identifyModal) {identifyModal.classList.remove('open');onIdentifyComplete=null;}
+  function cancelIdentify() {
+    if (!savingIdentity) dismissIdentify({complete: !!calibrationDraft?.committed});
+  }
+  closeIdentifyBtn.addEventListener('click', cancelIdentify);
+  cancelAdvancedBtn.addEventListener('click', cancelIdentify);
+  doneIdentifyBtn.addEventListener('click', completeIdentify);
+  identifyModal.addEventListener('click', event => {
+    if (event.target === identifyModal) cancelIdentify();
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && identifyModal.classList.contains('open')) {
+      event.preventDefault();
+      cancelIdentify();
+    }
   });
 });

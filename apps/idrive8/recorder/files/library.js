@@ -93,7 +93,50 @@ Library.prototype.assertNoDependencies=async function(id,catalog){
   return opened;
  }finally{await io.close(fd);}
 };
-Library.prototype.list=async function(){await this.check();var names=await io.readdir(this.root),out=[];for(var i=0;i<names.length;i++){if(!UUID.test(names[i]))continue;try{var m=await this.manifest(names[i]),active=typeof this.activeId==='function'?this.activeId():this.activeId;if(m.complete===true&&active!==names[i]){try{var overview=await this.overviews.index(path.join(this.root,names[i],'capture.bvr'),m);m.route=overview.route;m.endpoints=overview.endpoints;m.routeStatus=overview.routeStatus;}catch(overviewError){m.route=[];m.endpoints=null;}out.push(m);}}catch(e){}}return out.sort(function(a,b){return String(a.sessionId||'').localeCompare(String(b.sessionId||''))||(a.sequence||0)-(b.sequence||0)||a.id.localeCompare(b.id);});};
+Library.prototype.list=async function(readOverview){await this.check();var names=await io.readdir(this.root),out=[];for(var i=0;i<names.length;i++){if(!UUID.test(names[i]))continue;try{var m=await this.manifest(names[i]),active=typeof this.activeId==='function'?this.activeId():this.activeId;if(m.complete===true&&active!==names[i]){try{var overview=await this.overviews.index(path.join(this.root,names[i],'capture.bvr'),m,readOverview);m.route=overview.route;m.endpoints=overview.endpoints;m.routeStatus=overview.routeStatus;}catch(overviewError){m.route=[];m.endpoints=null;}out.push(m);}}catch(e){}}return out.sort(function(a,b){return String(a.sessionId||'').localeCompare(String(b.sessionId||''))||(a.sequence||0)-(b.sequence||0)||a.id.localeCompare(b.id);});};
+// The browser lists finalized clips from the same snapshot as the recorder count.
+// Preserve the native manifest endpoint for playback and other clients.
+var browserCatalogLimit=4096;
+function browserClip(m){
+ if(m.complete!==true)return null;
+ var row={id:m.id,complete:true,locked:m.locked===true,routeStatus:'indexing'};
+ ['sessionId','startedAt'].forEach(function(k){if(typeof m[k]==='string')row[k]=m[k].slice(0,128);});
+ ['sequence','startMonotonicUs','endMonotonicUs','durationSeconds','bytes'].forEach(function(k){
+  if(Number.isFinite(m[k]))row[k]=m[k];
+ });
+ if(m.metrics){
+  row.metrics={};
+  ['distanceMeters','distanceKm','topSpeedKph','avgSpeedKph','maxSteeringDeg','brakeEvents'].forEach(function(k){
+   var n=m.metrics[k];if(typeof n==='string'&&n.trim())n=Number(n);
+   if(Number.isFinite(n))row.metrics[k]=n;
+  });
+ }
+ return row;
+}
+Library.prototype.listBrowser=async function(readOverview,ids){
+ var requested=new Set(typeof ids==='string'?ids.split(',').slice(0,8).filter(function(id){return UUID.test(id);}):[]);
+ await this.check();
+ for(;;){
+  await this.summary();
+  var revision=this.summaryRevision,entries=this.catalog,rows=[];
+  if(!entries || !this.catalogCounts)continue;
+  for(var pair of entries){
+   var id=pair[0],entry=pair[1],active=typeof this.activeId==='function'?this.activeId():this.activeId;
+   if(!entry || active===id)continue;
+   var row=entry.browser;
+   // Extremely large libraries still list every clip without retaining all manifests.
+   if(row===undefined){try{row=browserClip(await this.manifest(id));}catch(e){continue;}}
+   if(!row)continue;
+   if(requested.has(id)){
+    try{var overview=await this.overviews.index(path.join(this.root,id,'capture.bvr'),row,readOverview);
+     row=Object.assign({},row,overview);
+    }catch(e){row=Object.assign({},row,{routeStatus:'unavailable'});}
+   }
+   rows.push(row);
+  }
+  if(revision===this.summaryRevision)return rows;
+ }
+};
 // Cloud scheduling needs manifests only; never build playback/GPS overviews here.
 Library.prototype.backupManifests=async function(){await this.check();var names=await io.readdir(this.root),out=[],active=typeof this.activeId==='function'?this.activeId():this.activeId;for(var i=0;i<names.length;i++){if(!UUID.test(names[i])||names[i]===active)continue;try{var m=await this.manifest(names[i]);if(m.complete===true)out.push(m);}catch(e){}}return out;};
 // Grouped drive locks use the same manifests as playback and remote backup.
@@ -144,7 +187,21 @@ Library.prototype.lock=function(fn){var self=this;var next=this.serial.then(asyn
 Library.prototype.acquire=function(id){var self=this;return this.lock(async function(){await self.resolve(id,'capture.bvr');self.readers[id]=(self.readers[id]||0)+1;var released=false;return function(){if(released)return;released=true;self.readers[id]--;if(!self.readers[id])delete self.readers[id];};});};
 // Hold every member of an eligible drive so per-clip web mutations cannot
 // change its lock eligibility while a chunk is being sent.
-Library.prototype.acquireRecordings=function(ids){var self=this;return this.lock(async function(){var unique=Array.from(new Set(ids));for(var i=0;i<unique.length;i++)await self.resolve(unique[i],'capture.bvr');unique.forEach(function(id){self.readers[id]=(self.readers[id]||0)+1;});var released=false;return function(){if(released)return;released=true;unique.forEach(function(id){self.readers[id]--;if(!self.readers[id])delete self.readers[id];});};});};
+var recordingReaders=new WeakMap();
+Library.prototype.acquireRecordings=function(ids){
+ var self=this;
+ return this.lock(async function(){
+  var unique=Array.from(new Set(ids));
+  for(var i=0;i<unique.length;i++)await self.resolve(unique[i],'capture.bvr');
+  unique.forEach(function(id){self.readers[id]=(self.readers[id]||0)+1;});
+  function release(){
+   if(!recordingReaders.delete(release))return;
+   unique.forEach(function(id){self.readers[id]--;if(!self.readers[id])delete self.readers[id];});
+  }
+  recordingReaders.set(release,{library:self,ids:unique});
+  return release;
+ });
+};
 var DELETE_FILES=['capture.bvr','manifest.json','manifest.json.new','mapping.json','mapping.json.new'];
 async function removable(dir){await io.safePath(dir,'directory');var files=await io.readdir(dir);for(var i=0;i<files.length;i++){if(DELETE_FILES.indexOf(files[i])<0)throw error(409,'Recording contains a file outside deletion allowlist');await io.safePath(path.join(dir,files[i]),'file');}return files;}
 async function cleanup(dir,guard){var files=await removable(dir);for(var i=0;i<files.length;i++){await guard.check();var file=path.join(dir,files[i]);await io.safePath(file,'file');await io.unlink(file);}await guard.check();await io.safePath(dir,'directory');await io.rmdir(dir);}
@@ -153,21 +210,53 @@ Library.cleanupTrash=async function(root,guard){
  for(var i=0;i<names.length;i++){if(!/^[a-f0-9-]{36}-[a-f0-9]{16}$/i.test(names[i])||!UUID.test(names[i].slice(0,36)))continue;try{await cleanup(path.join(trash,names[i]),guard);out.removed++;}catch(e){out.errors.push({name:names[i],error:e.message});}}
  await guard.check();await io.syncDir(trash);return out;
 };
-Library.prototype.remove=function(id,catalog){var self=this;return this.lock(async function(){self.id(id);await self.check();var active=typeof self.activeId==='function'?self.activeId():self.activeId;if(active===id||self.readers[id])throw error(409,'Recording is active or transferring');var m=await self.manifest(id);self.checkRetentionOrder(id,m,catalog);if(m.locked || (catalog && m.locked!=null && typeof m.locked!=='boolean'))throw error(403,'Recording is locked. Unlock it before deleting.');await self.resolve(id,'manifest.json');var scannedRoot=await self.assertNoDependencies(id,catalog);var dir=path.join(self.root,id);await removable(dir);self.mutating=true;try{var trash=path.join(self.root,'.trash');await io.ensureDir(trash);await self.check();var staged=path.join(trash,id+'-'+crypto.randomBytes(8).toString('hex'));if(scannedRoot&&!sameFile(scannedRoot,await io.safePath(self.root,'directory')))throw Error('Recording root changed before removal');assertUnreserved(self.root,id);if(self.hornLocks&&self.hornLocks.apply(m))throw error(409,'Horn protection changed. Try again shortly.');await io.rename(dir,staged);await io.syncDir(self.root);await cleanup(staged,self.guard);await io.syncDir(trash);return {deleted:id};}finally{self.mutating=false;self.invalidateSummary(id);}});};
-Library.prototype.setLocked=function(id,locked){var self=this;return this.lock(async function(){self.id(id);await self.check();var active=typeof self.activeId==='function'?self.activeId():self.activeId;if(active===id||self.readers[id])throw error(409,'Recording is active or transferring');var m=await self.manifest(id);m.locked=Boolean(locked);var manifestFile=path.join(self.root,id,'manifest.json');try{await io.atomicJSON(manifestFile,m);await io.syncDir(path.join(self.root,id));return {id:id,locked:m.locked};}finally{self.invalidateSummary(id);}});};
+Library.prototype.remove=function(id,catalog,authorize){var self=this;return this.lock(async function(){self.id(id);await self.check();var active=typeof self.activeId==='function'?self.activeId():self.activeId;if(active===id||self.readers[id])throw error(409,'Recording is active or transferring');var m=await self.manifest(id);self.checkRetentionOrder(id,m,catalog);if(m.locked || (catalog && m.locked!=null && typeof m.locked!=='boolean'))throw error(403,'Recording is locked. Unlock it before deleting.');await self.resolve(id,'manifest.json');var scannedRoot=await self.assertNoDependencies(id,catalog);var dir=path.join(self.root,id);await removable(dir);self.mutating=true;try{var trash=path.join(self.root,'.trash');await io.ensureDir(trash);await self.check();var staged=path.join(trash,id+'-'+crypto.randomBytes(8).toString('hex'));if(scannedRoot&&!sameFile(scannedRoot,await io.safePath(self.root,'directory')))throw Error('Recording root changed before removal');assertUnreserved(self.root,id);if(self.hornLocks&&self.hornLocks.apply(m))throw error(409,'Horn protection changed. Try again shortly.');if(authorize)authorize();await io.rename(dir,staged);await io.syncDir(self.root);await cleanup(staged,self.guard);await io.syncDir(trash);return {deleted:id};}finally{self.mutating=false;self.invalidateSummary(id);}});};
+Library.prototype.setLocked=function(id,locked,getPlayingReader,authorize){
+ var self=this;
+ return this.lock(async function(){
+  self.id(id);await self.check();
+  var m=await self.manifest(id);
+  if(getPlayingReader)await self.check();
+  var active=typeof self.activeId==='function'?self.activeId():self.activeId;
+  // Revalidate the displayed clip after queued library work and manifest I/O.
+  var lease=getPlayingReader&&recordingReaders.get(getPlayingReader());
+  var ownsReader=lease&&lease.library===self&&lease.ids.includes(id);
+  if(active===id||(self.readers[id]||0)>(ownsReader?1:0))throw error(409,'Recording is active or transferring');
+  m.locked=Boolean(locked);
+  try{
+   await io.atomicJSON(path.join(self.root,id,'manifest.json'),m,undefined,authorize);
+   await io.syncDir(path.join(self.root,id));
+   return {id:id,locked:m.locked};
+  }finally{self.invalidateSummary(id);}
+ });
+};
 // Camera identity is supplementary metadata; originals remain byte-for-byte intact.
-Library.prototype.setMapping=function(id,mapping){var self=this;return this.lock(async function(){
+Library.prototype.setMapping=function(id,mapping,authorize){var self=this;return this.lock(async function(){
  self.id(id);
  if(!mapping||mapping.schemaVersion!==1||mapping.confirmed!==true||
    ['frontRear','leftRight'].indexOf(mapping.phase0)<0||['frontRear','leftRight'].indexOf(mapping.phase1)<0||
    mapping.phase0===mapping.phase1||typeof mapping.flipHalves!=='boolean')throw error(400,'Invalid confirmed camera mapping');
+ var changes;
+ if(mapping.changes!==undefined){
+  if(!Array.isArray(mapping.changes)||mapping.changes.length>32)throw error(400,'Invalid camera mapping changes');
+  var previous=-1;
+  changes=mapping.changes.map(function(change){
+   if(!change||!Number.isSafeInteger(change.atUs)||change.atUs<=previous||
+     ['frontRear','leftRight'].indexOf(change.phase0)<0||typeof change.flipHalves!=='boolean'){
+    throw error(400,'Invalid camera mapping change');
+   }
+   previous=change.atUs;
+   return {atUs:change.atUs,phase0:change.phase0,flipHalves:change.flipHalves};
+  });
+ }
  await self.check();await self.manifest(id);
  var active=typeof self.activeId==='function'?self.activeId():self.activeId;
  if(active===id||self.readers[id])throw error(409,'Recording is active or transferring');
  var file=path.join(self.root,id,'mapping.json');
  try{await io.safePath(file,'file');}catch(e){if(e.code!=='ENOENT')throw e;}
  var value={schemaVersion:1,confirmed:true,phase0:mapping.phase0,phase1:mapping.phase1,flipHalves:mapping.flipHalves};
- await io.atomicJSON(file,value);await io.syncDir(path.dirname(file));return value;
+ if(changes&&changes.length)value.changes=changes;
+ await io.atomicJSON(file,value,undefined,authorize);await io.syncDir(path.dirname(file));return value;
 });};
 // Counts and suggested retention order. All destructive checks still read fresh manifests.
 Library.prototype.summary=async function(){
@@ -182,7 +271,9 @@ Library.prototype.summary=async function(){
    var id=ids[i];
    try{
     var m=await this.manifest(id);
-    entries.set(id,{stamp:retentionTime(m),locked:m.locked==null || typeof m.locked==='boolean' ? !!m.locked : null});
+    var entry={stamp:retentionTime(m),locked:m.locked==null || typeof m.locked==='boolean' ? !!m.locked : null};
+    if(entries.size<browserCatalogLimit || (entries.get(id) && entries.get(id).browser!==undefined))entry.browser=browserClip(m);
+    entries.set(id,entry);
    }catch(e){
     // A missing directory means deletion. An unreadable manifest still counts
     // as a recording whose protection state is unknown.

@@ -3,6 +3,8 @@
  * Hardware-accelerated decoding via WebCodecs VideoDecoder after complete source download,
  * Bounded Memory Management, Camera Identity Mapping, and Real Telemetry Sync.
  */
+const PlayerCameraStore = typeof module !== 'undefined' && module.exports ? require('./camera-store').CameraStore : CameraStore;
+
 function bvFetch(url, options) {
   options = options || {};
   if (typeof window !== "undefined" && window.BVSourceManager) return window.BVSourceManager.fetch(url,options);
@@ -74,10 +76,16 @@ class BimmerVisionPlayer {
       const id = clipId || this.activeClipId;
       if (id) {
         const savedClip = localStorage.getItem("bimmervision_mapping_" + id);
-        if (savedClip) return JSON.parse(savedClip);
+        if (savedClip) {
+          const {changes, ...mapping} = JSON.parse(savedClip);
+          return PlayerCameraStore.valid({...mapping, changes}) && changes?.length ? {...mapping, changes} : mapping;
+        }
       }
       const saved = localStorage.getItem("bimmervision_camera_mapping");
-      if (saved) return JSON.parse(saved);
+      if (saved) {
+        const {changes, ...mapping} = JSON.parse(saved);
+        return mapping;
+      }
     } catch (_) {}
     return {
       phase0: "frontRear", // "frontRear" or "leftRight"
@@ -87,14 +95,21 @@ class BimmerVisionPlayer {
   }
 
   saveCameraMapping(mapping, clipId = null) {
-    this.cameraMapping = Object.assign(this.cameraMapping || {}, mapping);
+    this.setCameraCalibration({...this.cameraMapping, ...mapping});
     const id = clipId || this.activeClipId;
     try {
-      localStorage.setItem("bimmervision_camera_mapping", JSON.stringify(this.cameraMapping));
+      const {changes, ...defaults} = this.cameraMapping;
+      localStorage.setItem("bimmervision_camera_mapping", JSON.stringify(defaults));
       if (id) {
         localStorage.setItem("bimmervision_mapping_" + id, JSON.stringify(this.cameraMapping));
       }
     } catch (_) {}
+  }
+
+  setCameraCalibration(mapping) {
+    this.cameraMapping = mapping;
+    this.lastFrFrame = null;
+    this.lastLrFrame = null;
     this._renderFrameAtTime(this.currentTime);
   }
 
@@ -373,9 +388,10 @@ class BimmerVisionPlayer {
   _renderNativeFrame() {
     const v=this._nativeVideo; if (!v || v.readyState < 2) return false;
     this._nativePairs.forEach((c,i) => c.getContext('2d').drawImage(v,0,i*480,1280,480,0,0,1280,480));
-    const p0Fr=this.cameraMapping.phase0 === 'frontRear';
+    const mapping = PlayerCameraStore.at(this.cameraMapping, this.currentTime);
+    const p0Fr = mapping.phase0 !== 'leftRight';
     this.lastFrFrame=this._nativePairs[p0Fr?0:1]; this.lastLrFrame=this._nativePairs[p0Fr?1:0];
-    this._drawToCanvas(this.lastFrFrame,this.lastLrFrame); this.liveMap?.setTime(this.currentTime); return true;
+    this._drawToCanvas(this.lastFrFrame,this.lastLrFrame,mapping); this.liveMap?.setTime(this.currentTime); return true;
   }
 
   _clearFrameCache() { this.decodedFrames.forEach(b => { try { b.close(); } catch (_) {} }); this.decodedFrames.clear(); }
@@ -453,6 +469,7 @@ class BimmerVisionPlayer {
     this.currentTime=Math.max(0,Math.min(this.duration,Number(seconds)||0)); this.lastFrameWallTime=performance.now();
     if(this._nativeVideo) {this._nativeVideo.currentTime=this.currentTime; this._setState('buffering','Seeking…');}
     else if(this.accessUnits.length) {
+      if (this.cameraMapping?.changes?.length) this.lastFrFrame = this.lastLrFrame = null;
       this.currentAuIndex=this._indexAt(this.currentTime);
       if(!this._hasFramesAt(this.currentTime)) {
         this._setState('buffering','Preparing this part of the recording…');
@@ -486,6 +503,21 @@ class BimmerVisionPlayer {
     }
   }
   step(direction) {this.pause();this.seek(this.currentTime+direction/30);}
+  calibrationFrameTime(time, direction = 0) {
+    if (this._nativeVideo) {
+      const frame = Math.floor(time * 30 + 1e-7) + direction;
+      const first = this.nativeInfo?.firstCompleteFrameTime ?? 0;
+      const last = Math.max(first, (Math.ceil(this.duration * 30) - 1) / 30);
+      return Math.max(first, Math.min(last, frame / 30));
+    }
+    const last = this._indexAt(this.duration);
+    const current = this._indexAt(time);
+    let index = Math.max(0, Math.min(last, current + direction));
+    while (index > 0 && index < last && direction && this.accessUnits[index]?.time === this.accessUnits[current]?.time) {
+      index += direction;
+    }
+    return this.accessUnits[index]?.time ?? 0;
+  }
   requiresCameraMappingAt(time) {return !this.parser?.getCameraViewAtTime(time,this.manifest?.startMonotonicUs)?.single;}
   setViewMode(mode) {this.viewMode=mode;this.sedanSelector?.setLayout(mode);this._renderFrameAtTime(this.currentTime);}
   setSpeedUnit(unit) {this.speedUnit=unit;this._updateTelemetryHud();}
@@ -527,22 +559,32 @@ class BimmerVisionPlayer {
       this.liveMap?.setTime(time);
       return !!frame || this.accessUnits[index].atUs < view.atUs;
     }
+    const mapping = PlayerCameraStore.at(this.cameraMapping, time);
+    const boundary = mapping.atUs;
+    if (boundary !== this._calibrationBoundary) {
+      this._calibrationBoundary = boundary;
+      this.lastFrFrame = this.lastLrFrame = null;
+    }
     let b0=null, b1=null, resolved0=false, resolved1=false;
     for (let i = index; i >= Math.max(0, index - 12); i--) {
       const u=this.accessUnits[i], phase=u.phase!==undefined?u.phase:i%2;
-      if (view && u.atUs < view.atUs) break;
+      if ((view && u.atUs < view.atUs) || Math.round(u.time * 1e6) < boundary) break;
       if(phase===0 && !resolved0 && (this._frameUnavailable(u.index) || this.decodedFrames.has(u.index))) {b0=this._frameUnavailable(u.index)?null:this.decodedFrames.get(u.index);resolved0=true;}
       if(phase===1 && !resolved1 && (this._frameUnavailable(u.index) || this.decodedFrames.has(u.index))) {b1=this._frameUnavailable(u.index)?null:this.decodedFrames.get(u.index);resolved1=true;}
       if(resolved0 && resolved1)break;
     }
-    const p0Fr=this.cameraMapping.phase0==='frontRear';
+    const p0Fr = mapping.phase0 !== 'leftRight';
     if(resolved0)this[p0Fr?'lastFrFrame':'lastLrFrame']=b0;
     if(resolved1)this[p0Fr?'lastLrFrame':'lastFrFrame']=b1;
     if(!resolved0 && !resolved1 && !this.lastFrFrame && !this.lastLrFrame) {
       if (view && this.accessUnits[index].atUs < view.atUs) {this._drawRecordedView(view,null);return true;}
+      if (Math.round(this.accessUnits[index].time * 1e6) < boundary) {
+        this._drawToCanvas(null, null, mapping);
+        return true;
+      }
       return false;
     }
-    this._drawToCanvas(this.lastFrFrame,this.lastLrFrame); this.liveMap?.setTime(time); return true;
+    this._drawToCanvas(this.lastFrFrame,this.lastLrFrame,mapping); this.liveMap?.setTime(time); return true;
   }
 
   _updateRecordedView(view) {
@@ -565,7 +607,7 @@ class BimmerVisionPlayer {
     this._drawSingleBadge(ctx,view.label.toUpperCase(),cw,ch,Math.max(1,cw/(this.canvas.clientWidth || cw)));
   }
 
-  _drawToCanvas(frBmp, lrBmp) {
+  _drawToCanvas(frBmp, lrBmp, mapping = PlayerCameraStore.at(this.cameraMapping, this.currentTime)) {
     const cw = this.canvas.width;
     const ch = this.canvas.height;
     const ctx = this.ctx;
@@ -575,7 +617,7 @@ class BimmerVisionPlayer {
 
     try {
       // Apply half-swapping if user inverted halves in camera identity
-      const flip = this.cameraMapping.flipHalves;
+      const flip = mapping.flipHalves;
       const h1x = flip ? 640 : 0;
       const h2x = flip ? 0 : 640;
 
@@ -674,7 +716,9 @@ class BimmerVisionPlayer {
     for(let i=index;i>=Math.max(0,index-12);i--){
       const candidate=this.accessUnits[i];
       if(view && candidate.atUs<view.atUs) break;
-      if((candidate.phase ?? i%2)===targetPhase && !this._frameUnavailable(candidate.index) && this.decodedFrames.has(candidate.index)){au=candidate;bitmap=this.decodedFrames.get(candidate.index);break;}
+      if ((phase === null || (candidate.phase ?? i%2) === targetPhase) && !this._frameUnavailable(candidate.index) && this.decodedFrames.has(candidate.index)) {
+        au = candidate; bitmap = this.decodedFrames.get(candidate.index); break;
+      }
     }
     if(!au)return null;
     return {
@@ -705,11 +749,11 @@ class BimmerVisionPlayer {
       const odd = idx % 2 === 1 ? idx : Math.max(1, idx - 1);
       const b0 = this.decodedFrames.get(even);
       const b1 = this.decodedFrames.get(odd);
-      const p0Fr = this.cameraMapping.phase0 === 'frontRear';
+      const p0Fr = PlayerCameraStore.at(this.cameraMapping, midTime).phase0 !== 'leftRight';
       if (b0) { if (p0Fr) fr = b0; else lr = b0; }
       if (b1) { if (p0Fr) lr = b1; else fr = b1; }
     } else if (this._nativePairs) {
-      const p0Fr = this.cameraMapping.phase0 === 'frontRear';
+      const p0Fr = PlayerCameraStore.at(this.cameraMapping, midTime).phase0 !== 'leftRight';
       fr = this._nativePairs[p0Fr ? 0 : 1] || fr;
       lr = this._nativePairs[p0Fr ? 1 : 0] || lr;
     }

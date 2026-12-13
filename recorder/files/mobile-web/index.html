@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="mobile.css?v=web-020">
   <link rel="stylesheet" href="hosted.css?v=usb-lock-prompt-1">
   <link rel="stylesheet" href="driving-view.css?v=compact-driving-header-1">
-  <link rel="stylesheet" href="playback-layout.css?v=playback-scroll-lock-1">
+  <link rel="stylesheet" href="playback-layout.css?v=driving-indicators-1">
   <link rel="stylesheet" href="recordings-layout.css?v=drive-card-actions-1">
   <link rel="stylesheet" href="homepage.css?v=usb-folder-control-1">
   <link rel="stylesheet" href="remote-backup-page.css?v=backup-workspace-1">
@@ -528,25 +528,28 @@
                 </svg>
               </div>
 
-              <!-- Right: Option 3 Pedal Indicators (Brake and Gas) -->
+              <!-- Pedal signals share a fixed center. Each side fills independently. -->
               <div class="hud-cluster hud-right">
-                <div class="pedals-group">
-                  <!-- Brake Pedal (Wide Bevel Pad with Top Hanger Arm) -->
-                  <div id="brakePedalCard" class="pedal-card" title="Relative braking level when available, not hydraulic pressure">
-                    <div class="pedal-brake">
-                      <svg viewBox="0 0 64 64" width="38" height="38" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M32 9v10"/><rect x="12" y="19" width="40" height="26" rx="5"/><path d="M21 27h22M21 36h22"/></svg>
-                    </div>
-                    <span class="pedal-label">BRAKE</span>
-                  </div>
-
-                  <!-- Accelerator Pedal (Upright Organ Pedal with Floor Hinge) -->
-                  <div id="gasPedalCard" class="pedal-card" title="Accelerator Pedal State">
-                    <div class="pedal-gas">
-                      <svg viewBox="0 0 64 64" width="38" height="38" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="23" y="9" width="20" height="42" rx="5"/><path d="M29 19v22M37 19v22M19 55h28"/></svg>
-                    </div>
-                    <span class="pedal-label">GAS</span>
-                  </div>
-                </div>
+                <svg class="pedal-meter" role="img" aria-label="Pedals" viewBox="0 0 120 44">
+                  <g id="brakePedalCard">
+                    <path fill="currentColor" fill-rule="evenodd" d="M28 4h4v5h7q3 0 3 3v9q0 3-3 3H21q-3 0-3-3v-9q0-3 3-3h7z M21.5 12v9h2v-9z M26.5 12v9h2v-9z M31.5 12v9h2v-9z M36.5 12v9h2v-9z"/>
+                    <g class="hold-mark" transform="translate(42 10)">
+                      <circle r="10" fill="var(--quiet, #111419)"/>
+                      <g stroke="currentColor" stroke-width="1.45" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                        <circle r="6"/>
+                        <path d="M-6.5 -5Q-10 0-6.5 5M6.5 -5Q10 0 6.5 5M-2.2 2.5L0-2.7 2.2 2.5M-1.5 1H1.5"/>
+                      </g>
+                    </g>
+                    <rect class="meter-track" x="3" y="33" width="54" height="5" rx="2"/>
+                    <rect class="meter-level" x="3" y="33" width="54" height="5" rx="2"/>
+                  </g>
+                  <rect x="59.25" y="30" width="1.5" height="11" rx=".75" fill="currentColor"/>
+                  <g id="gasPedalCard">
+                    <path fill="currentColor" fill-rule="evenodd" d="M87 4h6q3 0 3 3v16q0 3-3 3h-6q-3 0-3-3V7q0-3 3-3z M87 7h6v2h-6z M87 12h6v2h-6z M87 17h6v2h-6z M87 22h6v2h-6z"/>
+                    <rect class="meter-track" x="63" y="33" width="54" height="5" rx="2"/>
+                    <rect class="meter-level" x="63" y="33" width="54" height="5" rx="2"/>
+                  </g>
+                </svg>
               </div>
             </div>
             <nav class="preview-picker" aria-label="Playback previews">
@@ -576,6 +579,16 @@
                 <div class="driving-stage">
                   <div class="driving-message" role="status">Open a recording to build its driving view.</div>
                   <span class="driving-distance"></span>
+                  <div class="vehicle-indicators" role="img" aria-label="Vehicle status" hidden>
+                    <span class="gear"></span>
+                    <span class="drive-mode"></span>
+                    <svg class="low-beams" viewBox="0 0 23 18" aria-hidden="true">
+                      <path d="M12 2C25 2 25 16 12 16Q9 9 12 2ZM8 3L1 6M8 6L1 9M8 9L1 12M8 12L1 15"/>
+                    </svg>
+                    <svg class="high-beams" viewBox="0 0 23 18" aria-hidden="true">
+                      <path d="M12 2C25 2 25 16 12 16Q9 9 12 2ZM8 3H1M8 6H1M8 9H1M8 12H1"/>
+                    </svg>
+                  </div>
                   <canvas class="driving-signs" role="img" hidden></canvas>
                 </div>
               </section>
@@ -986,14 +999,14 @@
   <script src="perception-data.js?v=signal-hold-1"></script>
   <script src="vehicle-motion.js?v=recorded-boundaries-1"></script>
   <script src="driving-view.js?v=rear-lanes-1"></script>
-  <script src="bvr-parser.js?v=pedals-1"></script>
+  <script src="bvr-parser.js?v=driving-indicators-1"></script>
   <script src="rtp-h264.js?v=camera-enhancement-1"></script>
   <script src="drive-grouper.js?v=drive-metadata-1"></script>
   <script src="dark-osm-map.js?v=local-preview-1"></script>
   <script src="sedan-selector.js?v=camera-sheet-1"></script>
   <script src="drive-timeline.js?v=pedals-1"></script>
   <script src="speed-limit-client.js?v=web-020"></script>
-  <script src="player.js?v=pedals-1"></script>
+  <script src="player.js?v=driving-indicators-1"></script>
   <script src="exporter.js?v=pedals-1"></script>
   <script src="release-checker.js?v=web-020"></script>
   <script src="catalog-refresh.js?v=web-020"></script>

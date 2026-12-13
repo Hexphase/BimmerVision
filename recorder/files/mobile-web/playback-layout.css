@@ -75,9 +75,6 @@
  #viewPlayback .hud-center {gap:6px;}
  #viewPlayback .wheel-group,#viewPlayback .wheel-wrapper {width:48px;height:48px;}
  #viewPlayback .blinker-icon {width:24px;height:24px;}
- #viewPlayback .pedals-group {gap:7px;}
- #viewPlayback .pedal-label {font-size:7px;}
- #viewPlayback .pedal-card svg {width:28px;height:28px;}
  .mobile-redesign #viewPlayback .transport-panel {position:static;grid-area:transport;width:100%;height:auto;min-height:112px;padding:8px 16px;gap:2px;backdrop-filter:none;}
  .mobile-redesign #viewPlayback .drive-timeline {display:none;}
  .mobile-redesign #viewPlayback .dock-clock {display:flex;justify-content:space-between;align-items:center;font-size:10px;line-height:16px;font-variant-numeric:tabular-nums;color:#b6bfcc;}
@@ -173,17 +170,9 @@
  .mobile-redesign #viewPlayback .playback-grid {grid-template-rows:minmax(250px,1fr) minmax(100px,.35fr) 52px auto;grid-template-areas:"cameras selector driving" "cameras map map" "instruments map map" "transport map map";}
 }
 
-/* Approved Option A pedal outlines. */
-#viewPlayback .pedal-card {color:#9aa4b3;}
-#viewPlayback .pedal-card svg {filter:none;transition:color .15s ease;}
-#viewPlayback .pedal-active-brake {color:#EE2440;}
-#viewPlayback .pedal-active-gas {color:#38D47A;}
 
 #viewPlayback #playerStage {position:relative;}
 @media(max-width:999px) {.mobile-redesign #viewPlayback #playerStage {position:fixed;}}
-/* Lower the pedal artwork without changing label or row geometry. */
-#viewPlayback :is(.pedal-brake,.pedal-gas) {position:relative;top:4px;}
-#viewPlayback .pedal-label {position:relative;top:-2px;}
 
 
 .drive-segments-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}.drive-segments-heading .segments-header{margin-bottom:0}.drive-segments-heading .clip-row-backup{font:inherit;font-size:13px;min-height:44px;padding:10px 14px;border:1px solid #416b88;border-radius:7px;background:#122535;color:#b8e4ff;cursor:pointer;white-space:normal;text-align:center}.drive-segments-heading button[hidden]{display:none!important}.drive-segments-heading button:focus-visible{outline:2px solid #8ed2ff;outline-offset:3px}@media(max-width:700px){.drive-segments-heading .clip-row-backup{width:100%}}
@@ -577,3 +566,37 @@ body[data-screen="playback"] .app-header {grid-template-columns:56px minmax(0,1f
   width:64px;height:64px;border-radius:50%;padding:0
 }
 #playerStage #playPauseBtn svg {width:28px;height:28px}
+
+/* Independent pedal levels and fixed-position Driving View telltales. */
+#viewPlayback .pedal-meter {
+  display:block; width:min(100%,122px); height:44px; color:var(--muted,#a5aebb);
+  --gas-color:#3be0a6; --brake-color:#ff6361;
+}
+.light #viewPlayback .pedal-meter {--gas-color:#007352;--brake-color:#c22129}
+.pedal-meter .meter-track {fill:var(--ink,#fff);opacity:.19}
+.pedal-meter .meter-level {fill:currentColor;transform-box:fill-box;transform-origin:left;transform:scaleX(var(--level,0))}
+#brakePedalCard .meter-level {transform-origin:right}
+.pedal-meter .pedal-active-brake {color:var(--brake-color)}
+.pedal-meter .pedal-active-gas,.pedal-meter .hold-mark {color:var(--gas-color)}
+.pedal-meter .hold-mark {visibility:hidden}
+.pedal-meter .holding .hold-mark {visibility:visible}
+
+.driving-stage {container-type:size}
+.vehicle-indicators:not([hidden]) {
+  position:absolute;left:5px;top:50%;transform:translateY(-50%);pointer-events:none;
+  display:grid;justify-items:center;align-items:center;width:64px;
+  grid-template-rows:28px 24px 18px 18px;gap:12px;
+  color:#f6f3f0;text-align:center;text-shadow:0 1px 3px #101216;
+}
+.vehicle-indicators .gear {font:500 25px/1 system-ui}
+.vehicle-indicators .drive-mode {font:700 10px/12px system-ui;letter-spacing:.3px;text-transform:uppercase;max-width:64px;overflow:hidden;overflow-wrap:anywhere;max-height:24px}
+.vehicle-indicators svg {width:23px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;visibility:hidden}
+.vehicle-indicators .low-beams {color:#3be0a6}
+.vehicle-indicators .high-beams {color:#4dabff}
+.vehicle-indicators.low-on .low-beams,.vehicle-indicators.high-on .high-beams {visibility:visible}
+@container (max-height:190px) {
+  .vehicle-indicators:not([hidden]) {top:calc(50% + 12px);gap:5px;transform:translateY(-50%) scale(.85);transform-origin:left center}
+}
+@container (max-height:125px) {
+  .vehicle-indicators:not([hidden]) {transform:translateY(-50%) scale(.63)}
+}

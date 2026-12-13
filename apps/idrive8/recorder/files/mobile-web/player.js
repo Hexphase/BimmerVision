@@ -189,6 +189,7 @@ class BimmerVisionPlayer {
   cancelLoad() {
     ++this._clipEpoch; ++this._decoderEpoch;
     this.drivingView?.reset();
+    this._updateInstruments({});
     this.pause();
     this._speedLimitAbort?.abort(); this._speedLimitAbort=null; this._speedLimitPending=null;
     this.currentSpeedLimit=null; this._speedLimitLocationKey=null; this._lastSpeedLimitLookupCoord=null;
@@ -837,6 +838,44 @@ class BimmerVisionPlayer {
     }
   }
 
+  _updateInstruments(telem) {
+    const {brakePedal, gasPedal} = this.hud;
+    const stage = telem.brakeStage;
+    const position = telem.acceleratorPositionPct;
+    const brake = stage == null ? (telem.brakePressed ? 1 : 0) : stage / 3;
+    const gas = position == null ? 0 : position / 100;
+    const held = telem.brakeHoldActive === true;
+    const low = telem.lowBeamsActive === true;
+    const high = telem.highBeamsActive === true;
+    const gear = telem.transmission || '';
+    const mode = telem.driveMode || '';
+    // Playback ticks faster than the recorded telemetry. Avoid repainting unchanged signals.
+    const key = [stage, brake, position, telem.gasPressed, held, low, high, gear, mode].join('|');
+    if (this._instrumentKey === key) return;
+    this._instrumentKey = key;
+    if (brakePedal && gasPedal) {
+      brakePedal.classList.toggle('pedal-active-brake', brake > 0);
+      brakePedal.classList.toggle('holding', held);
+      brakePedal.style.setProperty('--level', brake);
+      // Legacy boolean gas signals light the icon without inventing a position.
+      gasPedal.classList.toggle('pedal-active-gas', !!telem.gasPressed);
+      gasPedal.style.setProperty('--level', gas);
+      const brakeLabel = stage != null ? 'stage ' + stage : brake ? 'pressed' : 'released';
+      const gasLabel = position != null ? Math.round(position) + '%' : telem.gasPressed ? 'pressed' : 'inactive';
+      brakePedal.ownerSVGElement.setAttribute('aria-label',
+        'Brake ' + brakeLabel + (held ? ', Auto Hold active' : '') + ', accelerator ' + gasLabel);
+    }
+    const status = this.drivingView?.stage?.querySelector('.vehicle-indicators');
+    if (status) {
+      status.hidden = !(gear || mode || low || high);
+      status.querySelector('.gear').textContent = gear;
+      status.querySelector('.drive-mode').textContent = mode;
+      status.classList.toggle('low-on', low);
+      status.classList.toggle('high-on', high);
+      status.setAttribute('aria-label', [gear && 'Gear ' + gear, mode, low && 'Low beams', high && 'High beams'].filter(Boolean).join(', '));
+    }
+  }
+
   _updateTelemetryHud() {
     this.drivingView?.setTime(this.currentTime);
     if (!this.parser) return;
@@ -866,29 +905,7 @@ class BimmerVisionPlayer {
       }
     }
 
-    // Option 3 Brake Pedal Animation
-    if (this.hud.brakePedal) {
-      const brakeEl = this.hud.brakePedal;
-      if (telem.brakePressed) {
-        brakeEl.classList.add("pedal-active-brake");
-      } else {
-        brakeEl.classList.remove("pedal-active-brake");
-      }
-    }
-
-    // Option 3 Accelerator Pedal Animation
-    if (this.hud.gasPedal) {
-      const gasEl = this.hud.gasPedal;
-      if (telem.gasPressed || telem.acceleratorPercent > 5) {
-        gasEl.classList.add("pedal-active-gas");
-        const gasRibs = gasEl.querySelectorAll(".gas-rib");
-        gasRibs.forEach(rib => rib.style.stroke = "#38D47A");
-      } else {
-        gasEl.classList.remove("pedal-active-gas");
-        const gasRibs = gasEl.querySelectorAll(".gas-rib");
-        gasRibs.forEach(rib => rib.style.stroke = "rgba(140, 150, 175, 0.6)");
-      }
-    }
+    this._updateInstruments(telem);
 
     // Steering Wheel Rotation
     if (this.hud.wheelFace) {

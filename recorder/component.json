@@ -338,7 +338,7 @@
     {
       "path": "mobile-web/bvr-parser.js",
       "mode": "0644",
-      "sha256": "0d6000f4c53c2b9d8a59d77a30c2966f39a8f726ec33f14290b288042823813f",
+      "sha256": "fc1bd85015a93a717ee5e43032e9860d2fdf67fb2d5f1a8e045e08aa63a122ff",
       "from": "files/mobile-web/bvr-parser.js"
     },
     {
@@ -446,7 +446,7 @@
     {
       "path": "mobile-web/index.html",
       "mode": "0644",
-      "sha256": "7bab368fd2c00bedc553502c747e764c258d1b5790bf9815c0a5f33d1c2f80f4",
+      "sha256": "bc7fe427bd1a0de5e2f959d98523ef0557a6871ec5b9db9f0a9e16c823dc0c86",
       "from": "files/mobile-web/index.html"
     },
     {
@@ -494,7 +494,7 @@
     {
       "path": "mobile-web/playback-layout.css",
       "mode": "0644",
-      "sha256": "7b929638b7a948fc444fee459b6ca8828c39ac81a19d437daa832e7e13bfb656",
+      "sha256": "1d41a0d471c05c427136d6a1bccd3adf0521db00f7e1bd8fe09a651debf638b4",
       "from": "files/mobile-web/playback-layout.css"
     },
     {
@@ -506,7 +506,7 @@
     {
       "path": "mobile-web/player.js",
       "mode": "0644",
-      "sha256": "097baeea5e8003af8a2c0d8e992ecfaa45fd80e23a1905f2575fab575ca204d9",
+      "sha256": "8f417f040709684817a6b3b80921e3bbf26d5f5d321f8140137ba8030ffe0a5e",
       "from": "files/mobile-web/player.js"
     },
     {

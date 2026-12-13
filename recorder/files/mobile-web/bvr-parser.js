@@ -294,7 +294,7 @@ class BvrParser {
       speedKph = fields.speed.value;
     }
 
-    const fresh = f => f && f.valid !== false && rec.atUs <= targetUs &&
+    const fresh = f => f && f.valid !== false && f.sourceValid !== false && rec.atUs <= targetUs &&
       targetUs - rec.atUs + (f.ageUs || 0) <= 2000000;
     const brake = fresh(fields.brake) ? fields.brake.value : null;
     const brakePressed = brake === true || (Number.isFinite(brake) && brake > 0.05);
@@ -306,6 +306,17 @@ class BvrParser {
       fresh(gas) && typeof gas.value === "number" ? gas.value : null;
     const acceleratorPositionPct = Number.isFinite(position) && position >= 0 && position <= 100 ? position : null;
     const gasPressed = acceleratorPositionPct != null ? acceleratorPositionPct > 0 : !!(fresh(gas) && gas.value === true);
+
+    const read = key => fresh(fields[key]) ? fields[key].value : null;
+    const selector = read('selector'), program = read('transmissionProgram'), gear = read('gear');
+    const mode = read('driveMode');
+    const gearLabel = ['P','R','N','D'].includes(selector) ? selector : '';
+    const programLabel = ['M','S','B','C','L'].includes(program) ? program : '';
+    const transmission = gearLabel && gearLabel !== 'D' ? gearLabel :
+      (programLabel || gearLabel) + (Number.isInteger(gear) && gear > 0 && gear <= 10 ? gear : '');
+    const driveMode = typeof mode === 'string' && /^[a-zA-Z0-9_ +_-]{1,32}$/.test(mode) ? mode.replaceAll('_',' ') : '';
+    const lights = read('highBeams') === true ? 'High beams' : read('lowBeams') === true ? 'Low beams' :
+      read('headlights') === true ? 'Lights on' : read('headlights') === false ? 'Lights off' : '';
 
     let steeringAngleDeg = 0;
     if (fields.steeringAngleDeg && typeof fields.steeringAngleDeg.value === "number") {
@@ -345,7 +356,10 @@ class BvrParser {
       brakePressed: brakePressed,
       gasPressed: gasPressed,
       acceleratorPercent: acceleratorPositionPct ?? 0,
-      acceleratorPositionPct, brakeStage,
+      acceleratorPositionPct, brakeStage, transmission, driveMode, lights,
+      lowBeamsActive: read('lowBeams') === true || lights === 'Lights on',
+      highBeamsActive: read('highBeams') === true,
+      brakeHoldActive: read('brakeHoldActive') === true,
       steeringAngleDeg: Math.round(steeringAngleDeg),
       hornPressed,
       indicator: indicator,

@@ -294,27 +294,29 @@ class BvrParser {
       speedKph = fields.speed.value;
     }
 
-    let brakePressed = false;
-    if (fields.brake) {
-      if (typeof fields.brake.value === "boolean") {
-        brakePressed = fields.brake.value;
-      } else if (typeof fields.brake.value === "number") {
-        brakePressed = fields.brake.value > 0.05;
-      }
-    }
+    const fresh = f => f && f.valid !== false && f.sourceValid !== false && rec.atUs <= targetUs &&
+      targetUs - rec.atUs + (f.ageUs || 0) <= 2000000;
+    const brake = fresh(fields.brake) ? fields.brake.value : null;
+    const brakePressed = brake === true || (Number.isFinite(brake) && brake > 0.05);
+    const level = fresh(fields.brakeStage) ? fields.brakeStage.value : null;
+    const brakeStage = Number.isInteger(level) && level >= 0 && level <= 3 &&
+      brake != null && brakePressed === (level > 0) ? level : null;
+    const gas = fields.accelerator || fields.gas;
+    const position = fresh(fields.acceleratorPositionPct) ? fields.acceleratorPositionPct.value :
+      fresh(gas) && typeof gas.value === "number" ? gas.value : null;
+    const acceleratorPositionPct = Number.isFinite(position) && position >= 0 && position <= 100 ? position : null;
+    const gasPressed = acceleratorPositionPct != null ? acceleratorPositionPct > 0 : !!(fresh(gas) && gas.value === true);
 
-    let acceleratorPercent = 0;
-    let gasPressed = false;
-    const accelField = fields.accelerator || fields.gas;
-    if (accelField && accelField.value != null) {
-      if (typeof accelField.value === "boolean") {
-        gasPressed = accelField.value;
-        acceleratorPercent = gasPressed ? 100 : 0;
-      } else if (typeof accelField.value === "number") {
-        acceleratorPercent = Math.max(0, Math.min(100, accelField.value));
-        gasPressed = acceleratorPercent > 5;
-      }
-    }
+    const read = key => fresh(fields[key]) ? fields[key].value : null;
+    const selector = read('selector'), program = read('transmissionProgram'), gear = read('gear');
+    const mode = read('driveMode');
+    const gearLabel = ['P','R','N','D'].includes(selector) ? selector : '';
+    const programLabel = ['M','S','B','C','L'].includes(program) ? program : '';
+    const transmission = gearLabel && gearLabel !== 'D' ? gearLabel :
+      (programLabel || gearLabel) + (Number.isInteger(gear) && gear > 0 && gear <= 10 ? gear : '');
+    const driveMode = typeof mode === 'string' && /^[a-zA-Z0-9_ +_-]{1,32}$/.test(mode) ? mode.replaceAll('_',' ') : '';
+    const lights = read('highBeams') === true ? 'High beams' : read('lowBeams') === true ? 'Low beams' :
+      read('headlights') === true ? 'Lights on' : read('headlights') === false ? 'Lights off' : '';
 
     let steeringAngleDeg = 0;
     if (fields.steeringAngleDeg && typeof fields.steeringAngleDeg.value === "number") {
@@ -353,7 +355,11 @@ class BvrParser {
       speedMph: Math.round(speedKph * 0.621371),
       brakePressed: brakePressed,
       gasPressed: gasPressed,
-      acceleratorPercent: Math.round(acceleratorPercent),
+      acceleratorPercent: acceleratorPositionPct ?? 0,
+      acceleratorPositionPct, brakeStage, transmission, driveMode, lights,
+      lowBeamsActive: read('lowBeams') === true || lights === 'Lights on',
+      highBeamsActive: read('highBeams') === true,
+      brakeHoldActive: read('brakeHoldActive') === true,
       steeringAngleDeg: Math.round(steeringAngleDeg),
       hornPressed,
       indicator: indicator,

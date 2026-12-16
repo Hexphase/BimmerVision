@@ -57,4 +57,20 @@ for (const channel of channels) {
   }
 }
 if (new Set(rows.map(c => c.id)).size !== components.length) throw Error('Unmapped or duplicate Store components');
+// The standalone ARM64 check is generated for Releases and has no recorder.
+const id8 = rows.find(c => c.id === 'bimmervision-id8-beta');
+const armId = 'bimmervision-id8-arm64-check';
+const armName = armId + '@' + id8.version + '.tgz';
+const armFile = path.join(beta, armName);
+if (fs.existsSync(armFile)) {
+  const data = fs.readFileSync(armFile);
+  const arm = JSON.parse(fs.readFileSync(path.join(beta, 'catalog.json'))).components.find(c => c.id === armId);
+  if (!arm || arm.kind !== 'app' || arm.version !== id8.version || arm.artifact.name !== armName ||
+      arm.artifact.sha256 !== hash(data) || arm.artifact.size !== data.length ||
+      arm.artifact.url !== id8.artifact.url.replace(id8.artifact.name, armName) ||
+      arm.icon !== id8.icon || arm.iconSha256 !== id8.iconSha256 || Object.keys(arm.requires).length)
+    throw Error('ARM64 check does not match the iDrive 8 assets');
+  id8.title += ' (x86-64)';
+  rows.push(arm);
+}
 process.stdout.write(JSON.stringify({schema: 2, components: rows}, null, 2) + '\n');

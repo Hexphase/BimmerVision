@@ -1,7 +1,7 @@
 {
   "id": "bimmervision-id8-recorder",
   "kind": "tool",
-  "version": "0.2.141",
+  "version": "0.2.142",
   "title": "BimmerVision iDrive 8 Beta Recorder",
   "description": "Required recorder service for BimmerVision. Sets up this car automatically; never includes another car’s credentials.",
   "optional": true,
@@ -860,7 +860,7 @@
     {
       "path": "version.json",
       "mode": "0644",
-      "sha256": "cb9384bf4c4bc9958d27b0d683589eb38ca1e2c29d07a573fb1fea411958d3bc",
+      "sha256": "789ebe04fc2dbbf3163bd7fec676cd726482f900de91fedc6b3f2c945f3abf45",
       "from": "files/version.json"
     }
   ],

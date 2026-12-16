@@ -2,7 +2,7 @@
 
 ![BimmerVision showing four-camera playback in iDrive 7 alongside the upcoming mobile app](docs/images/bimmervision-overview.png)
 
-BimmerVision is available for **iDrive 7** and as an **[iDrive 8 beta](https://github.com/Hexphase/BimmerVision/releases/tag/id8-v0.2.141)**. It records up to four camera views to USB on compatible BMWs with factory 360° Surround View. Watch and export your recordings on your phone or computer, or review clips in iDrive while parked.
+BimmerVision is available for **iDrive 7** and as an **[iDrive 8 beta](https://github.com/Hexphase/BimmerVision/releases/tag/id8-v0.2.142)**. It records up to four camera views to USB on compatible BMWs with factory 360° Surround View. Watch and export your recordings on your phone or computer, or review clips in iDrive while parked.
 
 **[Set up recording in iDrive](#install-record-watch)** · **[Watch in the web app](https://bimmervision.app/)** · **[Preview the mobile apps](#bimmervision-on-mobile)**
 
@@ -24,7 +24,9 @@ You’ll need a BMW with **factory 360° Surround View**, **MGU Store** on an **
 
 BimmerVision captures the camera stream directly and works with the factory Drive Recorder feature switched off on the test vehicle. That car has an entitlement. Recording on a car that has never had a Drive Recorder entitlement still needs verification.
 
-On iDrive 8, follow the [parked camera test](apps/idrive8/README.md#install-and-report-a-test) before relying on recordings. Live capture and widget support still need verification on iDrive 8 hardware.
+For ARM64 head units, use the [ARM64 compatibility check](apps/idrive8/arm64/README.md) to test menu and controller input only. It cannot record video.
+
+On x86-64 iDrive 8, follow the [parked camera test](apps/idrive8/README.md#install-and-report-a-test) before relying on recordings. Live capture and widget support still need verification on iDrive 8 hardware.
 
 [Setup guide](https://bimmervision.app/wiki/index.html#setup)
 

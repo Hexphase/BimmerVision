@@ -9,7 +9,7 @@
       "manifest": "mgu-app.json",
       "icon": "store-icon.png",
       "requires": {
-        "bimmervision-recorder": "0.2.129"
+        "bimmervision-recorder": "0.2.130"
       },
       "build": {
         "node": "idrive/build-store.js",
@@ -37,7 +37,7 @@
       "manifest": "mgu-app.json",
       "icon": "store-icon.png",
       "requires": {
-        "bimmervision-diagnostics-collector": "0.2.14"
+        "bimmervision-diagnostics-collector": "0.2.15"
       },
       "build": {
         "node": "apps/diagnostics/idrive/build-store.js",

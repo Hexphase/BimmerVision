@@ -10,7 +10,7 @@ BimmerVision is available for **iDrive 7** and as an **[iDrive 8 beta](https://g
 
 ## iDrive 7 recording metadata
 
-The [0.2.148 release](https://github.com/Hexphase/BimmerVision/releases/tag/v0.2.148) includes recorder 0.2.129. [Diagnostics 0.2.14](https://github.com/Hexphase/BimmerVision/releases/tag/diagnostics-v0.2.14) adds a 30-minute active recording monitor. The camera watchdog runs in the recorder even without Diagnostics.
+The [0.2.149 release](https://github.com/Hexphase/BimmerVision/releases/tag/v0.2.149) includes recorder 0.2.130. [Diagnostics 0.2.15](https://github.com/Hexphase/BimmerVision/releases/tag/diagnostics-v0.2.15) reports the camera recovery threshold and reader response in the active recording monitor. The camera watchdog runs in the recorder even without Diagnostics.
 
 New recordings include pedal position, relative braking levels, selector position, gear, transmission program, driving mode and low/high beam status where supported. The car-hosted player shows accelerator percentage and experimental braking levels. Brake levels are based on BMW driver braking status. They do not measure hydraulic pressure. Older recordings retain their on/off indicators.
 

@@ -26,3 +26,11 @@ test('passive session records brief transitions once, auto stops and retains rep
  fs.appendFileSync(file,'{"partial"');
  assert.equal(m.report().records.length,3);
 });
+test('coverage limits survive export without inferring screen visibility',()=>{
+ const result=camera({mode:'parking',limit:'distance',forwardMeters:251,parkingUiActive:'unknown',
+ events:[{seq:1,atUs:42,kind:'limit-distance'},{seq:2,atUs:43,kind:'reader-refresh'}]});
+ assert.equal(result.limit,'distance');
+ assert.equal(result.forwardMeters,251);
+ assert.equal(result.parkingUiActive,null);
+ assert.deepEqual(result.events.map(e=>e.kind),['limit-distance','reader-refresh']);
+});

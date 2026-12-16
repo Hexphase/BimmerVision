@@ -27,6 +27,7 @@ function Perception(options){
  this.horn=new horn.Horn({nowMs:this.nowMs,nowUs:this.nowUs,onEvent:function(e,t){self.emit(e,t);if(e.requiresTransportRestart&&self.child){try{self.child.kill('SIGTERM');}catch(ignore){}}}});
  if(this.cameraOnly){
   this.watch=new (require('./camera-watchdog').Watchdog)();
+  this.selector=o.selector||function(){return null;};
   this.speed=o.speed||function(){return null;};
  }
  this.cameraTimer=null;this.camera=new cameraControl.CameraControl({nowMs:this.nowMs,nowUs:this.nowUs,onEvent:function(e,t){self.emit(e,t);}});
@@ -96,8 +97,9 @@ Perception.prototype.start=async function(){
       self.watch.event(self.nowUs(),'mosaic-command','323207');
     }
   });this.camera.tick();this.cameraTimer=setInterval(function(){if(!live())return;
-    if(self.watch.tick(self.nowUs(),self.camera,self.speed())){
-      // Only retire the stale control reader. The main loop owns restarting it.
+    var now=self.nowUs();
+    if(self.watch.tick(now,self.camera,self.speed(),self.selector(now))){
+      // Retire only the control reader, preserving the video transport. The main loop owns restarting it.
       self.stop(false);
     }else self.camera.tick();},500);if(this.cameraTimer.unref)this.cameraTimer.unref();}
   this.health('subscribing',this.cameraOnly?'Native ICAM state supervision requested':this.mirrorOnly?'Read-only BDC mirror and horn reads requested; missing data is not OFF':'Read-only perception subscriptions requested; missing data is not zero detections');

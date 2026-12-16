@@ -1,7 +1,7 @@
 {
   "id": "bimmervision-recorder",
   "kind": "tool",
-  "version": "0.2.129",
+  "version": "0.2.130",
   "title": "BimmerVision Recorder",
   "description": "Required recorder service for BimmerVision. Sets up this car automatically; never includes another car’s credentials.",
   "optional": true,
@@ -158,13 +158,13 @@
     {
       "path": "camera-control.js",
       "mode": "0644",
-      "sha256": "344632a422c6ddf56aa46f3e9e0022efb4ba5d845a3582da8d0c08ce020390d0",
+      "sha256": "2ba944299b2e4884c1f57aa072229f9a7b4af87224769f7b577b7df92807633e",
       "from": "files/camera-control.js"
     },
     {
       "path": "camera-watchdog.js",
       "mode": "0644",
-      "sha256": "eadd6ab1b04b2ccc6ac1ad8de4713bbfbae73465932ed9638fd98c6dc6203a3b",
+      "sha256": "de92157f1fbf26a8947fcd4dfef6a97d2b309dcea9f3326c0ee7c97f25e7ee4b",
       "from": "files/camera-watchdog.js"
     },
     {
@@ -236,7 +236,7 @@
     {
       "path": "main.js",
       "mode": "0644",
-      "sha256": "a07b9a90c9339d4aba4d99bcc3957f01fc7f202f1c55751e6fe820ac7a1046db",
+      "sha256": "9d84b33272bb140b62cfc1d09eddd5205a0bc19d29a31f4c716eae4504c2d780",
       "from": "files/main.js"
     },
     {
@@ -734,7 +734,7 @@
     {
       "path": "perception.js",
       "mode": "0644",
-      "sha256": "06d0616090ab3424107d99c141b33a6d3131be042a005ada12cecabc4656454b",
+      "sha256": "61dcb3db1bd2d2e8ccc2e7f80a9aca929569e5d59a1383fcec077cb41ac29bc2",
       "from": "files/perception.js"
     },
     {
@@ -884,7 +884,7 @@
     {
       "path": "version.json",
       "mode": "0644",
-      "sha256": "8bff6e33197cca902821c11ad53dab2ae14d98cf8de1fad67a0230f44a2b9ecf",
+      "sha256": "a0329da752089657f0bccff9a06bed2f1b82cbbb9dc6a32834c08d88a641d746",
       "from": "files/version.json"
     }
   ],

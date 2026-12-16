@@ -1,4 +1,4 @@
-# BimmerVision Camera Diagnostics 0.2.14
+# BimmerVision Camera Diagnostics 0.2.15
 
 While parked, open BimmerVision Diagnostics. **Check car compatibility** is the first item. Choose **Alarm trigger monitor** or **Head-unit deep sleep monitor** to record the next parking session. Both views use the same capture, so you can compare alarm events, suspend evidence and recorder activity.
 
@@ -26,7 +26,7 @@ A parking-moving alert indicates a reported parking or side view during sustaine
 Use a BMW iDrive 7 MGU with BimmerVision and the existing MGU Store installed. The collector uses the camera-state reader shipped with the BimmerVision Recorder; the case was reported on recorder 0.2.117 and 0.2.114. An unavailable reader is recorded as a gap.
 
 1. From the unzipped kit, copy **mgu-repo/bv-camera-diagnostics** into **mgu-repo** at the top of the USB drive. Create mgu-repo if needed. Keep your existing recordings and other source folders. The resulting path is **mgu-repo/bv-camera-diagnostics/catalog.json**.
-2. While parked, open **MGU Store → USB**. Choose **BimmerVision Diagnostics 0.2.14** and install with **BimmerVision Diagnostics Collector 0.2.14**. If the Store lists them independently, install both. The collector requires mgu-deploy 0.8.18+ and mgu-updater 0.8.45+. The normal BimmerVision app and recorder can stay installed.
+2. While parked, open **MGU Store → USB**. Choose **BimmerVision Diagnostics 0.2.15** and install with **BimmerVision Diagnostics Collector 0.2.15**. If the Store lists them independently, install both. The collector requires mgu-deploy 0.8.18+ and mgu-updater 0.8.45+. The normal BimmerVision app and recorder can stay installed.
 3. Open **BimmerVision Diagnostics** from the iDrive app list. For the test, connect exactly one writable USB drive, the one used for recording, with at least 2 MiB free for the report plus normal recording capacity. If you used a separate installation stick, remove it first using the usual safe-removal procedure.
 
 Choose **How to test and share logs** under **Parking / car-wash view test** to read the guide in iDrive.

@@ -20,8 +20,8 @@ test('persistent factory parking while moving flags coverage without a perspecti
  c.observe('323207');w.tick(us,c,null);
  assert.equal(w.mode,'mosaic');
 });
-test('both parking states allow fast retry only after a confirmed release',()=>{
- for(const park of ['010000','010001']){
+test('parking and panoramic states allow fast retry only after a confirmed release',()=>{
+ for(const park of ['010000','010001','020500']){
   let us=0;const commands=[],c=new CameraControl({nowMs:()=>us/1000,nowUs:()=>us});
   c.start(x=>commands.push(x));
   for(;us<=10000000;us+=1000000)c.observe('000000');
@@ -57,5 +57,81 @@ test('real transport loop retires only the stale reader and ignores late replies
  children[1].stdout.emit('data','ok 323207\n');tick();
  assert.equal(reader.watch.mode,'mosaic');
  assert.equal(writes.some(x=>x.includes(' 20 1 ')),false);
+ await reader.close();
+});
+
+function drive(w,ms,value,gear='D',current='010001',unit='km/h',age=0){
+ const now=ms*1000,atUs=now-age;
+ return w.tick(now,{current,observedAtUs:now},{value,unit,valid:true,atUs},{value:gear,valid:true,atUs});
+}
+test('G42 thresholds are strict, accept mph and exclude reverse, gaps and unknown owners',()=>{
+ const w=new Watchdog();w.start(0);
+ assert.equal(drive(w,0,50),false);
+ assert.equal(drive(w,500,90,'R'),false);
+ assert.equal(drive(w,1000,90,'D','030000'),false);
+ assert.equal(drive(w,4000,90,'D','010001','km/h',2100000),false);
+ assert.equal(drive(w,4500,31,'D','010001','mph'),false);
+ assert.equal(drive(w,5000,32,'D','010001','mph'),true);
+ assert.equal(w.limit,'speed');
+ w.start(5500);
+ assert.equal(w.tick(5500*1000,{}),false);
+ assert.equal(drive(w,9000,80),false);
+ assert.equal(w.restarts,1);
+ drive(w,9500,0,'N');
+ for(let i=0;i<=25;i++)assert.equal(drive(w,10000+i*1000,36),false);
+ assert.equal(w.distance,250);
+ assert.equal(drive(w,36000,36),true);
+ assert.equal(w.limit,'distance');
+ drive(w,37000,0,'R');
+ drive(w,38000,36);drive(w,39000,36);drive(w,42000,36);
+ assert.equal(w.distance,0);
+});
+test('issue 9 Dec 14 replay refreshes once per stuck view and never treats speed as release',()=>{
+ // Synthetic inputs model the reported sequence without publishing trip data.
+ const trace=Array.from({length:868},(_,i)=>[i*1000,
+   i<16?'323207':i<153||i===165||i===169?'010001':'020500',
+   i<14?'P':'D',i<56||i>=150&&i<186?10:55]);
+ const w=new Watchdog(),refresh=[],writes=[];
+ let us=0;
+ const c=new CameraControl({nowMs:()=>us/1000,nowUs:()=>us});
+ const start=()=>{w.start(us);c.start(x=>writes.push(x));};
+ start();
+ for(const [ms,hex,gear,speed] of trace){
+   us=ms*1000;c.observe(hex);
+   if(drive(w,ms,speed,gear,hex)){
+     refresh.push([ms,hex,w.limit]);c.stop(false);start();
+   }
+ }
+ assert.equal(trace.length,868);
+ assert.deepEqual(refresh,[[56000,'010001','speed'],[186000,'020500','speed']]);
+ assert.deepEqual(writes,[]);
+ // Simulated fresh idle after the trace, including the startup guard.
+ for(let i=0;i<=10;i++){us+=1000000;c.observe('000000');}
+ assert.equal(writes.length,1);
+ assert.match(writes[0],/ 323207$/);
+});
+test('control reader refreshes once and waits for release without restarting video',async t=>{
+ let us=0,tick;const writes=[],children=[];
+ t.mock.method(global,'setInterval',fn=>{tick=fn;return {};});
+ const reader=new Perception({cameraOnly:true,nowMs:()=>us/1000,nowUs:()=>us,
+  speed:()=>({value:55,unit:'km/h',valid:true,atUs:us}),
+  selector:()=>({value:'D',valid:true,atUs:us}),spawn(){
+   const child=new EventEmitter();
+   child.stdin=Object.assign(new EventEmitter(),{write:x=>writes.push(x),end(){}});
+   child.stdout=new EventEmitter();child.stderr=new EventEmitter();
+   child.kill=()=>child.emit('exit',0);children.push(child);return child;
+ }});
+ await reader.start();
+ children[0].stdout.emit('data','ok 020500\n');tick();
+ assert.equal(reader.child,null);
+ await reader.start();
+ for(let i=0;i<15;i++){us+=1000000;children[1].stdout.emit('data','ok 020500\n');tick();}
+ assert.equal(reader.watch.restarts,1);
+ assert.ok(reader.watch.events.some(e=>e.kind==='still-parking'));
+ assert.equal(writes.filter(x=>x.includes(' 323207')).length,0);
+ for(let i=0;i<=10;i++){us+=1000000;children[1].stdout.emit('data','ok 000000\n');tick();}
+ assert.equal(reader.watch.requests,1);
+ children[1].stdout.emit('data','ok 323207\n');tick();
+ assert.equal(reader.watch.mode,'mosaic');
  await reader.close();
 });

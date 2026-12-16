@@ -1,3 +1,11 @@
+# iDrive 7 camera recovery 0.2.149
+
+Install with recorder 0.2.130. Optional Diagnostics 0.2.15 shows the estimated forward distance, which threshold triggered a check, and the camera state after reconnecting.
+
+For issue #9, the recorder refreshes its camera control connection when a known parking or panoramic view persists in Drive above 50 km/h or beyond 250 metres. The video recorder stays running. These thresholds use the highest G42 PDC/Top View settings listed by [BimmerCode](https://bimmercode.app/vehicles/g42/).
+
+BimmerVision requests the four-camera view after BMW releases the camera. If BMW keeps reporting parking ownership, the recording can still show that view. This change has been tested with recorded data and simulated camera responses. In-car confirmation is pending. iDrive 8 is unchanged.
+
 # iDrive 7 telemetry 0.2.148
 
 Install the app with recorder 0.2.129. Diagnostics 0.2.14 is optional. This iDrive 7 release includes the camera recovery watchdog, passive recording monitor, adaptive transfers, revised backup menu, five-minute sleep option, locked clips and persistent recording previews.

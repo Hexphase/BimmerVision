@@ -90,7 +90,7 @@ async function capture(r, dependencies){
     journalFd=await io.open(path.join(dir,'timeline.jsonl'),'wx',384);
     const installed=d.observation.app('bimmervision');
     r.startUs=d.observation.clockUs();
-    const header={schema:2,version:'0.2.14',scenario:s.scenario,startUs:r.startUs,startedUtc:new Date().toISOString(),
+    const header={schema:2,version:'0.2.15',scenario:s.scenario,startUs:r.startUs,startedUtc:new Date().toISOString(),
       appVersion:installed.version||null,recorderVersion:d.observation.recorderVersion(),clock:'head-unit monotonic microseconds',
       usbFreeMiB:Math.floor(drive.free/1048576)};
     const writeRows=async rows=>{await io.writeAll(journalFd,Buffer.from(rows.map(row=>JSON.stringify(row)+'\n').join('')));};

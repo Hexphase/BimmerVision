@@ -5,28 +5,28 @@
       "id": "bimmervision",
       "kind": "app",
       "title": "BimmerVision",
-      "version": "0.2.148",
+      "version": "0.2.149",
       "description": "Continuous four-camera USB recording for iDrive 7 MGU with Surround View. Includes Google Drive Remote Backup over Wi-Fi, horn-triggered clip protection, and phone/computer playback with recorded telemetry. Back up selected recordings using your phone’s internet and view your saved BimmerVision backups at bimmervision.app. Direct capture performs no BMW Drive Recorder subscription check; a car without an entitlement has not yet been physically tested.",
       "mguHmi": [
         "ID7"
       ],
       "requires": {
-        "bimmervision-recorder": "0.2.129"
+        "bimmervision-recorder": "0.2.130"
       },
       "artifact": {
-        "name": "bimmervision@0.2.148.tgz",
-        "size": 264538,
-        "sha256": "6287a3c007f8e607780cf03e22b69ee3716a6323afdcd4b0ebed762d5e78463b",
-        "url": "https://github.com/Hexphase/BimmerVision/releases/download/v0.2.148/bimmervision@0.2.148.tgz"
+        "name": "bimmervision@0.2.149.tgz",
+        "size": 264529,
+        "sha256": "7adf9582fafa8af998b5cae0f2270a3e13e47ae06863434a4d74485799e9ca67",
+        "url": "https://github.com/Hexphase/BimmerVision/releases/download/v0.2.149/bimmervision@0.2.149.tgz"
       },
-      "icon": "https://github.com/Hexphase/BimmerVision/releases/download/v0.2.148/store-icon.png",
+      "icon": "https://github.com/Hexphase/BimmerVision/releases/download/v0.2.149/store-icon.png",
       "iconSha256": "2699dd3db86fef702d0889c7c6bd7b231bb62490898a257dc41113a48a158836"
     },
     {
       "id": "bimmervision-recorder",
       "kind": "tool",
       "title": "BimmerVision Recorder",
-      "version": "0.2.129",
+      "version": "0.2.130",
       "description": "Required recorder service for BimmerVision. Sets up this car automatically; never includes another car’s credentials.",
       "mguHmi": [
         "ID7"
@@ -37,10 +37,10 @@
         "mgu-uplink": "0.7.12"
       },
       "artifact": {
-        "name": "bimmervision-recorder@0.2.129.tgz",
-        "size": 6301174,
-        "sha256": "1515894067400482ddcc8184796be337a7ff4c0d99ac6cc3f1831079986ee1dc",
-        "url": "https://github.com/Hexphase/BimmerVision/releases/download/v0.2.148/bimmervision-recorder@0.2.129.tgz"
+        "name": "bimmervision-recorder@0.2.130.tgz",
+        "size": 6303194,
+        "sha256": "b18e9a844b4c41c2406bc178321186dedfe86bb07a7cf006937b553d9e6b2b6a",
+        "url": "https://github.com/Hexphase/BimmerVision/releases/download/v0.2.149/bimmervision-recorder@0.2.130.tgz"
       },
       "optional": true,
       "uninstallable": true
@@ -49,28 +49,28 @@
       "id": "bimmervision-diagnostics",
       "kind": "app",
       "title": "BimmerVision Diagnostics",
-      "version": "0.2.14",
+      "version": "0.2.15",
       "description": "Check recording compatibility, camera streams, alarm evidence and head-unit deep sleep. Export diagnostic reports to USB.",
       "mguHmi": [
         "ID7"
       ],
       "requires": {
-        "bimmervision-diagnostics-collector": "0.2.14"
+        "bimmervision-diagnostics-collector": "0.2.15"
       },
       "artifact": {
-        "name": "bimmervision-diagnostics@0.2.14.tgz",
+        "name": "bimmervision-diagnostics@0.2.15.tgz",
         "size": 134334,
-        "sha256": "2790275043e71b7814f6abbdd0fa01005b188f7f70d772fb4d9dd228f08c5a4e",
-        "url": "https://github.com/Hexphase/BimmerVision/releases/download/diagnostics-v0.2.14/bimmervision-diagnostics@0.2.14.tgz"
+        "sha256": "0d4d838cb9a74097908580e6b14898f33549e0fd4a384034d0bf85234251efb4",
+        "url": "https://github.com/Hexphase/BimmerVision/releases/download/diagnostics-v0.2.15/bimmervision-diagnostics@0.2.15.tgz"
       },
-      "icon": "https://github.com/Hexphase/BimmerVision/releases/download/diagnostics-v0.2.14/store-icon.png",
+      "icon": "https://github.com/Hexphase/BimmerVision/releases/download/diagnostics-v0.2.15/store-icon.png",
       "iconSha256": "2bf2427489048b95263e630c17b16c4c460e253c9680a00b1f59c734f8726b2e"
     },
     {
       "id": "bimmervision-diagnostics-collector",
       "kind": "tool",
       "title": "BimmerVision Diagnostics Collector",
-      "version": "0.2.14",
+      "version": "0.2.15",
       "description": "Parked camera capture with USB reports",
       "mguHmi": [
         "ID7"
@@ -80,10 +80,10 @@
         "mgu-updater": "0.8.45"
       },
       "artifact": {
-        "name": "bimmervision-diagnostics-collector@0.2.14.tgz",
-        "size": 21558,
-        "sha256": "c7a23d9715f2fc0c9ee74c9f90187005028aa65c997f846eac45b6d6c91ba2e9",
-        "url": "https://github.com/Hexphase/BimmerVision/releases/download/diagnostics-v0.2.14/bimmervision-diagnostics-collector@0.2.14.tgz"
+        "name": "bimmervision-diagnostics-collector@0.2.15.tgz",
+        "size": 21662,
+        "sha256": "d883b2e584b3953556879b6aa792974b1f7d0ff3a06bef338a16bff27f8527a1",
+        "url": "https://github.com/Hexphase/BimmerVision/releases/download/diagnostics-v0.2.15/bimmervision-diagnostics-collector@0.2.15.tgz"
       },
       "optional": true,
       "uninstallable": true

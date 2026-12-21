@@ -1,0 +1,8 @@
+bv-garage{display:block;flex:none;margin:0 0 14px}
+.bv-options{margin:12px 0;padding:0 14px;background:rgba(130,144,166,.1);border:1px solid rgba(130,144,166,.18);border-radius:12px;font-size:14px;line-height:1.5;text-align:left}
+.bv-options summary{padding:14px 0;cursor:pointer;font-weight:650;font-size:16px}
+.bv-options ul{padding-left:19px;margin:6px 0 15px}
+.bv-options p{font-size:14px;margin:0 0 12px}
+.bv-options li{margin:5px 0}
+#settingsModal .settings-sheet{max-height:90vh;max-height:90dvh;overflow:auto}
+#settingsModal .modal-body{overflow-y:auto;min-height:0}

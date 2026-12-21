@@ -19,6 +19,8 @@
   <link rel="stylesheet" href="remote-backup-page.css?v=backup-workspace-1">
   <link rel="stylesheet" href="welcome.css?v=usb-lock-prompt-1">
   <link rel="stylesheet" href="dashboard.css?v=drive-tools-1">
+  <link rel="stylesheet" href="vehicle-profile.css">
+  <script defer src="vehicle-profile.js"></script>
 </head>
 <body class="mobile-redesign" data-source-readonly="false" data-screen="library">
   <main id="sourceScreen" class="source-screen" aria-labelledby="sourceTitle">
@@ -240,12 +242,31 @@
         <a class="web-setting-row" href="#backup">Remote Backup</a>
       </section>
       <section id="webSettings" class="web-settings" hidden>
+        <bv-garage></bv-garage>
         <h3>Playback</h3>
         <label class="web-setting-row" for="webSpeedUnit"><span>Speed and distance</span><select id="webSpeedUnit"><option value="mph">Miles · mph</option><option value="km/h">Kilometers · km/h</option></select></label>
         <label class="web-setting-row" for="webContinuePlayback"><span>Play the next clip automatically</span><input id="webContinuePlayback" type="checkbox" checked></label>
+        <label class="web-setting-row"><span>Playback diagnostics</span><input type="checkbox" id="bvMirrorDiagnostics"></label>
         <h3>Google Drive</h3>
         <a class="web-setting-row" target="_blank" rel="noopener noreferrer" href="https://bimmervision.app/#googleAccount"><span>Google account<small id="webGoogleAccountStatus">Disconnected</small></span><svg class="dashboard-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></a>
         <p class="dashboard-sheet-description">Playback preferences are saved in this browser.</p>
+        <details class="bv-options">
+          <summary>Mobile App Settings</summary>
+          <p>On your phone, open Settings → Mobile App Settings for device preferences.</p>
+          <ul><li>Saved BMWs, automatic connection and forgetting a pairing</li><li>Pocket backups and automatically backing up locked BMW recordings</li><li>Full screen, keep screen awake, units and automatic playback</li><li>Remote Backup, USB or phone uploads, backup queue, pause or resume uploads and Google Drive sign-in or disconnect</li><li>Photo exports and library tools</li><li>Help, versions and BimmerVision News</li><li>Share Usage Reports, diagnostics and reporting privacy</li></ul>
+          <p>Some options are specific to iOS or Android.</p>
+        </details>
+        <details class="bv-options">
+          <summary>iDrive App Settings</summary>
+          <p>To view or change these settings, connect and verify your BMW in the BimmerVision mobile app, then open Settings → iDrive App Settings. Browser sessions cannot control the car.</p>
+          <strong>Recording</strong>
+          <ul><li>Continuous recording</li><li>Sleep 5 minutes after engine off</li><li>Recording drive (USB)</li><li>Tap widget to lock a recording</li></ul>
+          <strong>Connect Phone</strong>
+          <ul><li>Allow continuous phone connection</li><li>Shared Wi-Fi</li><li>Tailscale access</li></ul>
+          <strong>Remote Backup</strong>
+          <ul><li>Backup method (mobile app or iDrive Wi-Fi)</li><li>Automatically back up locked BMW recordings on mobile</li><li>Auto upload on Wi-Fi</li><li>Pause recording during backup</li><li>Do not back up while driving</li><li>Only back up locked drives and horn clips</li></ul>
+          <p>Available options depend on your recorder version, USB drive and backup method.</p>
+        </details>
       </section>
         </div>
       </dialog>
@@ -912,6 +933,7 @@
         <button id="closeSettingsBtn" class="modal-close-btn" aria-label="Close Settings"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
       </div>
       <div class="modal-body" style="padding: 18px 20px;">
+        <bv-garage></bv-garage>
         <div class="settings-section" style="margin-bottom: 18px;">
           <h4 style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--tesla-muted); margin: 0 0 10px 0;">Speed & Distance Units</h4>
           <div class="unit-segmented-control" style="display: flex; gap: 8px; background: rgba(255, 255, 255, 0.04); padding: 4px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.08);">
@@ -923,6 +945,24 @@
         <label class="web-setting-row" title="Show decoder diagnostics during playback">
           <span>Playback diagnostics</span><input type="checkbox" id="advancedDetailsToggle">
         </label>
+        <label class="web-setting-row"><span>Play the next clip automatically</span><input id="bvMirrorAdvance" type="checkbox" checked></label>
+        <details class="bv-options">
+          <summary>Mobile App Settings</summary>
+          <p>On your phone, open Settings → Mobile App Settings for device preferences.</p>
+          <ul><li>Saved BMWs, automatic connection and forgetting a pairing</li><li>Pocket backups and automatically backing up locked BMW recordings</li><li>Full screen, keep screen awake, units and automatic playback</li><li>Remote Backup, USB or phone uploads, backup queue, pause or resume uploads and Google Drive sign-in or disconnect</li><li>Photo exports and library tools</li><li>Help, versions and BimmerVision News</li><li>Share Usage Reports, diagnostics and reporting privacy</li></ul>
+          <p>Some options are specific to iOS or Android.</p>
+        </details>
+        <details class="bv-options">
+          <summary>iDrive App Settings</summary>
+          <p>To view or change these settings, connect and verify your BMW in the BimmerVision mobile app, then open Settings → iDrive App Settings. Browser sessions cannot control the car.</p>
+          <strong>Recording</strong>
+          <ul><li>Continuous recording</li><li>Sleep 5 minutes after engine off</li><li>Recording drive (USB)</li><li>Tap widget to lock a recording</li></ul>
+          <strong>Connect Phone</strong>
+          <ul><li>Allow continuous phone connection</li><li>Shared Wi-Fi</li><li>Tailscale access</li></ul>
+          <strong>Remote Backup</strong>
+          <ul><li>Backup method (mobile app or iDrive Wi-Fi)</li><li>Automatically back up locked BMW recordings on mobile</li><li>Auto upload on Wi-Fi</li><li>Pause recording during backup</li><li>Do not back up while driving</li><li>Only back up locked drives and horn clips</li></ul>
+          <p>Available options depend on your recorder version, USB drive and backup method.</p>
+        </details>
 
         <div class="settings-section" style="border-top: 1px solid rgba(255, 255, 255, 0.08); padding-top: 16px;">
           <h4 style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--tesla-muted); margin: 0 0 10px 0;">Software Versions</h4>

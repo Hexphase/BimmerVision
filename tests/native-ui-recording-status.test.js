@@ -382,3 +382,20 @@ test("recording preview distinguishes active app and browser connections from st
   await s.ui.render();assert.equal(picture,"recorder-active-"+expected+".png");
  }
 });
+
+test("USB page shows the recorder reserve and separates write stalls from flushes",async()=>{
+ const selected={...drive,reserveBytes:12300000000,free:5200000000,total:123000000000,filesystem:"texfat"};
+ const desk={drive:selected,drives:[selected],safeToRemove:true,volumeToken:"one"};
+ const s=screen(desk,false);s.ui.page="usb";s.ui.nativePage="USB_STORAGE";
+ await s.ui.render();
+ assert.match(s.labels.USB_STATUS,/reserve 11.5 GiB/i);
+ await s.ui.press("HOME_LEFT",true);
+ desk.usbSpeedTest={id:s.intent.usbSpeedTest.id,result:"limited",mbps:17,worstWriteMs:3111,
+   worstFlushMs:111,stallCount:1,estimatedRecoveryMs:250,estimatedPeakBytes:9000000,backlogRemaining:false};
+ await s.ui.render();
+ assert.match(s.labels.USB_INFO1,/3111 ms.*111 ms/);
+ assert.match(s.labels.USB_INFO2,/1.*stall/i);
+ assert.match(s.labels.USB_INFO3,/250 ms/);
+ desk.usbSpeedTest.backlogRemaining=true;
+ await s.ui.render();assert.match(s.labels.USB_INFO3,/pending/i);
+});

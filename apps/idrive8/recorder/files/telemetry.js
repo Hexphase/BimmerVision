@@ -12,8 +12,21 @@ async function profileFile(source,root){
  }
  throw Error('Validated OEM profile unavailable: '+source.name);
 }
-function Telemetry(options){var o=options||{};this.nowUs=o.nowUs||require('./recorder').nowUs;this.onEvent=o.onEvent||function(){};this.fields={};this.proxies={};this.attempts={};this.unclassified={};this.closed=false;this.connecting=false;this.profileRoot=o.profileRoot||'/var/opt/public/oap';}
-Telemetry.prototype.snapshot=function(atUs){var out={},self=this;NAMES.forEach(function(k){var f=self.fields[k];if(!f)return;out[k]=Object.assign({},f,{ageUs:Math.max(0,atUs-f.atUs),sourceValid:f.valid,latched:k==='blinker',valid:f.valid&&atUs>=f.atUs&&(k==='blinker'||atUs-f.atUs<=2000000)});});return out;};
+function Telemetry(options){var o=options||{};this.nowUs=o.nowUs||require('./recorder').nowUs;this.needsTelemetry=o.needsTelemetry||function(){return true;};this.onEvent=o.onEvent||function(){};this.fields={};this.proxies={};this.attempts={};this.unclassified={};this.closed=false;this.connecting=false;this.profileRoot=o.profileRoot||'/var/opt/public/oap';}
+Telemetry.prototype.snapshot=function(atUs){var out={};
+ // Keep the wire order of the telemetry fields. Build each snapshot once
+ // without cloning and then overwriting the validity field for every signal.
+ for(var i=0;i<NAMES.length;i++){
+  var k=NAMES[i],f=this.fields[k];
+  if(!f)continue;
+  var age=atUs-f.atUs,latched=k==='blinker',valid=f.valid&&age>=0&&(latched||age<=2000000);
+  var sample={value:f.value,atUs:f.atUs,valid:valid,source:f.source};
+  if(f.unit)sample.unit=f.unit;
+  sample.ageUs=Math.max(0,age);sample.sourceValid=f.valid;sample.latched=latched;
+  out[k]=sample;
+ }
+ return out;
+};
 Telemetry.prototype.take=function(source,reading,atUs){
  if(this.closed||!Number.isSafeInteger(atUs)||atUs<0)return;var sourceName=source.sourceName||'BMW SOME/IP: '+source.name,kind=source.kind,self=this,values={};
  if(kind==='displayClock'){
@@ -32,7 +45,8 @@ Telemetry.prototype.take=function(source,reading,atUs){
    var speed=self.fields[k];
    self.sleepSpeed=Object.assign({},speed,{sinceUs:sleep.validSpeed(speed,atUs)&&speed.value===0?sleep.continuousSince(self.sleepSpeed,atUs):null});
   }});
- this.onEvent({type:'telemetry',fields:this.snapshot(atUs)},atUs);
+ // Always update live state. The horn lock also listens outside a clip.
+ if(kind==='horn'||this.needsTelemetry())this.onEvent({type:'telemetry',fields:this.snapshot(atUs)},atUs);
 };
 function timeout(promise,ms,label){return new Promise(function(resolve,reject){var timer=setTimeout(function(){var e=Error(label+' timed out');e.ambiguousSubscription=/ subscribe$/.test(label);reject(e);},ms);Promise.resolve(promise).then(function(v){clearTimeout(timer);resolve(v);},function(e){clearTimeout(timer);reject(e);});});}
 Telemetry.prototype.subscribe=async function(someip,source,validator){

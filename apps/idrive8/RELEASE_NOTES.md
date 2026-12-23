@@ -1,3 +1,14 @@
+## iDrive 8 Beta 0.2.145 (prerelease)
+
+**x86-64 iDrive 8 beta** includes the matching 0.2.145 recorder.
+
+- Saves supported driver-assistance and parking reports with recordings.
+- Clears queued video in larger batches after USB delays and adds grace periods for brief slowdowns.
+- Targets 10% free USB space, bounded between 5 and 16 GB on drives larger than 5 GB. Lock or export important footage first. Older unlocked clips may rotate sooner.
+- Defers BMW Wi-Fi backup while recording is enabled and adds CPU usage notices for phones and browsers.
+
+The separate **ARM64 Check** tests menu and controller input only. It has no recorder or camera access. Neither build has been verified on iDrive 8 hardware. Google device sign-in is unprovisioned in this beta.
+
 ## iDrive 8 Beta 0.2.142 (prerelease)
 
 - **x86-64** includes the matching experimental recorder and updated pedal indicators in the web player. Use a compatible head unit with factory Surround View. This build omits Google device credentials.

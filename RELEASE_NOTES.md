@@ -1,3 +1,29 @@
+# iDrive 7 recording health and reliability 0.2.155
+
+**iDrive 7 · BimmerVision 0.2.155 + Recorder 0.2.141**
+
+### Highlights since 0.2.149
+
+- **14.9% lower CPU usage** across seven measured BimmerVision processes.
+- **~12.3% of total head-unit CPU** for all BimmerVision apps and tools while recording at **~30 FPS**.
+- **67% less time to clear the USB backlog** in simulated storage stalls.
+- Improved camera activation, ownership and sleep/wake recovery.
+- Automatic attempts to restore the four-camera view when a parking view gets stuck.
+- Frozen video, missing frame and recording failure detection.
+- Automatic video receiver recovery.
+- New Recording Health screen and drive history.
+- Standard ADAS recording, including blind-spot alerts and ultrasonic sensor reports where supported.
+- 10% USB free-space target and warning grace periods of 30 seconds at startup and 10 seconds during recording.
+- 90-second USB speed test with a progress bar.
+- Expanded CPU, RAM and recording diagnostics.
+- Updated built-in web player.
+- BMW Wi-Fi backup waits until recording is switched off and the current clip is saved.
+- CPU usage notices on first phone pairing and each browser connection.
+
+**Before upgrading**, park and pause recording. Lock or export important clips first. The new free-space target is bounded between 5 and 16 GB on drives larger than 5 GB, so older unlocked clips may rotate sooner.
+
+CPU figures are from one parked BMW. The 90-second comparison used builds 0.2.152 and 0.2.153. The full-suite reading is from 0.2.153. Results vary by vehicle and workload.
+
 # iDrive 7 player and recording diagnostics 0.2.150
 
 Install **BimmerVision 0.2.150** with **recorder 0.2.136** on iDrive 7 while parked. The USB ZIP includes installation instructions and optional [Diagnostics 0.2.15](https://github.com/Hexphase/BimmerVision/releases/tag/diagnostics-v0.2.15). iDrive 8 is unchanged.

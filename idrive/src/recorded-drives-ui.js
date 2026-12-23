@@ -80,7 +80,8 @@ RecordedDrivesUI.prototype.initialize = function () {
   bind("DRIVES_BACK", "action", async function () {
     self.active = false;
     self.pendingId = null;
-    await o.openNativePage("usb", "USB_STORAGE");
+    if(o.page==="health")await o.openNativePage("health","RECORDING_HEALTH");
+    else await o.openNativePage("usb", "USB_STORAGE");
     await o.render();
   });
 };
@@ -175,17 +176,12 @@ RecordedDrivesUI.prototype.render = async function () {
     selected = drives[0];
     this.selectedId = selected.id;
   }
-  await this.text("DRIVES_TITLE", "Recorded Drives");
+  const title = "Drive Health History";
+  await this.text("DRIVES_TITLE", title);
   await this.rows(
     "DRIVES_LIST",
     drives.map(function (d) {
-      return (
-        date(d.startedAt, timeZone) +
-        " · " +
-        d.totalClips +
-        " clips · " +
-        (d.locked ? "Locked" : d.mixed ? "Partly locked" : "Unlocked")
-      );
+      return date(d.startedAt, timeZone);
     }),
   );
   // The SDK suppresses repeated change events for its last row; action always
@@ -214,29 +210,24 @@ RecordedDrivesUI.prototype.render = async function () {
     await checkbox.setRowSelected(0, checked);
     this.cache["DRIVES_LOCK.selected"] = checked;
   }
-  var status = !v.desk.drive
-    ? "Connect a USB drive"
-    : !v.current
-      ? "Loading recorded drives…"
-      : data.busy || this.pendingId
-        ? "Updating recorded drives…"
-        : data.message ||
-          (!drives.length && "No completed drives on this USB drive") ||
-          "Newest drives first · " + data.total + " drives";
-  if (selected)
-    status +=
-      "\n" +
-      date(selected.startedAt, timeZone) +
-      " · " +
-      selected.totalClips +
-      " clips · " +
-      selected.lockedClips +
-      " locked";
-  await this.text("DRIVES_STATUS", status);
-  await this.text(
-    "DRIVES_HINT",
-    "Locks all completed recordings in the selected drive.\nNew recordings are listed after they finish.\nChoose locked-drive-only uploads in Remote Backup.",
-  );
+  var status;
+  if(!v.desk.drive)status="Connect a USB drive";
+  else if(data.message && data.message!=="Drive locked" && data.message!=="Drive unlocked")status=data.message;
+  else if(!v.current||data.busy||this.pendingId)status="Loading drive history…";
+  else if(!selected)status="No completed drives on this USB drive";
+  else {
+    const q=selected.quality;
+    const duration=s=>s>0&&s<0.1?"<0.1s":Math.round(s*10)/10+"s";
+    const summary=selected.totalClips+" clips   ·   "+selected.lockedClips+" locked";
+    if(q){
+      const checked=q.checked+" checked   ·   "+q.issues+" flagged";
+      const gaps=duration(q.gapSeconds)+" gaps   ·   "+duration(q.limitedSeconds)+" limited";
+      status=[summary+(q.unknown?"   ·   "+q.unknown+" unchecked":""),checked,gaps].join("\n");
+    }else status=summary+"\nNo health data for this drive";
+  }
+  await this.text("DRIVES_STATUS",status);
+  await this.property("DRIVES_OLDER","Visible",data.pageCount>1);
+  await this.property("DRIVES_NEWER","Visible",data.pageCount>1);
   await this.text("DRIVES_OLDER", "Older drives");
   await this.text("DRIVES_NEWER", "Newer drives");
   await this.property(

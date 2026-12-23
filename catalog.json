@@ -5,28 +5,28 @@
       "id": "bimmervision",
       "kind": "app",
       "title": "BimmerVision",
-      "version": "0.2.150",
+      "version": "0.2.155",
       "description": "Continuous four-camera USB recording for iDrive 7 MGU with Surround View. Includes Google Drive Remote Backup over Wi-Fi, horn-triggered clip protection, and phone/computer playback with recorded telemetry. Back up selected recordings using your phone’s internet and view your saved BimmerVision backups at bimmervision.app. Direct capture performs no BMW Drive Recorder subscription check; a car without an entitlement has not yet been physically tested.",
       "mguHmi": [
         "ID7"
       ],
       "requires": {
-        "bimmervision-recorder": "0.2.136"
+        "bimmervision-recorder": "0.2.141"
       },
       "artifact": {
-        "name": "bimmervision@0.2.150.tgz",
-        "size": 263655,
-        "sha256": "4b46d877a6a784fda6c1df0fceca5b83a88eddc586452ef42b0175bf827fad0b",
-        "url": "https://github.com/Hexphase/BimmerVision/releases/download/v0.2.150/bimmervision@0.2.150.tgz"
+        "name": "bimmervision@0.2.155.tgz",
+        "size": 266502,
+        "sha256": "2ae1e981ca067ff60fb02a3f7192ab02791f69653abfac323913e37e6b706e4a",
+        "url": "https://github.com/Hexphase/BimmerVision/releases/download/v0.2.155/bimmervision@0.2.155.tgz"
       },
-      "icon": "https://github.com/Hexphase/BimmerVision/releases/download/v0.2.150/store-icon.png",
+      "icon": "https://github.com/Hexphase/BimmerVision/releases/download/v0.2.155/store-icon.png",
       "iconSha256": "2699dd3db86fef702d0889c7c6bd7b231bb62490898a257dc41113a48a158836"
     },
     {
       "id": "bimmervision-recorder",
       "kind": "tool",
       "title": "BimmerVision Recorder",
-      "version": "0.2.136",
+      "version": "0.2.141",
       "description": "Required recorder service for BimmerVision. Sets up this car automatically; never includes another car’s credentials.",
       "mguHmi": [
         "ID7"
@@ -37,10 +37,10 @@
         "mgu-uplink": "0.7.12"
       },
       "artifact": {
-        "name": "bimmervision-recorder@0.2.136.tgz",
-        "size": 10757751,
-        "sha256": "4bbdd1fb22cb6a36a8e55374c2df68a3959dc585b58430c101414d2977f83210",
-        "url": "https://github.com/Hexphase/BimmerVision/releases/download/v0.2.150/bimmervision-recorder@0.2.136.tgz"
+        "name": "bimmervision-recorder@0.2.141.tgz",
+        "size": 10780803,
+        "sha256": "67498fc173f9e4bab38ddf1a6998b8b5aa8670b9450e56e7b2aae61e78b67391",
+        "url": "https://github.com/Hexphase/BimmerVision/releases/download/v0.2.155/bimmervision-recorder@0.2.141.tgz"
       },
       "optional": true,
       "uninstallable": true
@@ -49,28 +49,28 @@
       "id": "bimmervision-diagnostics",
       "kind": "app",
       "title": "BimmerVision Diagnostics",
-      "version": "0.2.15",
+      "version": "0.2.16",
       "description": "Check recording compatibility, camera streams, alarm evidence and head-unit deep sleep. Export diagnostic reports to USB.",
       "mguHmi": [
         "ID7"
       ],
       "requires": {
-        "bimmervision-diagnostics-collector": "0.2.15"
+        "bimmervision-diagnostics-collector": "0.2.16"
       },
       "artifact": {
-        "name": "bimmervision-diagnostics@0.2.15.tgz",
+        "name": "bimmervision-diagnostics@0.2.16.tgz",
         "size": 134334,
-        "sha256": "0d4d838cb9a74097908580e6b14898f33549e0fd4a384034d0bf85234251efb4",
-        "url": "https://github.com/Hexphase/BimmerVision/releases/download/diagnostics-v0.2.15/bimmervision-diagnostics@0.2.15.tgz"
+        "sha256": "486d2a87e36c13b4d9942770e599e3b5227355c58e1b5e950928e4a8c1448ba3",
+        "url": "https://github.com/Hexphase/BimmerVision/releases/download/diagnostics-v0.2.16/bimmervision-diagnostics@0.2.16.tgz"
       },
-      "icon": "https://github.com/Hexphase/BimmerVision/releases/download/diagnostics-v0.2.15/store-icon.png",
+      "icon": "https://github.com/Hexphase/BimmerVision/releases/download/diagnostics-v0.2.16/store-icon.png",
       "iconSha256": "2bf2427489048b95263e630c17b16c4c460e253c9680a00b1f59c734f8726b2e"
     },
     {
       "id": "bimmervision-diagnostics-collector",
       "kind": "tool",
       "title": "BimmerVision Diagnostics Collector",
-      "version": "0.2.15",
+      "version": "0.2.16",
       "description": "Parked camera capture with USB reports",
       "mguHmi": [
         "ID7"
@@ -80,10 +80,10 @@
         "mgu-updater": "0.8.45"
       },
       "artifact": {
-        "name": "bimmervision-diagnostics-collector@0.2.15.tgz",
-        "size": 21662,
-        "sha256": "d883b2e584b3953556879b6aa792974b1f7d0ff3a06bef338a16bff27f8527a1",
-        "url": "https://github.com/Hexphase/BimmerVision/releases/download/diagnostics-v0.2.15/bimmervision-diagnostics-collector@0.2.15.tgz"
+        "name": "bimmervision-diagnostics-collector@0.2.16.tgz",
+        "size": 21972,
+        "sha256": "c4715aa72c1cb7d1e75a138cb0ca8a38264894d28f5ec3a8946ae1d0b4aa2877",
+        "url": "https://github.com/Hexphase/BimmerVision/releases/download/diagnostics-v0.2.16/bimmervision-diagnostics-collector@0.2.16.tgz"
       },
       "optional": true,
       "uninstallable": true
@@ -92,28 +92,28 @@
       "id": "bimmervision-id8-beta",
       "kind": "app",
       "title": "BimmerVision iDrive 8 Beta (x86-64)",
-      "version": "0.2.142",
+      "version": "0.2.145",
       "description": "Experimental BimmerVision build for x86-64 iDrive 8 with factory Surround View. Camera compatibility is being tested. Report results at Hexphase/BimmerVision.",
       "mguHmi": [
         "ID8"
       ],
       "requires": {
-        "bimmervision-id8-recorder": "0.2.142"
+        "bimmervision-id8-recorder": "0.2.145"
       },
       "artifact": {
-        "name": "bimmervision-id8-beta@0.2.142.tgz",
-        "size": 161067,
-        "sha256": "e90cedf8d64cf2a69c48245098eb35de72b8cd5d2cad2eb0075b0de9cd5fcfc3",
-        "url": "https://github.com/Hexphase/BimmerVision/releases/download/id8-v0.2.142/bimmervision-id8-beta@0.2.142.tgz"
+        "name": "bimmervision-id8-beta@0.2.145.tgz",
+        "size": 161969,
+        "sha256": "c859e0e245abca1dc6580b01aafbab5f855441cbb6cc1828be454e1d735a7295",
+        "url": "https://github.com/Hexphase/BimmerVision/releases/download/id8-v0.2.145/bimmervision-id8-beta@0.2.145.tgz"
       },
-      "icon": "https://github.com/Hexphase/BimmerVision/releases/download/id8-v0.2.142/store-icon.png",
+      "icon": "https://github.com/Hexphase/BimmerVision/releases/download/id8-v0.2.145/store-icon.png",
       "iconSha256": "2699dd3db86fef702d0889c7c6bd7b231bb62490898a257dc41113a48a158836"
     },
     {
       "id": "bimmervision-id8-recorder",
       "kind": "tool",
       "title": "BimmerVision iDrive 8 Beta Recorder",
-      "version": "0.2.142",
+      "version": "0.2.145",
       "description": "Required recorder service for BimmerVision. Sets up this car automatically; never includes another car’s credentials.",
       "mguHmi": [
         "ID8"
@@ -124,10 +124,10 @@
         "mgu-uplink": "0.7.12"
       },
       "artifact": {
-        "name": "bimmervision-id8-recorder@0.2.142.tgz",
-        "size": 6266824,
-        "sha256": "402030ade4b8e0b7eb6a19ac108b9d40c2e88456b3cb5392fff6894cd950ee44",
-        "url": "https://github.com/Hexphase/BimmerVision/releases/download/id8-v0.2.142/bimmervision-id8-recorder@0.2.142.tgz"
+        "name": "bimmervision-id8-recorder@0.2.145.tgz",
+        "size": 10145374,
+        "sha256": "a6bfac59afbe95d377db9676b961a96070cd30e000865704126c6ac40513f9e5",
+        "url": "https://github.com/Hexphase/BimmerVision/releases/download/id8-v0.2.145/bimmervision-id8-recorder@0.2.145.tgz"
       },
       "optional": true,
       "uninstallable": true
@@ -136,19 +136,19 @@
       "id": "bimmervision-id8-arm64-check",
       "kind": "app",
       "title": "BimmerVision ARM64 Check",
-      "version": "0.2.142",
+      "version": "0.2.145",
       "description": "iDrive 8 ARM64 compatibility beta. Tests BMW menu and controller input only. No recording or playback.",
       "mguHmi": [
         "ID8"
       ],
       "requires": {},
       "artifact": {
-        "name": "bimmervision-id8-arm64-check@0.2.142.tgz",
+        "name": "bimmervision-id8-arm64-check@0.2.145.tgz",
         "size": 36586,
-        "sha256": "7af06cb492b9af673d5049608ba451507466a9ecfe999311046cc537ef5aecd8",
-        "url": "https://github.com/Hexphase/BimmerVision/releases/download/id8-v0.2.142/bimmervision-id8-arm64-check@0.2.142.tgz"
+        "sha256": "f93271ae724dac3d49c3f292cad6eddaeeccbf011a4d89ea8b82a5dd0ac9b07c",
+        "url": "https://github.com/Hexphase/BimmerVision/releases/download/id8-v0.2.145/bimmervision-id8-arm64-check@0.2.145.tgz"
       },
-      "icon": "https://github.com/Hexphase/BimmerVision/releases/download/id8-v0.2.142/store-icon.png",
+      "icon": "https://github.com/Hexphase/BimmerVision/releases/download/id8-v0.2.145/store-icon.png",
       "iconSha256": "2699dd3db86fef702d0889c7c6bd7b231bb62490898a257dc41113a48a158836"
     }
   ]

@@ -8,7 +8,7 @@ Google sign-in, DNS resolution, metadata requests and upload traffic are gated o
 
 Upload state is persisted atomically on the recording USB drive. The worker uploads one drive at a time, reconciles resumable sessions and verifies completed files. Verified originals are retained subject to the ordinary USB retention policy. Full Google Drive storage pauses the queue visibly. Drive selection and clip locking are separate operations.
 
-Backups are allowed at any speed by default. The optional driving restriction requires a fresh, validated stationary signal. Pausing recording during backup independently requires stationary eligibility; motion resumes recording. Unknown signals fail closed for restrictions that require them.
+BimmerVision gives recording priority. The head unit starts no Wi-Fi backup requests while the recording switch is on, including during startup or sleep. Enabling recording cancels ongoing car-side backup work. After recording is switched off and the clip is finalized, eligible queued uploads can resume. A saved automatic-pause preference cannot stop recording to run a Wi-Fi backup. The optional driving restriction still requires a fresh stationary signal. Mobile backup uses a separate permission check.
 
 ## Phone uploads
 

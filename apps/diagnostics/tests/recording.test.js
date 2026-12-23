@@ -34,3 +34,17 @@ test('coverage limits survive export without inferring screen visibility',()=>{
  assert.equal(result.parkingUiActive,null);
  assert.deepEqual(result.events.map(e=>e.kind),['limit-distance','reader-refresh']);
 });
+
+test('camera lifecycle diagnostics expose bounded counters and no arbitrary fields',()=>{
+ const report=camera({mode:'idle',parkingChecks:2,activation:{phase:'retry',lastFailure:'activation-unconfirmed',
+  attempts:4,unconfirmed:3,readTimeouts:1,preemptions:0,transportErrors:0,wakes:2,verifiedProfile:'323207',secret:'private'},
+  events:[{kind:'activation-unconfirmed',atUs:100,seq:1},{kind:'camera-wake',atUs:101,seq:2}]});
+ assert.equal(report.parkingChecks,2);
+ assert.equal(report.activation.unconfirmed,3);
+ assert.equal(report.activation.lastFailure,'activation-unconfirmed');
+ assert.equal(report.activation.verifiedProfile,'323207');
+ assert.equal(report.events.length,2);
+ const invalid=camera({mode:'parking',activation:{phase:'private',lastFailure:'private',attempts:-1,verifiedProfile:'private'}});
+ assert.doesNotMatch(JSON.stringify([report,invalid]),/private/);
+ assert.equal(invalid.activation.attempts,null);
+});

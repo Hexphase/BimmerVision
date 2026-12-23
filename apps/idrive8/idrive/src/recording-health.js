@@ -5,7 +5,7 @@ RecordingHealth.prototype.reset=function(){this.retryAt=-Infinity;this.enabled=f
 RecordingHealth.prototype.quality=function(metrics,now,resourceWarning){
  var drops=metrics.applicationDroppedPackets;
  if(Number.isFinite(drops)&&drops>=0){if(drops>(this.lastDrops===null?0:this.lastDrops))this.qualityPending='dropped';this.lastDrops=drops;}
- var slow=Number.isFinite(metrics.queueLimit)&&metrics.queueLimit>0&&Number.isFinite(metrics.queuedBytes)&&metrics.queuedBytes>=metrics.queueLimit/2;
+ var slow=!metrics.usbGrace&&Number.isFinite(metrics.queueLimit)&&metrics.queueLimit>0&&Number.isFinite(metrics.queuedBytes)&&metrics.queuedBytes>=metrics.queueLimit/2;
  if(slow){if(this.backlogSince===null)this.backlogSince=now;}else{this.backlogSince=null;if(this.qualityPending==='slow')this.qualityPending=null;}
  if(slow&&now-this.backlogSince>=2000&&!this.qualityPending)this.qualityPending='slow';
  if(!this.qualityPending||now<this.qualityRetryAt||now-this.lastQualityWarningMs<120000)return null;
@@ -37,6 +37,8 @@ RecordingHealth.prototype.update=function(status,intent,now){
  this.healthySince=null;
  if(this.unhealthySince===null)this.unhealthySince=now;
  var since=this.hadHealthy?this.unhealthySince:this.enabledSince,grace=['Storage full','Drive unavailable','Waiting for USB','Select a USB drive'].indexOf(status.state)>=0?2000:this.hadHealthy?5000:20000;
+ if(status.activeId&&!status.error&&metrics.usbGrace&&heartbeatAge>=0&&heartbeatAge<=5000000&&
+    !metrics.writeErrors&&status.state==='Recording')return null;
  if(this.warned||now<this.retryAt||now-since<grace||now-this.lastWarningMs<120000)return null;
  this.warned=true;this.lastWarningMs=now;
  var detail=status.state==='Storage full'?'Recording stopped: USB full.\nFree space when parked.':status.state==='Drive unavailable'||status.state==='Waiting for USB'||status.state==='Select a USB drive'?'Recording interrupted.\nCheck the USB drive when parked.':'Recording interrupted.\nTrying to restore camera video.';

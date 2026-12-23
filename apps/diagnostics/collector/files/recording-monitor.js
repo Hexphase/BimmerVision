@@ -3,17 +3,29 @@ const fs=require('fs'), obs=require('./observe');
 const file='/var/opt/bimmervision-diagnostics-collector/recording-session.jsonl';
 const limit=3500000;
 const modes=['inactive','waiting','stale','reconnecting','parking','parking-moving','mosaic','idle','other'];
-const kinds=modes.concat(['still-parking','release-confirmed','mosaic-confirmed','other-view','limit-speed','limit-distance','reader-refresh','mosaic-command','observed','requested','released','unavailable','yielding','transport-error','subscribing']);
+const kinds=modes.concat(['still-parking','release-confirmed','mosaic-confirmed','other-view','limit-speed','limit-distance','reader-refresh','mosaic-command','observed','requested','released','unavailable','yielding','transport-error','service-unavailable','subscribing',
+  'activation-unconfirmed','read-timeout','release-skipped','camera-sleep','camera-wake','camera-off','camera-gap','parking-recheck','profile-verified','profile-save-failed']);
 const number=n=>Number.isSafeInteger(n)&&n>=0?n:null;
 const hex=h=>typeof h==='string'&&/^[a-f0-9]{6}$/.test(h)?h:null;
 
 // Only export known fields. The full recorder status contains pairing and location data.
+function activation(a){
+  if(!a)return null;
+  const phase=['inactive','closing','unavailable','pending','confirmed','retry','waiting','yielding'];
+  const failures=['service-unavailable','transport-error','activation-unconfirmed','read-timeout'];
+  return {phase:phase.includes(a.phase)?a.phase:null,verifiedProfile:a.verifiedProfile==='323207'?a.verifiedProfile:null,
+    lastFailure:failures.includes(a.lastFailure)?a.lastFailure:null,attempts:number(a.attempts),
+    confirmations:number(a.confirmations),unconfirmed:number(a.unconfirmed),transportErrors:number(a.transportErrors),
+    serviceUnavailable:number(a.serviceUnavailable),stillOff:number(a.stillOff),gaps:number(a.gaps),viewLosses:number(a.viewLosses),
+    readTimeouts:number(a.readTimeouts),preemptions:number(a.preemptions),wakes:number(a.wakes)};
+}
 function camera(w){
   if(!w||!modes.includes(w.mode))return null;
   const events=Array.isArray(w.events)?w.events.slice(-16).filter(e=>e&&kinds.includes(e.kind)&&
     number(e.atUs)!=null&&number(e.seq)!=null).map(e=>({atUs:e.atUs,seq:e.seq,kind:e.kind,hex:hex(e.hex)})):[];
   return {forwardMeters:number(w.forwardMeters),limit:['speed','distance'].includes(w.limit)?w.limit:null,
     parkingUiActive:typeof w.parkingUiActive==='boolean'?w.parkingUiActive:null,
+    parkingChecks:number(w.parkingChecks),activation:activation(w.activation),
     polls:number(w.polls),notifications:number(w.notifications),requests:number(w.requests),mode:w.mode,sinceUs:number(w.sinceUs),ageMs:number(w.ageMs),source:['notification','poll'].includes(w.source)?w.source:null,
     hex:hex(w.hex),speedKmh:number(w.speedKmh),restarts:number(w.restarts),events};
 }

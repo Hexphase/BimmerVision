@@ -1,4 +1,4 @@
-# BimmerVision Camera Diagnostics 0.2.15
+# BimmerVision Camera Diagnostics 0.2.16
 
 While parked, open BimmerVision Diagnostics. **Check car compatibility** is the first item. Choose **Alarm trigger monitor** or **Head-unit deep sleep monitor** to record the next parking session. Both views use the same capture, so you can compare alarm events, suspend evidence and recorder activity.
 
@@ -12,7 +12,7 @@ While parked, choose **Recorder, USB and parked history → Active recording mon
 
 The collector saves one private session locally for up to 30 minutes or 3.5 MB. Starting a replacement requires confirmation. A collector restart stops the session and retains complete rows for export. Each second includes recorder heartbeat age, clip ID, packet and write counters, USB and pause indicators, speed, accelerator position, experimental braking stage and raw driver braking code, gear, transmission program, drive mode, light states, camera state age and recent changes when available. App process count, resident memory and cumulative CPU ticks are sampled every ten seconds. The report excludes video, GPS, pairing data and account credentials. Share only with a trusted recipient.
 
-A parking-moving alert indicates a reported parking or side view during sustained motion. It cannot confirm the displayed image or whether the driver closed the camera screen. On iDrive 7, the watchdog can issue up to three bounded four-camera requests after the configured speed or distance threshold; a request is not confirmation until `323207` is observed. Reader restart counts, camera commands and confirmed state changes remain separate. The report is JSON for troubleshooting, separate from the guided clip inspector format.
+A parking-moving alert indicates a reported parking or side view during sustained motion. It cannot confirm the displayed image or whether the driver closed the camera screen. With the updated iDrive 7 recorder, the speed or distance threshold prompts a fresh camera read. BimmerVision waits for OFF before requesting the four-camera view and requires a subsequent getter to return `323207` before taking ownership. The report separates parking rechecks, stale reader restarts, attempts, confirmations, intervening views, unconfirmed requests, read timeouts and transport errors. The `stillOff` count tracks requests where a fresh read still showed the original OFF state after the confirmation deadline. A `service-unavailable` event means the helper could not reach XView3D. A missing confirmation alone cannot establish that the ECU rejected the request. Recording sleep and wake, clock or data gaps, and a confirmed view returning to OFF have separate counters or events. A verified profile means at least one complete video frame was recorded after confirmation. Check footage separately for all four views. The report is JSON for troubleshooting, separate from the guided clip inspector format.
 
 ## Inspect a recording you already have
 
@@ -26,7 +26,7 @@ A parking-moving alert indicates a reported parking or side view during sustaine
 Use a BMW iDrive 7 MGU with BimmerVision and the existing MGU Store installed. The collector uses the camera-state reader shipped with the BimmerVision Recorder; the case was reported on recorder 0.2.117 and 0.2.114. An unavailable reader is recorded as a gap.
 
 1. From the unzipped kit, copy **mgu-repo/bv-camera-diagnostics** into **mgu-repo** at the top of the USB drive. Create mgu-repo if needed. Keep your existing recordings and other source folders. The resulting path is **mgu-repo/bv-camera-diagnostics/catalog.json**.
-2. While parked, open **MGU Store → USB**. Choose **BimmerVision Diagnostics 0.2.15** and install with **BimmerVision Diagnostics Collector 0.2.15**. If the Store lists them independently, install both. The collector requires mgu-deploy 0.8.18+ and mgu-updater 0.8.45+. The normal BimmerVision app and recorder can stay installed.
+2. While parked, open **MGU Store → USB**. Choose **BimmerVision Diagnostics 0.2.16** and install with **BimmerVision Diagnostics Collector 0.2.16**. If the Store lists them independently, install both. The collector requires mgu-deploy 0.8.18+ and mgu-updater 0.8.45+. The normal BimmerVision app and recorder can stay installed.
 3. Open **BimmerVision Diagnostics** from the iDrive app list. For the test, connect exactly one writable USB drive, the one used for recording, with at least 2 MiB free for the report plus normal recording capacity. If you used a separate installation stick, remove it first using the usual safe-removal procedure.
 
 Choose **How to test and share logs** under **Parking / car-wash view test** to read the guide in iDrive.

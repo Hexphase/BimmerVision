@@ -1,12 +1,14 @@
 # BimmerVision iDrive 8 Beta
 
-[Download iDrive 8 beta 0.2.142](https://github.com/Hexphase/BimmerVision/releases/tag/id8-v0.2.142). Choose **x86_64** for experimental recording or **arm64-check** for a standalone [menu and input compatibility test](arm64/README.md). The ARM64 check has no recorder, playback or camera access. Both require a compatible MGU Store and BMW app runtime. Neither build has been verified on a physical head unit.
+[Download iDrive 8 beta 0.2.145](https://github.com/Hexphase/BimmerVision/releases/tag/id8-v0.2.145). Choose **x86_64** for experimental recording or **arm64-check** for a standalone [menu and input compatibility test](arm64/README.md). The ARM64 check has no recorder, playback or camera access. Both require a compatible MGU Store and BMW app runtime. Neither build has been verified on a physical head unit.
 
 ## x86-64 recorder
 
 An experimental build of BimmerVision for **x86-64 iDrive 8 with factory 360° Surround View**. The beta includes the iDrive 7 feature updates through 0.2.140 and uses BimmerVision’s existing AVB receiver plus an independently implemented adapter for BMW’s XView3D interface. The adapter and iDrive 8 packaging have local tests. Live camera access and the iDrive 8 interface still need testing on a car.
 
 The beta keeps BimmerVision’s continuous USB recording, library, parked playback, phone transfer and viewer, export, and remote backup paths. In-car Google Drive setup needs credentials supplied through the original release provisioning process. Vehicle data depends on signals exposed by the car. The beta ships without the inherited third-party perception helper. Raw perception and diagnostic mirror data that depended on that helper are unavailable in this build. Ordinary BMW telemetry and the OEM horn signal path are present and require car verification.
+
+The x86-64 recorder now includes [driver-assistance metadata](../../docs/ADAS_RECORDING.md). It listens for available BMW notifications independently of the iDrive 7 perception helper. Vehicle testing is still needed to confirm which signals an iDrive 8 head unit provides.
 
 ## New in the 0.2.141 beta
 

@@ -44,6 +44,7 @@ class CarSource {
   if(code){params.delete('code');const query=params.toString();this.history.replaceState({},'',this.location.pathname+(query?'?'+query:'')+(this.location.hash||''));}
  }
  applyCapabilities(value){
+  this.nativeApp=value.nativeApp===true;
   this.readOnly=value.readOnly===true;
   this.canDelete=!this.readOnly;
  }

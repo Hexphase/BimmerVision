@@ -1,7 +1,7 @@
 {
   "id": "bimmervision-diagnostics-collector",
   "kind": "tool",
-  "version": "0.2.15",
+  "version": "0.2.16",
   "title": "BimmerVision Diagnostics Collector",
   "description": "Parked camera capture with USB reports",
   "optional": true,
@@ -53,19 +53,19 @@
     {
       "path": "recording-monitor.js",
       "mode": "0644",
-      "sha256": "35f9f86029fd49beb596093dc5ab847492641d09ac21dec74cb5d1004c0c138a",
+      "sha256": "97a9e759ca98efed3017d9936e56617c45e13aea832d5ec9ca362bd0e7b1ec10",
       "from": "files/recording-monitor.js"
     },
     {
       "path": "service.js",
       "mode": "0644",
-      "sha256": "09030e62cb1d10cefe91930ab9917077c272ae483a4b28e393aa877961b3d984",
+      "sha256": "bdd64da55be8be75191c554ff07ca1df51d7b8a373438f26248318ada5396331",
       "from": "files/service.js"
     },
     {
       "path": "session.js",
       "mode": "0644",
-      "sha256": "552a24dbe2f96cb198d82d593804c28c86905d598001fd94cf7cf9b2aca1c117",
+      "sha256": "e1636a96c3927b9afed3bf836b35f3ba6c59eb1e23394a9606b7e3734e1d1735",
       "from": "files/session.js"
     },
     {

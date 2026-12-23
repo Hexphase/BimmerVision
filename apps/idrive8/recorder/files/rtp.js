@@ -9,6 +9,16 @@ function parsePacket(b) {
  if(off>=end)throw new Error('Empty RTP payload');
  return {sequence:b.readUInt16BE(2),timestamp:b.readUInt32BE(4),ssrc:b.readUInt32BE(8),marker:!!(b[1]&128),payloadType:b[1]&127,csrc:csrc,extension:extension,padding:padding,payload:b.slice(off,end),raw:b};
 }
+// Recorder-owned BVR data already contains the 24-byte record header.
+// Parse ordinary RTP directly from that immutable backing store. Complex
+// RTP headers still go through the full padding, CSRC and extension checks.
+function archivedPacket(data) {
+ if(data.length>36&&data.length<=65560&&data[24]===128){
+  return {sequence:data.readUInt16BE(26),timestamp:data.readUInt32BE(28),
+   ssrc:data.readUInt32BE(32),marker:!!(data[25]&128),payload:data.slice(36)};
+ }
+ return parsePacket(data.slice(24));
+}
 // This camera sends intra pictures as non-IDR NAL type 1 with slice_type I.
 // Type 5 remains a sync point. A predicted slice still depends on an earlier picture.
 function rbsp(nal){var out=[],i;for(i=1;i<nal.length;i++){if(i+2<nal.length&&nal[i]===0&&nal[i+1]===0&&nal[i+2]===3){out.push(0,0);i+=2;}else out.push(nal[i]);}return Buffer.from(out);}
@@ -54,6 +64,18 @@ AccessUnits.prototype.flush=function(){Object.keys(this.streams).forEach(functio
 AccessUnits.prototype.consume=function(s,p,atUs){
  if(s.au&&s.au.timestamp!==p.timestamp)this.loss(s,'missing-access-unit-marker',0,atUs);
  if(!s.au)s.au={timestamp:p.timestamp,nals:[],bytes:0,atUs:atUs,idr:false};
+ // Middle FU-A fragments cannot add a new NAL or change the 32-byte
+ // metadata prefix. Keep the full decoder for all boundaries and errors.
+ var payload=p.payload,fu=s.fu;
+ if(this.metadataOnly&&fu&&!p.marker&&fu.bytes>=32&&payload.length>=3&&
+    payload[0]===((fu.nal&224)|28)&&payload[1]===(fu.nal&31)&&
+    payload[1]!==7&&payload[1]!==8&&fu.parts.length<8192&&fu.bytes+payload.length-2<=MAX){
+  fu.bytes+=payload.length-2;
+  return;
+ }
+ this.consumeNal(s,p,atUs);
+};
+AccessUnits.prototype.consumeNal=function(s,p,atUs){
  var self=this;
  function retain(n){var type=n[0]&31;return self.metadataOnly&&type!==7&&type!==8?Buffer.from(n.slice(0,32)):Buffer.from(n);}
  function add(n,originalLength){if(!n.length||(originalLength||n.length)>MAX||(n[0]&128)||(n[0]&31)===0||(n[0]&31)>=24)throw Error('invalid-nal');s.au.bytes+=originalLength||n.length;if(s.au.bytes>MAX)throw Error('access-unit-limit');if(s.au.nals.length>=8192)throw Error('access-unit-limit');s.au.nals.push(n);if((n[0]&31)===7)s.sps=Buffer.from(n);if((n[0]&31)===8)s.pps=Buffer.from(n);if(syncNal(n))s.au.idr=true;}
@@ -90,16 +112,46 @@ AccessUnits.prototype.consume=function(s,p,atUs){
 function Camp(onPacket,onEvent,options){this.borrow=!!(options&&options.borrow);this.buffer=Buffer.alloc(65544);this.length=0;this.onPacket=onPacket;this.onEvent=onEvent||function(){};}
 Camp.prototype.push=function(chunk,atUs){
  var pos=0;
- // Recorder.packet archives its own copy synchronously. Complete packets in
- // this stdout buffer can be borrowed until the callback returns.
- if(this.borrow && !this.length){
-  while(pos+8<=chunk.length && chunk.readUInt32LE(pos)===0x504d4143){
-   var size=chunk.readUInt32LE(pos+4),end=pos+8+size;
-   if(size<12 || size>65536 || end>chunk.length)break;
-   this.onPacket(chunk.slice(pos+8,end),atUs);
-   pos=end;
+ while(pos<chunk.length){
+  // Finish a split packet, then immediately return to the source chunk.
+  // Only borrowed callbacks may receive a view, valid until they return.
+  if(this.length||chunk.length-pos<8){
+   var take=Math.min(8-this.length,chunk.length-pos);
+   if(take>0){
+    chunk.copy(this.buffer,this.length,pos,pos+take);
+    pos+=take;this.length+=take;
+   }
+   if(this.length<8)return;
+   var length=this.buffer.readUInt32LE(4);
+   if(this.buffer.readUInt32LE(0)!==0x504d4143||length<12||length>65536){
+    if(this.buffer.readUInt32LE(0)===0x504d4143)this.onEvent({type:'discontinuity',reason:'malformed-camp',atUs:atUs});
+    this.buffer.copy(this.buffer,0,1,8);this.length=7;
+    continue;
+   }
+   take=Math.min(8+length-this.length,chunk.length-pos);
+   if(take>0){
+    chunk.copy(this.buffer,this.length,pos,pos+take);
+    pos+=take;this.length+=take;
+   }
+   if(this.length<8+length)return;
+   var packet=this.buffer.slice(8,this.length);
+   this.length=0;
+   this.onPacket(this.borrow?packet:Buffer.from(packet),atUs);
+   continue;
   }
+  if(chunk.readUInt32LE(pos)!==0x504d4143){pos++;continue;}
+  var size=chunk.readUInt32LE(pos+4),end=pos+8+size;
+  if(size<12||size>65536){
+   this.onEvent({type:'discontinuity',reason:'malformed-camp',atUs:atUs});
+   pos++;continue;
+  }
+  if(end>chunk.length){
+   this.length=chunk.copy(this.buffer,0,pos);
+   return;
+  }
+  var view=chunk.slice(pos+8,end);
+  this.onPacket(this.borrow?view:Buffer.from(view),atUs);
+  pos=end;
  }
- while(pos<chunk.length){var n=Math.min(chunk.length-pos,this.buffer.length-this.length);chunk.copy(this.buffer,this.length,pos,pos+n);this.length+=n;pos+=n;var off=0;while(this.length-off>=8){if(this.buffer.toString('ascii',off,off+4)!=='CAMP'){off++;continue;}var len=this.buffer.readUInt32LE(off+4);if(len<12||len>65536){off++;this.onEvent({type:'discontinuity',reason:'malformed-camp',atUs:atUs});continue;}if(this.length-off<8+len)break;this.onPacket(Buffer.from(this.buffer.slice(off+8,off+8+len)),atUs);off+=8+len;}if(off){this.buffer.copy(this.buffer,0,off,this.length);this.length-=off;}if(this.length===this.buffer.length){this.length=0;this.onEvent({type:'discontinuity',reason:'camp-overflow',atUs:atUs});}}
 };
-module.exports={parsePacket:parsePacket,AccessUnits:AccessUnits,Camp:Camp,syncNal:syncNal,syncPayload:syncPayload,opensPredicted:opensPredicted};
+module.exports={parsePacket:parsePacket,archivedPacket:archivedPacket,AccessUnits:AccessUnits,Camp:Camp,syncNal:syncNal,syncPayload:syncPayload,opensPredicted:opensPredicted};

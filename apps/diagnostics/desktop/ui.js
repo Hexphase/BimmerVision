@@ -9,7 +9,7 @@ const phaseNames={baseline:'Baseline',parking:'Factory view test',afterParking:'
 const scenarios=['Parking view','Car-wash view','Parking with recording off'];
 const uuid=/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 function cleanRun(data){
-  if(!data || data.schema!==2 || !['0.2.0','0.2.1','0.2.2','0.2.3','0.2.4','0.2.5','0.2.6','0.2.7','0.2.8','0.2.9','0.2.10','0.2.11','0.2.12','0.2.13','0.2.15'].includes(data.version) || !scenarios.includes(data.scenario) || !Number.isSafeInteger(data.startUs) ||
+  if(!data || data.schema!==2 || !['0.2.0','0.2.1','0.2.2','0.2.3','0.2.4','0.2.5','0.2.6','0.2.7','0.2.8','0.2.9','0.2.10','0.2.11','0.2.12','0.2.13','0.2.15','0.2.16'].includes(data.version) || !scenarios.includes(data.scenario) || !Number.isSafeInteger(data.startUs) ||
     !Array.isArray(data.samples) || !data.samples.length || data.samples.length>1000 || !Array.isArray(data.markers) || data.markers.length>20) throw Error('Expected a parked Camera Diagnostics 0.2.x report.json.');
   const msOk=t=>Number.isFinite(t) && t>=0 && t<=600000;
   const samples=data.samples.map(s=>{

@@ -90,9 +90,7 @@ RemoteBackupUI.prototype.initialize = function () {
   bind("BACKUP_AUTO", "change", function (e) {
     return self.change("auto", e.selected);
   });
-  bind("BACKUP_PAUSE", "change", function (e) {
-    return self.change("pause", e.selected);
-  });
+
   bind("BACKUP_STATIONARY", "change", function (e) {
     return self.change("stationary", e.selected);
   });
@@ -262,7 +260,8 @@ RemoteBackupUI.prototype.render = async function () {
         (configured
           ? "Connected: " + b.account
           : "Connect Google once to enable automatic backup.");
-    if (!wifi) description += "\nWi-Fi is checked when you connect your account.";
+    if (b.wifiBlockedByRecording) description += "\nPause recording to use iDrive Wi-Fi backup.";
+    else if (!wifi) description += "\nWi-Fi is checked when you connect your account.";
     if (this.message || b.message)
       description += "\n" + (this.message || b.message);
     await this.text("BACKUP_ACCOUNT_STATUS", description);
@@ -270,7 +269,7 @@ RemoteBackupUI.prototype.render = async function () {
       "BACKUP_BEGIN",
       configured ? "Change Google Account" : "Connect Google Account",
     );
-    await this.property("BACKUP_BEGIN", "Enabled", !setup);
+    await this.property("BACKUP_BEGIN", "Enabled", !setup && !b.wifiBlockedByRecording);
     await this.text("BACKUP_DISCONNECT", "Disconnect Google Account");
     await this.property("BACKUP_DISCONNECT", "Enabled", configured);
     await this.text("BACKUP_CANCEL", "Cancel sign-in");
@@ -300,14 +299,14 @@ RemoteBackupUI.prototype.render = async function () {
   await this.text("BACKUP_TITLE", "Remote Backup");
   await this.text("BACKUP_SETUP", "Set up iDrive backup");
   await this.property("BACKUP_SETUP", "Visible", !configured);
-  await this.property("BACKUP_SETUP", "Enabled", true);
+  await this.property("BACKUP_SETUP", "Enabled", !b.wifiBlockedByRecording);
   await this.text(
     "BACKUP_ACCOUNT",
     "Google Drive · " + (b.account || "Not connected"),
   );
   await this.property("BACKUP_ACCOUNT", "Visible", configured);
   await this.property("BACKUP_ACCOUNT", "Enabled", configured);
-  var status = b.state || "Set up Google Drive to enable remote backup";
+  var status = b.wifiBlockedByRecording ? "Pause recording to use iDrive Wi-Fi backup" : b.state || "Set up Google Drive to enable remote backup";
   if (b.remainingDrives != null)
     status += " · " + b.remainingDrives + " drives remaining";
   if (b.remainingBytes != null)
@@ -320,18 +319,13 @@ RemoteBackupUI.prototype.render = async function () {
   if (b.message) status += "\n" + b.message;
   await this.text("BACKUP_STATUS", status);
   await this.text("BACKUP_AUTO", "Auto Upload on Wi-Fi");
-  await this.text("BACKUP_PAUSE", "Pause Recording During Remote Backup");
-  await this.property("BACKUP_AUTO", "Enabled", configured);
-  await this.property(
-    "BACKUP_PAUSE",
-    "Enabled",
-    configured && b.autoUpload === true,
-  );
+  await this.property("BACKUP_PAUSE", "Visible", false);
+  await this.property("BACKUP_AUTO", "Enabled", configured && (!b.wifiBlockedByRecording || b.autoUpload));
   await this.text("BACKUP_LOCKED", "Only Backup Locked Drives and Horn Clips");
   await this.property("BACKUP_LOCKED", "Enabled", configured);
   await this.text("BACKUP_STATIONARY", "Do not backup while driving");
   await this.property("BACKUP_STATIONARY", "Enabled", configured);
-  var checks = [["BACKUP_AUTO",b.autoUpload],["BACKUP_PAUSE",b.pauseRecording],
+  var checks = [["BACKUP_AUTO",b.autoUpload],
     ["BACKUP_LOCKED",b.onlyLockedDrives],["BACKUP_STATIONARY",b.doNotBackupWhileDriving]];
   for (var i = 0; i < checks.length; i++) {
     var checkbox = this.owner.component(checks[i][0]), checked = checks[i][1] === true,
@@ -342,7 +336,7 @@ RemoteBackupUI.prototype.render = async function () {
     }
   }
   await this.text("BACKUP_AUTO_HINT", "Automatically back up queued recordings over Wi-Fi.\nCar uploads pause while a phone is connected.");
-  await this.text("BACKUP_PAUSE_HINT", "Leaving recording enabled can significantly slow uploads.\nPauses only while stationary; recording resumes when moving.");
+  await this.property("BACKUP_PAUSE_HINT","Visible",false);
   await this.text("BACKUP_STATIONARY_HINT", "When checked, uploads wait until the car is physically stopped.\nWhen unchecked, uploads are allowed at any speed.");
   await this.text("BACKUP_LOCKED_HINT", "Only upload locked drives and horn-protected clips.\nLock recordings under USB storage → Recorded Drives.");
   var drives = b.drives || [],

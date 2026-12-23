@@ -108,7 +108,12 @@ test('a widget press through the real control file protects a captured clip, ack
   const recording=new Recording(ram,path.join(prefs,String(process.getuid())));recording.update({continuous:true});
   await until(()=>captures.length,'capture did not start');
   const p=Buffer.alloc(22);p.write('CAMP');p.writeUInt32LE(14,4);p[8]=128;p[9]=224;p.writeUInt16BE(1,10);p.writeUInt32BE(1,12);p.writeUInt32BE(1,16);p[20]=101;p[21]=136;
-  let seq=0;timer=setInterval(()=>{p.writeUInt16BE(++seq&65535,10);p.writeUInt32BE(seq*3000,12);captures[captures.length-1].stdout.emit('data',Buffer.from(p));},35);
+  // A recording must contain SPS, PPS and a picture before it can be locked.
+  let seq=0;timer=setInterval(()=>{
+    p.writeUInt16BE(++seq&65535,10);p.writeUInt32BE(seq*3000,12);
+    p[20]=seq===1?103:seq===2?104:101;p[21]=seq&255;
+    captures[captures.length-1].stdout.emit('data',Buffer.from(p));
+  },35);
   await until(()=>{const d=recording.read();return d.state==='Recording' && (d.metrics||{}).lastVideoWriteMonotonicUs>0;},'no fresh USB write');
   const clip=recording.read().activeId, app=new EventEmitter(),c=new EventEmitter(),cells={};
   widget=new HomeWidget(app,()=>recording.read(),()=>nowUs()/1000,()=>assert.fail('widget opened menu'),e=>assert.fail(e.message),recording);

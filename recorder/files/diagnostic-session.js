@@ -6,18 +6,28 @@
 // scheduled off the control call stack; it never waits inside observe().
 var path=require('path'),os=require('os'),DiagnosticLog=require('./diagnostic-log').DiagnosticLog,version=require('./version.json').version;
 var fs=require('fs'),headUnit=require('./head-unit-resources');
-var METRICS=['packets','writtenVideoPackets','queueLimit','videoPackets','videoBytes','queuedBytes','applicationDroppedPackets','nativeReceiverDrops','sequenceGaps','observedSequenceGaps','writeErrors','lastVideoWriteMonotonicUs','writeBytes','writeCalls','writeUs','maxWriteUs','syncCalls','syncUs','maxSyncUs'];
+var video=require('./video-incidents');
+var METRICS=['packets','writtenVideoPackets','queueLimit','videoPackets','videoBytes','queuedBytes','applicationDroppedPackets','nativeReceiverDrops','sequenceGaps','observedSequenceGaps','writeErrors','lastVideoWriteMonotonicUs','writeBytes','writeCalls','writeUs','maxWriteUs','syncCalls','syncUs','maxSyncUs','slowSyncCount','maxBacklogBytes','maxCatchUpUs'];
 function text(v){return typeof v==='string'?v.slice(0,512):null;}
 function numbers(input,keys){var out={};input=input||{};keys.forEach(function(k){var v=input[k];if(typeof v==='number'&&Number.isFinite(v))out[k]=v;});return out;}
+function cameraHealth(w){
+ if(!w||!w.activation)return null;
+ var a=w.activation,out=numbers(a,['attempts','confirmations','unconfirmed','transportErrors','serviceUnavailable','readTimeouts','preemptions','wakes','stillOff','gaps','viewLosses']);
+ if(Number.isSafeInteger(w.parkingChecks))out.parkingChecks=w.parkingChecks;
+ if(['inactive','closing','unavailable','pending','confirmed','retry','waiting','yielding'].includes(a.phase))out.phase=a.phase;
+ if(['service-unavailable','transport-error','activation-unconfirmed','read-timeout'].includes(a.lastFailure))out.lastFailure=a.lastFailure;
+ if(a.verifiedProfile==='323207')out.verifiedProfile=a.verifiedProfile;
+ return out;
+}
 function transition(status){return {state:text(status.state),error:text(status.error),storageWarning:text(status.storageWarning),recordingEnabled:status.recordingEnabled===true,recordingActive:!!status.activeId,deleting:status.deleting===true};}
-function correlate(resourceWarning,metrics){
+function correlate(resourceWarning,metrics,recentPressure){
  metrics=metrics||{};
  var limit=Number.isFinite(metrics.queueLimit)&&metrics.queueLimit>0?metrics.queueLimit:null;
  var queued=Number.isFinite(metrics.queuedBytes)&&metrics.queuedBytes>=0?metrics.queuedBytes:null;
  var queuePercent=limit&&queued!==null?Math.round(Math.min(1000,queued/limit*1000))/10:null;
  var writePressure=queuePercent!==null&&queuePercent>=50||
-  Number.isFinite(metrics.maxWriteUs)&&metrics.maxWriteUs>=1000000||
-  Number.isFinite(metrics.maxSyncUs)&&metrics.maxSyncUs>=2000000||
+  (recentPressure==null?(Number.isFinite(metrics.maxWriteUs)&&metrics.maxWriteUs>=1000000||
+   Number.isFinite(metrics.maxSyncUs)&&metrics.maxSyncUs>=2000000):recentPressure)||
   Number.isFinite(metrics.writeErrors)&&metrics.writeErrors>0;
  var cpuPressure=typeof resourceWarning==='string'&&resourceWarning.indexOf('Head unit CPU busy')===0;
  var likelyCause=cpuPressure&&writePressure?'combined-head-unit-and-usb-pressure':cpuPressure?'head-unit-cpu-pressure':writePressure?'usb-write-pressure':'none-detected';
@@ -45,11 +55,12 @@ function resources(){
  }
  if(unavailable.length)result.unavailable=unavailable;return result;
 }
-function DiagnosticSession(options){var o=options||{};this.now=o.nowMs||Date.now;this.enabled=o.enabled===true;this.targetMount=null;this.targetGuard=null;this.logger=null;this.mount=null;this.detaching=null;this.signature=null;this.lastTransition=-Infinity;this.lastHealth=-Infinity;this.lastEvent=-Infinity;this.eventWindow=0;this.closed=false;this.flushTimer=null;this.backgroundFlush=null;this.lastFlush=-Infinity;this.lastApps=-Infinity;this.appResources=o.appResources;this.appSampler=null;this.appWork=null;this.pressure=new headUnit.Pressure();this.resourceWarning="";this.lastResourceSample=-Infinity;this.lastAnalysis=correlate('',{});}
+function DiagnosticSession(options){var o=options||{};this.now=o.nowMs||Date.now;this.enabled=o.enabled===true;this.targetMount=null;this.targetGuard=null;this.logger=null;this.mount=null;this.detaching=null;this.signature=null;this.lastTransition=-Infinity;this.lastHealth=-Infinity;this.lastEvent=-Infinity;this.eventWindow=0;this.closed=false;this.flushTimer=null;this.backgroundFlush=null;this.lastFlush=-Infinity;this.lastApps=-Infinity;this.appResources=o.appResources;this.appSampler=null;this.appWork=null;this.pressure=new headUnit.Pressure();this.resourceWarning="";this.lastResourceSample=-Infinity;this.incidents=new video.Incidents();this.systemHealth={};this.lastAnalysis=correlate('',{});}
 DiagnosticSession.prototype.startLogger=function(){
  if(!this.enabled||this.closed||this.detaching||this.logger||!this.targetMount)return;
  var self=this,guard=this.targetGuard;this.mount=this.targetMount;
  this.logger=new DiagnosticLog({directory:path.join(this.mount,'BimmerVision-Logs'),check:async function(){if(!self.enabled)throw Error('Recording disabled');await guard.check();if(!self.enabled)throw Error('Recording disabled');}});
+ this.incidents=new video.Incidents();this.lastAppSample=null;
  this.signature=null;this.lastTransition=this.lastHealth=this.lastEvent=-Infinity;this.eventWindow=0;this.lastFlush=-Infinity;this.lastApps=-Infinity;
  this.appSampler=(process.platform==='linux'||this.appResources)?new headUnit.AppSampler(this.appResources):null;
  this.logger.log('session-start',{schemaVersion:1,version:text(version)});
@@ -63,6 +74,7 @@ DiagnosticSession.prototype.setEnabled=function(enabled){
  if(this.enabled){this.startLogger();return this.detaching||Promise.resolve();}
  if(this.flushTimer){clearImmediate(this.flushTimer);this.flushTimer=null;}
  if(!this.logger||this.logger.disabled&&this.logger.closed)return this.detaching||Promise.resolve();
+ this.incidents.finish(this.logger,this.now());
  var self=this,logger=this.logger,previous=this.detaching;
  var pending=Promise.all([logger.stop(),this.backgroundFlush,previous]).catch(function(){}).then(function(){if(self.logger===logger){self.logger=null;self.mount=null;}if(self.detaching===pending)self.detaching=null;self.startLogger();});this.detaching=pending;return pending;
 };
@@ -71,16 +83,17 @@ DiagnosticSession.prototype.observe=function(status){
   if(this.closed||!status)return false;if(status.recordingEnabled!==true){this.setEnabled(false);return false;}if(!this.enabled)this.setEnabled(true);
   var now=this.now();
   if(now-this.lastResourceSample>=5000){
-   this.lastResourceSample=now;this.sample=resources();this.resourceWarning=this.pressure.update(this.sample.system,now);
+   this.lastResourceSample=now;var prior=this.sample;this.sample=resources();this.systemHealth=video.system(this.sample,prior);this.resourceWarning=this.pressure.update(this.sample.system,now);
   }
   if(!this.logger||this.detaching||this.closed)return false;
+  this.incidents.sample(status,now,this.logger,Object.assign({appSampleMs:this.lastAppSample},this.systemHealth));
   var state=transition(status),signature=JSON.stringify(state),health=false;
   if(signature!==this.signature&&now-this.lastTransition>=1000){if(this.logger.log('state',state)){this.signature=signature;this.lastTransition=now;}}
   if(now-this.lastHealth>=5000){
    this.lastHealth=now; // Bound sampling attempts even when the log queue is full.
    var sample=this.sample,metrics=numbers(status.metrics,METRICS);
-   this.lastAnalysis=correlate(this.resourceWarning,metrics);
-   if(this.logger.log('health',{state:state,resourceWarning:this.resourceWarning,resources:sample,metrics:metrics,analysis:this.lastAnalysis,recordingCount:typeof status.recordingCount==='number'?status.recordingCount:null})){health=true;}
+   this.lastAnalysis=correlate(this.resourceWarning,metrics,now<this.incidents.busyUntil);
+   if(this.logger.log('health',{state:state,adas:status.adas?Object.assign({running:status.adas.running===true},numbers(status.adas,['launches','subscribed','samples','skipped'])):null,camera:cameraHealth(status.cameraWatchdog),video:status.videoHealth?this.incidents.prev:undefined,resourceWarning:this.resourceWarning,resources:sample,metrics:metrics,analysis:this.lastAnalysis,recordingCount:typeof status.recordingCount==='number'?status.recordingCount:null})){health=true;}
   }
   if(health){
    this.scheduleApps(now);
@@ -97,7 +110,10 @@ DiagnosticSession.prototype.scheduleApps=function(now){
  // One asynchronous, cancellable scan at a time. The originating USB logger owns its sample.
  this.appWork=new Promise(function(resolve){setImmediate(resolve);}).then(async function(){
   var result=await sampler.sample(active);
-  if(result&&active()&&logger.log('running-apps',result))self.scheduleFlush(self.now());
+  if(result&&active()){
+   result.sampleMs=self.now();
+   if(logger.log('running-apps',result)){self.lastAppSample=result.sampleMs;self.scheduleFlush(result.sampleMs);}
+  }
  }).catch(function(){}).then(function(){self.appWork=null;});
 };
 // Coalesce durability requests; even the USB guard's synchronous internals stay
@@ -130,6 +146,7 @@ DiagnosticSession.prototype.info=function(){var info=this.logger?this.logger.inf
 DiagnosticSession.prototype.flush=async function(){try{if(!this.enabled){if(this.detaching)await this.detaching;return;}if(this.flushTimer){clearImmediate(this.flushTimer);this.flushTimer=null;}if(this.detaching)await this.detaching;else{if(this.backgroundFlush)await this.backgroundFlush;if(this.logger)await this.logger.flush();}}catch(ignore){}};
 DiagnosticSession.prototype.detach=function(reason){
  this.targetMount=null;this.targetGuard=null;if(this.detaching)return this.detaching;if(this.flushTimer){clearImmediate(this.flushTimer);this.flushTimer=null;}if(!this.logger)return Promise.resolve();var self=this,logger=this.logger;
+ this.incidents.finish(logger,this.now());
  logger.log('session-stop',{reason:text(reason)});
  this.detaching=Promise.all([logger.close(),this.backgroundFlush]).catch(function(){}).then(function(){if(self.logger===logger){self.logger=null;self.mount=null;}self.detaching=null;});return this.detaching;
 };

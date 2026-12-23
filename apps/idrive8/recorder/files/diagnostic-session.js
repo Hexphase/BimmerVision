@@ -6,7 +6,7 @@
 // scheduled off the control call stack; it never waits inside observe().
 var path=require('path'),os=require('os'),DiagnosticLog=require('./diagnostic-log').DiagnosticLog,version=require('./version.json').version;
 var fs=require('fs'),headUnit=require('./head-unit-resources');
-var METRICS=['packets','writtenVideoPackets','queueLimit','videoPackets','videoBytes','queuedBytes','applicationDroppedPackets','nativeReceiverDrops','sequenceGaps','observedSequenceGaps','writeErrors','lastVideoWriteMonotonicUs','writeBytes','writeCalls','writeUs','maxWriteUs','syncCalls','syncUs','maxSyncUs'];
+var METRICS=['packets','writtenVideoPackets','queueLimit','videoPackets','videoBytes','queuedBytes','applicationDroppedPackets','nativeReceiverDrops','sequenceGaps','observedSequenceGaps','writeErrors','lastVideoWriteMonotonicUs','writeBytes','writeCalls','writeUs','maxWriteUs','syncCalls','syncUs','maxSyncUs','slowSyncCount','maxBacklogBytes','maxCatchUpUs'];
 function text(v){return typeof v==='string'?v.slice(0,512):null;}
 function numbers(input,keys){var out={};input=input||{};keys.forEach(function(k){var v=input[k];if(typeof v==='number'&&Number.isFinite(v))out[k]=v;});return out;}
 function transition(status){return {state:text(status.state),error:text(status.error),storageWarning:text(status.storageWarning),recordingEnabled:status.recordingEnabled===true,recordingActive:!!status.activeId,deleting:status.deleting===true};}
@@ -66,7 +66,7 @@ DiagnosticSession.prototype.observe=function(status){
   if(now-this.lastHealth>=5000){
    this.lastHealth=now; // Bound sampling attempts even when the log queue is full.
    var sample=this.sample;
-   if(this.logger.log('health',{state:state,resourceWarning:this.resourceWarning,resources:sample,metrics:numbers(status.metrics,METRICS),recordingCount:typeof status.recordingCount==='number'?status.recordingCount:null})){health=true;}
+   if(this.logger.log('health',{state:state,adas:status.adas?Object.assign({running:status.adas.running===true},numbers(status.adas,['launches','subscribed','samples','skipped'])):null,resourceWarning:this.resourceWarning,resources:sample,metrics:numbers(status.metrics,METRICS),recordingCount:typeof status.recordingCount==='number'?status.recordingCount:null})){health=true;}
   }
   if(health){
    this.scheduleApps(now);

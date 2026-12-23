@@ -2,7 +2,31 @@
 var fs=require('fs'),path=require('path'),cp=require('child_process'),util=require('util'),io=require('./io');
 function decode(s){return s.replace(/\\([0-7]{3})/g,function(_,o){return String.fromCharCode(parseInt(o,8));});}
 function entries(text){return String(text).trim().split('\n').filter(Boolean).map(function(line){var p=line.split(/\s+/);return {device:decode(p[0]),mount:decode(p[1]||''),type:p[2],flags:(p[3]||'').split(',')};});}
-function noLinks(file){var p=path.resolve(file),parts=p.split('/'),current='/';parts.slice(1).forEach(function(part){current=path.join(current,part);if(fs.lstatSync(current).isSymbolicLink())throw Error('Symlink mount rejected');});return fs.statSync(p);}
+function noLinks(p){
+ // verify() supplies an absolute normalized mount. Recheck each component.
+ var end=0;
+ do{
+  end=p.indexOf('/',end+1);
+  if(fs.lstatSync(end<0?p:p.slice(0,end)).isSymbolicLink())throw Error('Symlink mount rejected');
+ }while(end>=0);
+ return fs.statSync(p);
+}
+var mountBuffer;
+function readMounts(){
+ // Re-open the live proc file even when the previous table matched. Only
+ // the storage for this synchronous read is reused, never the result.
+ if(!mountBuffer)mountBuffer=Buffer.allocUnsafe(32768);
+ var fd=fs.openSync('/proc/mounts','r'),offset=0;
+ try{
+  while(offset<mountBuffer.length){
+   var n=fs.readSync(fd,mountBuffer,offset,mountBuffer.length-offset,null);
+   if(!n)return mountBuffer.toString('utf8',0,offset);
+   offset+=n;
+  }
+  // Preserve long tables, including a multi-byte character across the boundary.
+  return Buffer.concat([mountBuffer,fs.readFileSync(fd)]).toString('utf8');
+ }finally{fs.closeSync(fd);}
+}
 function blockBase(device){return path.basename(device).replace(/\d+$/,'');}
 function linkSpeedMbps(device){
  try{
@@ -24,7 +48,7 @@ function deviceRealpath(p){
  try{return fs.readlinkSync('/proc/self/fd/'+fd);}finally{fs.closeSync(fd);}
 }
 function identity(device){if(device.indexOf('/dev/')!==0)throw Error('Not a block device');var real=deviceRealpath(device),st=fs.statSync(real);if(!st.isBlockDevice())throw Error('Not a block device');var sys=deviceRealpath('/sys/class/block/'+path.basename(real));if(!/\/usb[0-9]+\//.test(sys))throw Error('Not a physical USB device');return real+':'+st.rdev+':'+sys;}
-function adapters(options){var o=options||{};return {mediaRoot:o.mediaRoot||'/media',readMounts:o.readMounts||function(){return fs.readFileSync('/proc/mounts','utf8');},deviceIdentity:o.deviceIdentity||identity,linkSpeed:o.linkSpeed||linkSpeedMbps,space:o.space||space,remount:o.remount};}
+function adapters(options){var o=options||{};return {mediaRoot:o.mediaRoot||'/media',readMounts:o.readMounts||readMounts,deviceIdentity:o.deviceIdentity||identity,linkSpeed:o.linkSpeed||linkSpeedMbps,space:o.space||space,remount:o.remount};}
 function mounted(mount,a,text){var root=path.resolve(a.mediaRoot),m=path.resolve(mount);if(m.indexOf(root+'/')!==0)throw Error('Volume must be directly mounted below '+root);var e=entries(text).filter(function(e){return e.mount===m;});if(e.length!==1||e[0].flags.indexOf('rw')===-1)throw Object.assign(Error('Writable USB mount unavailable'),{code:e.length!==1?'MOUNT_MISSING_OR_AMBIGUOUS':'MOUNT_READ_ONLY'});return e[0];}
 function verify(mount,options){
  var a=adapters(options),m=path.resolve(mount),initialMounts=a.readMounts(),entry=mounted(m,a,initialMounts),st=noLinks(m);if(!st.isDirectory())throw Error('Mount is not a directory');var speed=a.linkSpeed(entry.device),id=a.deviceIdentity(entry.device),dev=st.dev,ino=st.ino;

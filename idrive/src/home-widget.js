@@ -22,6 +22,8 @@ function recorderStatus(d, now) {
   if (d.recordingPausedForBackup) return "Paused for backup";
   if (d.recordingPausedForSleep) return "Recording asleep";
   if (!d.recordingEnabled) return "Paused";
+  const video=require('./health-display').view(d,now);
+  if(video)return video.label;
   if (d.state === "Recording" && d.activeId)
     return recent((d.metrics || {}).lastVideoWriteMonotonicUs,now,3000) ? "Recording" : "Video writes stalled";
   return "Waiting for video";
@@ -46,7 +48,8 @@ function summary(d, now) {
     } else if (drive.total == null) space = gb(drive.free) + " free";
   }
   var model = {status:recorderStatus(d,now),space:space,percent:percent};
-  var detail = shortDetail(d.error || d.storageWarning || d.resourceWarning);
+  var view=require('./health-display').view(d,now);
+  var detail = shortDetail(d.error || d.storageWarning || (view&&view.saving&&view.warning) || d.resourceWarning);
   if (detail) model.detail = detail;
   return model;
 }

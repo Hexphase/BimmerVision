@@ -19,12 +19,14 @@ function validateDeviceClient(value) {
 }
 function BackupService(options) {
   this.options = options || {};
+  this.recordingEnabled = false;
+  this.wifiGeneration = 0;
   this.network = this.options.network || new NetworkGate();
   var self = this;
   this.transport = this.options.transport || new Transport({
     network: this.network,
-    requestPermitted: function () { return !self.viewerConnected(); },
-    uploadPermitted: function () { return self.uploadAllowed() && !self.viewerConnected(); }
+    requestPermitted: function () { return !self.recordingEnabled && !self.viewerConnected(); },
+    uploadPermitted: function () { return !self.recordingEnabled && self.uploadAllowed() && !self.viewerConnected(); }
   });
   this.closed = false;
   this.timer = null;
@@ -82,6 +84,24 @@ BackupService.prototype.init = async function () {
   this.worker.phone = this.phone;
   return this;
 };
+// Wi-Fi belongs to the head unit. Keep phone-side backup permission separate.
+BackupService.prototype.setRecordingEnabled = function (enabled) {
+  if (this.closed || enabled === this.recordingEnabled) return;
+  this.recordingEnabled = enabled;
+  this.wifiGeneration++;
+  if (enabled) {
+    clearTimeout(this.timer); this.timer = null;
+    clearInterval(this.speedTimer); this.speedTimer = null;
+    this.wifi = {eligible:false, checked:false};
+    this.uploadGranted = false;
+    if (this.worker) this.worker.cancel(true);
+    else if (this.transport.cancel) this.transport.cancel();
+  } else {
+    if (this.message === "Pause recording to use iDrive Wi-Fi backup") this.message = "";
+    if (this.worker) this.worker.retryAt = 0;
+    this.schedule();
+  }
+};
 BackupService.prototype.status = function () {
   var status = Object.assign(
     {},
@@ -97,6 +117,7 @@ BackupService.prototype.status = function () {
         },
     {
       wifi: this.wifi,
+      wifiBlockedByRecording: this.recordingEnabled,
       backgroundActive: !!this.speedTimer,
       serviceWifiProbes: this.wifiProbeCount,
       message: this.message,
@@ -106,6 +127,14 @@ BackupService.prototype.status = function () {
       viewerConnected: this.viewerConnected(),
     },
   );
+  if (this.recordingEnabled) {
+    status.pauseRecording = false;
+    status.diagnosticPhase = "off";
+    status.state = "Pause recording to use iDrive Wi-Fi backup";
+    status.etaSeconds = null;
+    status.bytesPerSecond = null;
+    return status;
+  }
   if (status.phone && status.phone.active) {
     status.pending = true;
     status.state = "Phone upload active";
@@ -161,6 +190,8 @@ BackupService.prototype.command = function (value, authorize) {
     if (self.closed) return;
     if (value.id === self.worker.data.lastCommandId) return;
     try {
+      if (self.recordingEnabled && (value.action === "setup" || value.autoUpload === true || value.pauseRecording === true))
+        throw Object.assign(Error("Pause recording to use iDrive Wi-Fi backup"),{statusCode:409});
       if (value.action === "setup") await self.refreshWifi();
       await self.worker.command(value, self.wifi, authorize);
       self.message = "";
@@ -241,11 +272,11 @@ BackupService.prototype.handlePhoneRequest = async function(action, jobId, body,
   } finally {this.mutations--; this.phoneMutation = null; finishMutation();}
 };
 BackupService.prototype.context = function () {
-  var self = this, c = this.options.context();
+  var self = this, c = this.options.context(), generation = this.wifiGeneration;
   c.network = this.wifi;
   c.viewerConnected = function () { return self.viewerConnected(); };
   c.uploadPermitted = function () {
-    var allowed = self.uploadAllowed();
+    var allowed = !self.recordingEnabled && generation === self.wifiGeneration && self.uploadAllowed();
     if (allowed) self.uploadGranted = true;
     return allowed;
   };
@@ -255,7 +286,9 @@ BackupService.prototype.tick = async function () {
   if (this.closed || this.busy || this.mutations || !this.hasWork()) return;
   var self = this;
   this.busy = (async function () {
+    var generation = self.wifiGeneration;
     await self.refreshWifi();
+    if (self.closed || self.recordingEnabled || generation !== self.wifiGeneration) return;
     await self.worker.tick(self.context());
   })().catch(function () {
     self.message = "Remote backup unavailable; local recording unchanged";
@@ -285,10 +318,14 @@ BackupService.prototype.withLibraryMutation = async function (fn) {
   }
 };
 BackupService.prototype.refreshWifi = async function () {
+  if (this.recordingEnabled) return;
+  var generation = this.wifiGeneration;
   this.wifiProbeCount++;
-  this.wifi = await this.network.snapshot();
+  var network = await this.network.snapshot();
+  if (!this.closed && generation === this.wifiGeneration) this.wifi = network;
 };
 BackupService.prototype.hasWork = function () {
+  if (this.recordingEnabled) return false;
   var data = this.worker && this.worker.data;
   return !!(data && (this.google.setupStatus() || (data.account &&
     (data.settings.autoUpload || (this.phone && this.phone.live()) ||
@@ -304,7 +341,7 @@ BackupService.prototype.start = function () {
   this.schedule();
 };
 BackupService.prototype.schedule = function () {
-  if (!this.started || this.closed || this.loopRunning) return;
+  if (!this.started || this.closed || this.loopRunning || this.recordingEnabled) return;
   if (!this.hasWork()) {
     clearTimeout(this.timer); this.timer = null;
     clearInterval(this.speedTimer); this.speedTimer = null;

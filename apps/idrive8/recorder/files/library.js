@@ -140,22 +140,22 @@ Library.prototype.listBrowser=async function(readOverview,ids){
 // Cloud scheduling needs manifests only; never build playback/GPS overviews here.
 Library.prototype.backupManifests=async function(){await this.check();var names=await io.readdir(this.root),out=[],active=typeof this.activeId==='function'?this.activeId():this.activeId;for(var i=0;i<names.length;i++){if(!UUID.test(names[i])||names[i]===active)continue;try{var m=await this.manifest(names[i]);if(m.complete===true)out.push(m);}catch(e){}}return out;};
 // Grouped drive locks use the same manifests as playback and remote backup.
-Library.prototype.trimOldest=async function(readSpace){
- var limit=5000000000;
+var reserve=require('./storage-reserve');
+Library.prototype.trimOldest=async function(readSpace,authorize){
  var space=await readSpace();
- if(!(space.total>limit && space.free>=0 && space.free<=limit))return null;
+ if(!reserve.needed(space))return null;
  await this.summary();
  var catalog=this.catalog,clips=[];
  catalog.forEach(function(entry,id){
-  if(entry && Number.isFinite(entry.stamp))clips.push({id:id,stamp:entry.stamp});
+  if(entry && entry.locked===false && Number.isFinite(entry.stamp))clips.push({id:id,stamp:entry.stamp});
  });
  clips.sort(function(a,b){return a.stamp-b.stamp || a.id.localeCompare(b.id);});
  for(var i=0;i<clips.length;i++){
   var id=clips[i].id;
   if(this.readers[id])continue;
   space=await readSpace();
-  if(!(space.total>limit && space.free>=0 && space.free<=limit))return null;
-  try{await this.remove(id,catalog);return id;}
+  if(!reserve.needed(space))return null;
+  try{await this.remove(id,catalog,authorize);return id;}
   catch(e){
    if(e.code==='RETENTION_ORDER_CHANGED')return null;
    if(e.code==='ENOENT'){this.invalidateSummary(id);return null;}

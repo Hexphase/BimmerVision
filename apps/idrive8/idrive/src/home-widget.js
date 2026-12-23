@@ -23,7 +23,7 @@ function recorderStatus(d, now) {
   if (d.recordingPausedForSleep) return "Recording asleep";
   if (!d.recordingEnabled) return "Paused";
   if (d.state === "Recording" && d.activeId)
-    return recent((d.metrics || {}).lastVideoWriteMonotonicUs,now,3000) ? "Recording" : "Video writes stalled";
+    return recent((d.metrics || {}).lastVideoWriteMonotonicUs,now,3000) ? "Recording" : d.metrics&&d.metrics.usbGrace?"Buffering video":"Video writes stalled";
   return "Waiting for video";
 }
 function shortDetail(s) {

@@ -11,13 +11,25 @@ function memory(text){
 var MAX_APPS=64, MAX_PIDS=2048, MAX_SCAN_SECONDS=10;
 var READ_FLAGS=fs.constants.O_RDONLY|(fs.constants.O_NOFOLLOW||0);
 
-async function readText(file,limit){
- var fd=await io.open(file,READ_FLAGS);
- try{
-  var data=await io.readAt(fd,limit+1,null);
-  if(data.length>limit)throw Error('Diagnostic sample exceeds read limit');
-  return data.toString('utf8');
- }finally{await io.close(fd);}
+// Reads are sequential within a scan. Keep a single bounded scratch buffer
+// local to that scan, and decode only the bytes the kernel just returned.
+function scanReader(){
+ var buffer;
+ return async function readText(file,limit){
+  var fd=await io.open(file,READ_FLAGS);
+  try{
+   if(!buffer||buffer.length<limit+1)buffer=Buffer.allocUnsafe(limit+1);
+   var offset=0;
+   while(offset<=limit){
+    var r=await io.read(fd,buffer,offset,limit+1-offset,offset);
+    var n=typeof r==='number'?r:r.bytesRead;
+    if(!n)break;
+    offset+=n;
+   }
+   if(offset>limit)throw Error('Diagnostic sample exceeds read limit');
+   return buffer.toString('utf8',0,offset);
+  }finally{await io.close(fd);}
+ };
 }
 
 function unsigned(s){
@@ -44,12 +56,12 @@ function parseProcessStat(text){
  return {ticks:user+system,start:start};
 }
 
-async function processUsage(directory,tracked){
+async function processUsage(directory,tracked,readText,helper){
  var statusFile=path.join(directory,'status'),statFile=path.join(directory,'stat');
  var status=parseStatus(await readText(statusFile,16*1024));
  if(status.uid===null)throw Error('Process UID unavailable');
  var app=tracked.get(status.uid);
- if(!app||status.zombie)return null;
+ if((!app&&!helper)||status.zombie)return null;
 
  try{
   // Recheck identity around the status read. PID reuse cannot mix a previous UID/RSS with a new counter.
@@ -96,8 +108,19 @@ function cpuPercent(before,after,previous,current){
  return Math.round(Math.min(6400,100*after.cores,usage)*100)/100;
 }
 
+// A role comes from a child handle owned by this recorder. Never infer it
+// from the executable name, which is shared by several transports.
+function helperRoles(get){
+ var byPid=new Map(),pids=get()||{};
+ for(var role of ['receiver','perception','mirror','camera','adas','degradation']){
+  var pid=pids[role];
+  if(Number.isSafeInteger(pid)&&pid>0)byPid.set(String(pid),role);
+ }
+ return byPid;
+}
 function AppSampler(options){
  var o=options||{};
+ this.helperPids=o.helperPids||function(){return {};};
  this.proc=o.proc||'/proc';
  this.registry=o.registry||'/var/opt/public/oap/oap_12201/data/apps';
  this.deploy=o.deploy||'/var/opt/mgu-deploy/state.json';
@@ -108,6 +131,7 @@ AppSampler.prototype.sample=async function(isActive){
  var active=isActive||function(){return true;};
  if(!active())return null;
  var result={coverage:'mgu-deploy-apps',metricsVersion:2,running:[]};
+ var readText=scanReader(),observed=new Map();
  var tracked=new Map(),running=new Map(),started=process.hrtime(),complete=true;
  try{
   var state=JSON.parse(await readText(this.deploy,256*1024));
@@ -124,6 +148,7 @@ AppSampler.prototype.sample=async function(isActive){
     if(Number.isInteger(uid)&&uid>=12203&&uid<=65535)tracked.set(uid,tracked.has(uid)?null:app);
    }catch(ignore){}
   }
+  var roles=helperRoles(this.helperPids);
   var pids=await io.readdir(this.proc),visited=0,cpu=null;
   try{cpu=cpuCapacity(await readText(path.join(this.proc,'stat'),64*1024));}catch(ignore){}
   for(var pid of pids){
@@ -135,13 +160,15 @@ AppSampler.prototype.sample=async function(isActive){
     break;
    }
    var processSample;
-   try{processSample=await processUsage(path.join(this.proc,pid),tracked);}
+   try{processSample=await processUsage(path.join(this.proc,pid),tracked,readText,roles.has(pid));}
    catch(e){
     // A process may legitimately exit mid-scan. A denied read leaves its UID unknown.
     if(e.code!=='ENOENT'&&e.code!=='ESRCH')complete=false;
     continue;
    }
    if(!processSample)continue;
+   if(roles.has(pid)&&processSample.stat)observed.set(pid,processSample);
+   if(!processSample.app)continue;
    var group=running.get(processSample.app);
    if(!group){
     group={rss:0,pids:new Map()};
@@ -151,7 +178,17 @@ AppSampler.prototype.sample=async function(isActive){
    group.rss=group.rss===null||processSample.rss===null?null:group.rss+processSample.rss;
   }
   if(!active())return null;
-  var previous=this.previous;
+  var previous=this.previous,latest=helperRoles(this.helperPids),helpers=new Map();
+  if(roles.size){
+   result.helpers={};
+   roles.forEach(function(role,pid){
+    if(latest.get(pid)!==role)return;
+    var sample=observed.get(pid),current=sample&&new Map([[pid,sample.stat]]);
+    if(current)helpers.set(role,current);
+    result.helpers[role]={rssBytes:sample?sample.rss:null,cpuPercent:current&&previous?
+     cpuPercent(previous.cpu,cpu,previous.helpers.get(role),current):null};
+   });
+  }
   running.forEach(function(group,id){
    result.running.push({app:id,processes:group.pids.size,
     rssBytesSum:complete&&Number.isSafeInteger(group.rss)?group.rss:null,
@@ -159,7 +196,7 @@ AppSampler.prototype.sample=async function(isActive){
   });
   result.running.sort(function(a,b){return a.app.localeCompare(b.app);});
   if(!complete)result.truncated=true;
-  this.previous=complete?{cpu:cpu,groups:new Map(Array.from(running,function(pair){return [pair[0],pair[1].pids];}))}:null;
+  this.previous=complete?{cpu:cpu,helpers:helpers,groups:new Map(Array.from(running,function(pair){return [pair[0],pair[1].pids];}))}:null;
  }catch(ignore){
   this.previous=null;
   result.unavailable=true;

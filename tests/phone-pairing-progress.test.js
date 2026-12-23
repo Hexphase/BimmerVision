@@ -256,3 +256,28 @@ test('connected preview identifies each session, measured transfer rates and bac
   await ui.paintConnection({}, {}, {});
   assert.equal(visible.DISCONNECT_CAR, false);
 });
+
+test('Connect Phone shows the CPU notice on the first successful pairing per phone',async t=>{
+ const f=await fixture(t);
+ const dir=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'bv-notice-')));
+ fs.chmodSync(dir,0o700);t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+ f.ui.recording.preferenceDirectory=dir;
+ const first='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+ async function pair(id){
+  const response=await fetch('http://127.0.0.1:'+f.transfer.boundHttpPort+'/api/v1/pair',
+   {method:'POST',headers:{'X-BV-iPhone':'1','Content-Type':'application/json'},
+    body:JSON.stringify({code:f.transfer.code,clientId:id})});
+  assert.equal(response.status,200);await response.json();f.advance(2000);
+ }
+ assert.doesNotMatch(await f.paint(),/CPU/i);
+ await pair(first);
+ assert.match(await f.paint(),/recording[\s\S]*CPU/i);
+ assert.match(f.values.SESSION_ACTIVITY,/CPU/i);
+ assert.ok(!JSON.stringify(f.transfer.info()).includes(first));
+ f.advance(2000);assert.match(await f.paint(),/CPU/i);
+ await f.reopen();await pair(first);
+ assert.doesNotMatch(await f.paint(),/CPU/i);
+ await f.reopen();await pair('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb');
+ assert.match(await f.paint(),/CPU/i);
+ assert.ok(!fs.readFileSync(path.join(dir,'phone-cpu-notices.json'),'utf8').includes(first));
+});

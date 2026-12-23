@@ -550,6 +550,7 @@ Transfer.prototype.info = function () {
     iphoneVerification: on && this.session && this.session.iphoneCommitment && !this.session.rememberedId ?
       crypto.createHash("sha256").update(this.fp + this.session.iphoneCommitment).digest("hex").slice(0, 10).toUpperCase() : "",
     paired: !!this.session,
+    phoneNoticeKey: on && this.session && this.session.phoneNoticeKey || null,
     sessionHandle: on && this.session ? this.session.handle : null,
     clientKind: on && this.session ? (this.session.browserViewer ? "browser" : (this.session.nativeClient || this.session.rememberedId || this.session.iphoneCommitment) ? "phone" : "device") : null,
     phoneGoogleBackup: !!(on && this.session && this.session.googleBackupUntil > this.now()),
@@ -730,21 +731,12 @@ Transfer.prototype.handle = async function (req, res, generation) {
     this.auth(req,req.method!=="GET");
   }
   if (!this.tailnet && route.indexOf("/api/v1/") === 0 && this.cors(req, res)) return;
-  if ((!this.tailnet || route.indexOf("/api/v1/") !== 0) && (req.method === "GET" || req.method === "HEAD")) {
-    var asset = browser.asset(route);
+  if (route.indexOf("/api/v1/") !== 0 && (req.method === "GET" || req.method === "HEAD")) {
+    var asset = browser.assetInfo(route);
     if (asset) {
       if (req.method === "GET" && !this.claimed && route === "/" && req.url === "/?code=" + this.code)
         this.beginPairing();
-      res.writeHead(200, {
-        "Content-Type": asset.type,
-        "Content-Length": Buffer.byteLength(asset.body),
-      });
-      if (req.method === "HEAD") {
-        res.end();
-      } else {
-        res.end(asset.body);
-      }
-      return;
+      return browser.serve(req, res, asset);
     }
   }
   if (route === "/api/v1/version" && req.method === "GET") {
@@ -850,6 +842,10 @@ Transfer.prototype.handle = async function (req, res, generation) {
     this.issueSession(body.clientId, body.confirmViewerReady === true, !!handoff);
     this.session.browserViewer = !!(req.headers.origin || handoff);
     this.session.nativeClient = !handoff && nativePhone(req);
+    // Only a successful code pairing reaches this point. A saved phone
+    // resuming its credentials does not need another first-use message.
+    if (!this.session.browserViewer)
+      this.session.phoneNoticeKey = crypto.createHash("sha256").update("cpu-advice:"+String(body.clientId).toLowerCase()).digest("hex").slice(0,32);
     if(handoff)this.session.sourcePhoneId=handoff.sourcePhoneId;
     if (this.hostedOrigin(req)) this.session.origin = req.headers.origin;
     if (req.headers.origin && !this.session.origin)
@@ -861,6 +857,7 @@ Transfer.prototype.handle = async function (req, res, generation) {
           (req.socket && req.socket.encrypted ? "; Secure" : "")
       );
     var pairResult = { token: this.session.token, csrf: this.session.csrf, apiVersion: 1 };
+    if (this.session.nativeClient) pairResult.nativeApp = true;
     if (!handoff && !this.devMode && this.rememberedPhonesFile && nativePhone(req) &&
         typeof body.iphoneCommitment === "string" && DIGEST.test(body.iphoneCommitment)) {
       this.session.iphoneCommitment = body.iphoneCommitment;
@@ -942,7 +939,7 @@ Transfer.prototype.handle = async function (req, res, generation) {
   }
   if (route === "/api/v1/capabilities" && req.method === "GET") {
     this.json(res, 200, this.tailnet ? {apiVersion:1,readOnly:true} :
-      {apiVersion:1,hostedViewer:true,phoneBackup:!!this.backup,carSettingsVersion:this.carSettings?1:0});
+      {apiVersion:1,hostedViewer:true,nativeApp:!!(session.nativeClient||session.rememberedId),phoneBackup:!!this.backup,carSettingsVersion:this.carSettings?1:0});
     return;
   }
   if (route === "/api/v1/logout" && req.method === "POST") {

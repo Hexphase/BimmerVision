@@ -362,6 +362,28 @@
               }
             }
           ]
+        },
+        "1099": {
+          "type": "button",
+          "name": "HOME_HEALTH",
+          "properties": {
+            "Visible": {
+              "type": "UInt",
+              "value": 1
+            },
+            "Focusable": {
+              "type": "UInt",
+              "value": 3
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "type": "Text",
+                "value": "Recording Health"
+              }
+            }
+          ]
         }
       }
     },
@@ -1499,7 +1521,7 @@
           "rows": [
             {
               "Text": {
-                "value": "Recorded Drives",
+                "value": "Drive Health History",
                 "type": "Text"
               }
             }
@@ -1554,7 +1576,7 @@
               "type": "UInt"
             },
             "HeaderText": {
-              "value": "Recorded drives",
+              "value": "Drive",
               "type": "Text"
             }
           }
@@ -1646,33 +1668,11 @@
               }
             }
           ]
-        },
-        "417": {
-          "type": "label",
-          "name": "DRIVES_HINT",
-          "properties": {
-            "Visible": {
-              "value": 1,
-              "type": "UInt"
-            },
-            "Focusable": {
-              "value": 0,
-              "type": "UInt"
-            }
-          },
-          "rows": [
-            {
-              "Text": {
-                "value": "",
-                "type": "Text"
-              }
-            }
-          ]
         }
       },
       "properties": {
         "ParentState": {
-          "value": 700,
+          "value": 1100,
           "type": "UInt"
         }
       }
@@ -3889,6 +3889,196 @@
               "Text": {
                 "type": "Text",
                 "value": ""
+              }
+            }
+          ]
+        }
+      }
+    },
+    "1100": {
+      "type": "state",
+      "name": "RECORDING_HEALTH",
+      "properties": {
+        "ParentState": {
+          "type": "UInt",
+          "value": 1
+        }
+      },
+      "components": {
+        "1102": {
+          "type": "title",
+          "name": "HEALTH_TITLE",
+          "rows": [
+            {
+              "Text": {
+                "type": "Text",
+                "value": "Recording Health"
+              }
+            }
+          ]
+        },
+        "1103": {
+          "type": "label",
+          "name": "HEALTH_VIDEO",
+          "properties": {
+            "Visible": {
+              "type": "UInt",
+              "value": 1
+            },
+            "Focusable": {
+              "type": "UInt",
+              "value": 0
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "type": "Text",
+                "value": ""
+              }
+            }
+          ]
+        },
+        "1104": {
+          "type": "label",
+          "name": "HEALTH_CAMERA",
+          "properties": {
+            "Visible": {
+              "type": "UInt",
+              "value": 1
+            },
+            "Focusable": {
+              "type": "UInt",
+              "value": 0
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "type": "Text",
+                "value": ""
+              }
+            }
+          ]
+        },
+        "1105": {
+          "type": "label",
+          "name": "HEALTH_USB",
+          "properties": {
+            "Visible": {
+              "type": "UInt",
+              "value": 1
+            },
+            "Focusable": {
+              "type": "UInt",
+              "value": 0
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "type": "Text",
+                "value": ""
+              }
+            }
+          ]
+        },
+        "1108": {
+          "type": "dropDownMenu",
+          "name": "HEALTH_SECTION",
+          "properties": {
+            "Visible": {
+              "value": 1,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 3,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "ItemText": {
+                "type": "Text",
+                "value": "Overview"
+              }
+            },
+            {
+              "ItemText": {
+                "type": "Text",
+                "value": "Video timing"
+              }
+            },
+            {
+              "ItemText": {
+                "type": "Text",
+                "value": "Cameras"
+              }
+            },
+            {
+              "ItemText": {
+                "type": "Text",
+                "value": "Receiver"
+              }
+            },
+            {
+              "ItemText": {
+                "type": "Text",
+                "value": "USB & system"
+              }
+            }
+          ],
+          "cells": {
+            "SelectedItem": {
+              "value": 0,
+              "type": "UInt"
+            },
+            "HeaderText": {
+              "value": "Details",
+              "type": "Text"
+            }
+          }
+        },
+        "1107": {
+          "type": "button",
+          "name": "HEALTH_HISTORY",
+          "properties": {
+            "Visible": {
+              "type": "UInt",
+              "value": 1
+            },
+            "Focusable": {
+              "type": "UInt",
+              "value": 3
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "type": "Text",
+                "value": "Drive health history"
+              }
+            }
+          ]
+        },
+        "1106": {
+          "type": "button",
+          "name": "HEALTH_BACK",
+          "properties": {
+            "Visible": {
+              "type": "UInt",
+              "value": 1
+            },
+            "Focusable": {
+              "type": "UInt",
+              "value": 3
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "type": "Text",
+                "value": "Back"
               }
             }
           ]

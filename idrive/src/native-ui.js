@@ -3,7 +3,9 @@ var crypto = require("crypto"),
   fs = require("fs"),
   path = require("path"),
   qr = require("./qr");
+const healthDisplay=require('./health-display');
 var ROWS = [
+  "HOME_HEALTH",
   "HOME_ALL",
   "HOME_FRONT",
   "HOME_REAR",
@@ -38,6 +40,7 @@ function UI(o) {
   try {if(this.recording && this.recording.continuousPhone)this.continuousPhone=this.recording.continuousPhone();}
   catch(e){this.report(e);}
   this.visit = null;
+  this.healthSection = 0;
   this.drivePage = 0;
   this.qrUrl = "";
   this.externalQr = false;
@@ -50,6 +53,7 @@ function UI(o) {
   this.savedPhonesUI=new(require("./saved-phones-ui").SavedPhonesUI)(this);
   this.playbackUI=new(require("./parked-recordings").ParkedRecordings)(this);
   this.nowMs = o.nowMs || Date.now;
+  this.monotonicMs=o.monotonicMs||function(){const t=process.hrtime();return t[0]*1000+t[1]/1000000;};
   this.deleteNoticeId = null;
   this.deleteNoticeVolumeToken = null;
 }
@@ -176,6 +180,22 @@ UI.prototype.initialize = async function () {
     catch (e) { self.report(e); self.message="Could not save widget setting."; }
     self.render().catch(self.report);
   });
+  this.listen(this.component("HEALTH_SECTION"),"action",e=>{
+    if(this.closed||!this.visible||this.page!=="health"||this.nativePage!=="RECORDING_HEALTH")return;
+    if(!e||!Number.isInteger(e.row)||e.row<0||e.row>=healthDisplay.sections.length)return;
+    this.healthSection=e.row;
+    this.cache["HEALTH_SECTION.selected"]=e.row;
+    this.render().catch(this.report);
+  });
+  this.listen(this.component("HEALTH_HISTORY"),"action",()=>{
+    if(!this.visible||this.page!=="health"||this.nativePage!=="RECORDING_HEALTH")return;
+    const d=this.desk();
+    if(!d.drive||!d.volumeToken||d.capturePressure||d.testingSpeed||d.deleting)return;
+    this.recordedDrivesUI.open().catch(this.report);
+  });
+  this.listen(this.component("HEALTH_BACK"),"action",()=>{
+    if(this.visible&&this.page==="health"&&this.nativePage==="RECORDING_HEALTH")this.back().catch(this.report);
+  });
   this.listen(this.component("HUB_PAIR"),"action",()=>this.enterPairing().catch(this.report));
   for(const [name,page,state] of [["HUB_DEVICES","devices","PAIRED_DEVICES"],["HUB_TAIL","tailDetail","TAILNET_DETAIL"],["HUB_RATE","rateDetail","RATE_DETAIL"]]){
     this.listen(this.component(name),"action",async ()=>{
@@ -203,7 +223,7 @@ UI.prototype.initialize = async function () {
     });
   });
   ROWS.forEach(function (row) {
-    self.listen(self.component("USB_" + row.slice(5)), "action", function () {
+    if(row!=="HOME_HEALTH")self.listen(self.component("USB_" + row.slice(5)), "action", function () {
       if (self.nativePage !== "USB_STORAGE" || self.recordedDrivesUI.active || !self.visible) return;
       Promise.resolve(row === "HOME_AUTO" ? self.back() : self.press(row, true)).catch(self.report);
     });
@@ -242,6 +262,13 @@ UI.prototype.initialize = async function () {
         String(roots[roots.length-1]) === String(gallery.getId())){
       self.nativePage="PARKED_RECORDINGS";self.visible=true;self.playbackUI.resetClip();self.playbackUI.beat();
       self.render().catch(self.report);return;
+    }
+    const health=self.component("RECORDING_HEALTH");
+    if(health&&health.getId&&String(health.getId())!==String(id)&&
+       String(roots[roots.length-1])===String(health.getId())){
+      if(self.nativePage!=="RECORDING_HEALTH")self.cache={};
+      self.recordedDrivesUI.active=false;self.nativePage="RECORDING_HEALTH";
+      self.page="health";self.visible=true;self.render().catch(self.report);return;
     }
     var usb = self.component("USB_STORAGE");
     if (usb && String(roots[roots.length - 1]) === String(usb.getId())) {
@@ -341,6 +368,7 @@ UI.prototype.press = async function (row, nativeUsb) {
   }
   if(this.page==="welcome"){if(row==="HOME_ALL"){try{this.onboarding.acknowledge();}catch(e){this.report(e);}this.noticeHandled=true;this.page="home";await this.render();}return;}
   if (this.page === "home") {
+    if(row==="HOME_HEALTH"){this.healthSection=0;await this.openNativePage("health","RECORDING_HEALTH");await this.render();return;}
     if (row === "HOME_ALL") {
       if (!desk.drive && intent.continuous !== true)
         this.message = "Connect a writable USB drive before recording.";
@@ -517,13 +545,27 @@ UI.prototype.phoneTransfer = function (desk) {
   var transfer = desk.transfer || {};
   return transfer.visit && transfer.visit !== this.visit ? {} : transfer;
 };
-UI.prototype.paintConnection = async function (transfer, tail, backup) {
+var cpuAdvice="Playback and downloads while recording\nmay increase iDrive CPU usage.";
+UI.prototype.firstPhoneAdvice = function(transfer){
+  var key=transfer.phoneNoticeKey,handle=transfer.sessionHandle;
+  if(!handle||!transfer.paired||transfer.clientKind==="browser"||!key||
+      !/^[a-f0-9]{32}$/.test(key)||/^(failed|disconnected)$/.test(transfer.connectionPhase))return null;
+  if(!this.phoneAdvice||this.phoneAdvice.handle!==handle){
+    var dir=this.recording&&this.recording.preferenceDirectory,show=true;
+    try{if(dir)show=require('./recording-preference').phoneAdvice(dir,process.getuid(),key,false);}
+    catch(e){this.report(e);}
+    this.phoneAdvice={handle:handle,key:key,show:show,dir:dir};
+  }
+  return this.phoneAdvice.show?this.phoneAdvice:null;
+};
+UI.prototype.paintConnection = async function (transfer, tail, backup, advice) {
   const local = transfer.paired && transfer.sessionHandle;
   const remote = tail.browserConnected && tail.sessionHandle;
   const active = !!(local || remote);
   const name = transfer.clientKind === "phone" ? "Phone" : transfer.clientKind === "browser" ? "Browser" : "Device";
   const lines = [];
   if (local) {
+    if(advice)lines.push(cpuAdvice);
     lines.push(name + (transfer.connectionPhase === "disconnected" ? " inactive" : " connected"));
     if (transfer.connectionPhase === "loading") lines.push("Loading recordings…");
     else if (transfer.connectionPhase === "failed") lines.push("Player setup failed");
@@ -584,6 +626,22 @@ UI.prototype.renderPage = async function () {
     drive = desk.drive,
     labels = { HOME_TITLE: "BimmerVision" },
     transfer = this.phoneTransfer(desk);
+  if(this.page==="health"){
+    const lines=healthDisplay.details(desk,this.monotonicMs(),this.healthSection);
+    // Changing the menu selection during live updates steals rotary focus.
+    const menu=this.component("HEALTH_SECTION"),row=this.healthSection;
+    if(menu&&menu.setValue&&this.cache["HEALTH_SECTION.selected"]!==row){
+      await menu.setValue("SelectedItem",row,"UInt");
+      this.cache["HEALTH_SECTION.selected"]=row;
+    }
+    const history=this.component("HEALTH_HISTORY");
+    const enabled=!!(desk.drive&&desk.volumeToken&&!desk.capturePressure&&!desk.testingSpeed&&!desk.deleting);
+    if(history&&history.setEnabled&&this.cache["HEALTH_HISTORY.enabled"]!==enabled){
+      await history.setEnabled(enabled);this.cache["HEALTH_HISTORY.enabled"]=enabled;
+    }
+    for(const key of Object.keys(lines))await this.text(key,lines[key]);
+    return;
+  }
   if(this.page==="devices"){
     const forget=await this.devicesUI.paint(desk);
     if(forget)await this.devicesUI.text("DEV_FORGET",forget);
@@ -632,7 +690,9 @@ UI.prototype.renderPage = async function () {
     writingMessage = "Do not disconnect - " + (desk.recovering ? "Recovering recording" : finishing ? "Saving last video" : "Writing to USB"),
     recordingState = finishing ? "Saving last video" :
       (desk.recovering ? "Recovering recording" : (desk.state === "Recording" || desk.activeId) ? "Recording" : (desk.state || "Recorder unavailable"));
-  if(this.visible && enabled && !finishing && desk.state==="Recording" && desk.activeId && !desk.error && !desk.deleting) labels.HOME_TITLE="BimmerVision   "+(Math.floor(this.nowMs()/500)%2?"○":"●")+" REC";
+  const live=enabled&&!finishing&&!desk.recovering&&healthDisplay.view(desk,this.monotonicMs());
+  if(live)recordingState=live.label;
+  if((!live||live.saving)&&this.visible && enabled && !finishing && desk.state==="Recording" && desk.activeId && !desk.error && !desk.deleting) labels.HOME_TITLE="BimmerVision   "+(Math.floor(this.nowMs()/500)%2?"○":"●")+" REC";
   if(this.page === "connect" && !drive){
     this.revoke();this.page="home";this.message="USB disconnected. Connect Phone unavailable.";
     if(this.nativePage){this.nativePage=null;this.cache={};await this.rhmi.openState("HOME");}
@@ -649,6 +709,8 @@ UI.prototype.renderPage = async function () {
     var analysis=desk.diagnosticSummary||{},diagnosticLine=analysis.likelyCause === "combined-head-unit-and-usb-pressure" ? "Diagnostic: CPU + USB write pressure" :
       analysis.likelyCause === "head-unit-cpu-pressure" ? "Diagnostic: head-unit CPU pressure" :
       analysis.likelyCause === "usb-write-pressure" ? "Diagnostic: USB write pressure" : "";
+    if(desk.metrics&&desk.metrics.usbGrace&&analysis.likelyCause==="usb-write-pressure")diagnosticLine="";
+    if(desk.metrics&&desk.metrics.usbGrace&&analysis.likelyCause==="combined-head-unit-and-usb-pressure")diagnosticLine="Diagnostic: head-unit CPU pressure";
     if(diagnosticLine&&Number.isFinite(analysis.queuePercent))diagnosticLine+=" · write queue "+analysis.queuePercent+"%";
     var backupLine = backupActivity(desk.backup);
     labels.HOME_STATUS = [storageLine,captureLine,activityLine,diagnosticLine,backupLine].filter(Boolean).join("\n");
@@ -656,7 +718,7 @@ UI.prototype.renderPage = async function () {
     const activeDownload = download && !download.complete && download.endedAtMs == null;
     const phoneStatus = tr.phoneConnected ? "BimmerVision app connected" : tr.browserConnected || desk.tailscale && desk.tailscale.browserConnected ? "Browser connected" : "No phone connected";
     const saved = Array.isArray(desk.savedPhones) ? desk.savedPhones.length : null;
-    const alerts = Array.from(new Set([desk.error,desk.storageWarning,diagnosticLine,desk.resourceWarning,this.message].filter(Boolean)));
+    const alerts = Array.from(new Set([desk.error,desk.storageWarning,live&&live.warning,diagnosticLine,desk.resourceWarning,this.message].filter(Boolean)));
     const freeSpace = drive ? bytes(drive.free) + " free on USB" : storageLine;
     const count = drive && Number.isInteger(desk.recordingCount) ? desk.recordingCount + " recordings" : "Recording count unavailable";
     const appConnected = tr.phoneConnected === true;
@@ -709,6 +771,7 @@ UI.prototype.renderPage = async function () {
     labels.HOME_REAR = "USB storage";
     labels.HOME_REMOTE = "Remote Backup";
     labels.HOME_LEFT = "Phone & Transfers";
+    labels.HOME_HEALTH = "Recording Health";
     labels.HOME_RIGHT = "Help/About";
   } else if (this.page === "delete-confirm") {
     labels.HOME_STATUS="Erase all unlocked recordings?\n"+(drive ? drive.name||drive.mount : "USB disconnected")+" · "+(desk.lockedRecordingCount==null?"Locked count unavailable":desk.lockedRecordingCount+" locked")+"\nLocked recordings are kept. This cannot be undone.";
@@ -722,9 +785,16 @@ UI.prototype.renderPage = async function () {
         this.nowMs()-this.speedStarted>20000?"Waiting for recorder response":"Starting drive speed test…");
     if(result && result.id===this.speedId && !desk.testingSpeed && drive && desk.volumeToken===this.speedVolume && !result.error)
       {
-        labels.HOME_INFO1="Longest flush "+result.worstFlushMs+" ms · target under 2 seconds.";
-        labels.HOME_INFO2="Recommended sustained write speed: 10 MB/s or higher.";
-        labels.HOME_INFO3=result.result==="headroom"?"Test passed. Check your next four-camera recording.":"Try another USB data port, then compare with a different drive.";
+        if(Number.isFinite(result.worstWriteMs)){
+          labels.HOME_INFO1="Max write "+result.worstWriteMs+" ms · flush "+result.worstFlushMs+" ms";
+          labels.HOME_INFO2=result.stallCount+" stalls ≥2 s · est. peak "+bytes(result.estimatedPeakBytes);
+          labels.HOME_INFO3="Est. at 3 MB/s · "+(result.backlogRemaining?"catch-up pending":
+            result.estimatedRecoveryMs==null?"no backlog":"catch-up "+result.estimatedRecoveryMs+" ms");
+        }else{
+          labels.HOME_INFO1="Longest flush "+result.worstFlushMs+" ms · target under 2 seconds.";
+          labels.HOME_INFO2="Recommended sustained write speed: 10 MB/s or higher.";
+          labels.HOME_INFO3=result.result==="headroom"?"Test passed. Check your next four-camera recording.":"Try another USB data port, then compare with a different drive.";
+        }
       }
     labels.HOME_AUTO="Back";
   } else if (this.page === "usb-help") {
@@ -771,7 +841,8 @@ UI.prototype.renderPage = async function () {
     if(drive){
       var filesystem = drive.filesystem === "exfat" || drive.filesystem === "texfat" ? "exFAT" : drive.filesystem;
       var link = drive.linkSpeedMbps ? drive.linkSpeedMbps + " Mb/s link" : "";
-      if(filesystem || link) labels.HOME_STATUS += "\n" + [filesystem,link].filter(Boolean).join(" · ");
+      var reserve=drive.reserveBytes>0?"Reserve "+bytes(drive.reserveBytes):"";
+      if(filesystem || link || reserve) labels.HOME_STATUS += "\n" + [filesystem,link,reserve].filter(Boolean).join(" · ");
     }
     var speedStatus = speedTestStatus(desk);
     if (speedStatus) labels.HOME_STATUS += "\n" + speedStatus;
@@ -823,7 +894,8 @@ UI.prototype.renderPage = async function () {
       await continuousBox.setRowSelected(0,this.continuousPhone);
       this.cache.continuousPhoneChecked=this.continuousPhone;
     }
-    await this.paintConnection(transfer,tailscale,desk.backup || {});
+    var advice=this.firstPhoneAdvice(transfer);
+    await this.paintConnection(transfer,tailscale,desk.backup || {},advice);
     var phase = this.nextPhonePhase(transfer), phoneVisit = this.visit;
     var title = "Connect Phone", detail = address || transfer.error ||
       (this.localWifi ? "Waiting for car Wi-Fi connection" : "Starting connection…");
@@ -856,6 +928,7 @@ UI.prototype.renderPage = async function () {
     labels.HOME_STATUS = title + "\n" + detail + "\n" +
       (this.continuousPhone ? "Saved phones can connect outside this screen" :
        this.localWifi ? "Join the same Wi-Fi · Keep this screen open" : "BMW Wi-Fi / CarPlay · Keep this screen open");
+    if(advice)labels.HOME_STATUS=title+"\n"+detail+"\n"+cpuAdvice;
     if (transfer.code && address) {
       const heading = phase === "connecting" ? "Connecting…" : phase === "failed" ? "Connection failed" :
         phase === "disconnected" ? "Phone disconnected" : "Manual pairing";
@@ -927,6 +1000,11 @@ UI.prototype.renderPage = async function () {
     if (c && c.setVisible) await c.setVisible(value !== undefined && !((this.page === "home" || this.page === "usb" && drive && !notice) && name === "HOME_STATUS"));
     if (value !== undefined) await this.text(name, value);
     if (name === "HOME_STATUS" && phase && phoneVisit === this.visit && this.page === "connect") {
+      if(advice&&advice.dir&&!advice.marked&&this.visible&&labels.HOME_STATUS.includes(cpuAdvice)){
+        advice.marked=true;
+        try{require('./recording-preference').phoneAdvice(advice.dir,process.getuid(),advice.key,true);}
+        catch(e){this.report(e);}
+      }
       var previous = this.paintedPhonePhase;
       if (!previous || previous.visit !== phoneVisit || previous.attempt !== transfer.pairAttempt || previous.phase !== phase)
         this.paintedPhonePhase = {visit:phoneVisit, attempt:transfer.pairAttempt, phase:phase, at:this.nowMs()};

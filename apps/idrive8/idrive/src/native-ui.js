@@ -503,13 +503,27 @@ UI.prototype.phoneTransfer = function (desk) {
   var transfer = desk.transfer || {};
   return transfer.visit && transfer.visit !== this.visit ? {} : transfer;
 };
-UI.prototype.paintConnection = async function (transfer, tail, backup) {
+var cpuAdvice="Playback and downloads while recording\nmay increase iDrive CPU usage.";
+UI.prototype.firstPhoneAdvice = function(transfer){
+  var key=transfer.phoneNoticeKey,handle=transfer.sessionHandle;
+  if(!handle||!transfer.paired||transfer.clientKind==="browser"||!key||
+      !/^[a-f0-9]{32}$/.test(key)||/^(failed|disconnected)$/.test(transfer.connectionPhase))return null;
+  if(!this.phoneAdvice||this.phoneAdvice.handle!==handle){
+    var dir=this.recording&&this.recording.preferenceDirectory,show=true;
+    try{if(dir)show=require('./recording-preference').phoneAdvice(dir,process.getuid(),key,false);}
+    catch(e){this.report(e);}
+    this.phoneAdvice={handle:handle,key:key,show:show,dir:dir};
+  }
+  return this.phoneAdvice.show?this.phoneAdvice:null;
+};
+UI.prototype.paintConnection = async function (transfer, tail, backup, advice) {
   const local = transfer.paired && transfer.sessionHandle;
   const remote = tail.browserConnected && tail.sessionHandle;
   const active = !!(local || remote);
   const name = transfer.clientKind === "phone" ? "Phone" : transfer.clientKind === "browser" ? "Browser" : "Device";
   const lines = [];
   if (local) {
+    if(advice)lines.push(cpuAdvice);
     lines.push(name + (transfer.connectionPhase === "disconnected" ? " inactive" : " connected"));
     if (transfer.connectionPhase === "loading") lines.push("Loading recordings…");
     else if (transfer.connectionPhase === "failed") lines.push("Player setup failed");
@@ -656,9 +670,16 @@ UI.prototype.renderPage = async function () {
         this.nowMs()-this.speedStarted>20000?"Waiting for recorder response":"Starting drive speed test…");
     if(result && result.id===this.speedId && !desk.testingSpeed && drive && desk.volumeToken===this.speedVolume && !result.error)
       {
-        labels.HOME_INFO1="Longest flush "+result.worstFlushMs+" ms · target under 2 seconds.";
-        labels.HOME_INFO2="Recommended sustained write speed: 10 MB/s or higher.";
-        labels.HOME_INFO3=result.result==="headroom"?"Short test passed. Check your next four-camera recording.":"Try another USB data port, then compare with a different drive.";
+        if(Number.isFinite(result.worstWriteMs)){
+          labels.HOME_INFO1="Max write "+result.worstWriteMs+" ms · flush "+result.worstFlushMs+" ms";
+          labels.HOME_INFO2=result.stallCount+" stalls ≥2 s · est. peak "+bytes(result.estimatedPeakBytes);
+          labels.HOME_INFO3="Est. at 3 MB/s · "+(result.backlogRemaining?"catch-up pending":
+            result.estimatedRecoveryMs==null?"no backlog":"catch-up "+result.estimatedRecoveryMs+" ms");
+        }else{
+          labels.HOME_INFO1="Longest flush "+result.worstFlushMs+" ms · target under 2 seconds.";
+          labels.HOME_INFO2="Recommended sustained write speed: 10 MB/s or higher.";
+          labels.HOME_INFO3=result.result==="headroom"?"Short test passed. Check your next four-camera recording.":"Try another USB data port, then compare with a different drive.";
+        }
       }
     labels.HOME_AUTO="Back";
   } else if (this.page === "usb-help") {
@@ -705,7 +726,8 @@ UI.prototype.renderPage = async function () {
     if(drive){
       var filesystem = drive.filesystem === "exfat" || drive.filesystem === "texfat" ? "exFAT" : drive.filesystem;
       var link = drive.linkSpeedMbps ? drive.linkSpeedMbps + " Mb/s link" : "";
-      if(filesystem || link) labels.HOME_STATUS += "\n" + [filesystem,link].filter(Boolean).join(" · ");
+      var reserve=drive.reserveBytes>0?"Reserve "+bytes(drive.reserveBytes):"";
+      if(filesystem || link || reserve) labels.HOME_STATUS += "\n" + [filesystem,link,reserve].filter(Boolean).join(" · ");
     }
     var speedStatus = speedTestStatus(desk);
     if (speedStatus) labels.HOME_STATUS += "\n" + speedStatus;
@@ -757,7 +779,8 @@ UI.prototype.renderPage = async function () {
       await continuousBox.setRowSelected(0,this.continuousPhone);
       this.cache.continuousPhoneChecked=this.continuousPhone;
     }
-    await this.paintConnection(transfer,tailscale,desk.backup || {});
+    var advice=this.firstPhoneAdvice(transfer);
+    await this.paintConnection(transfer,tailscale,desk.backup || {},advice);
     var phase = this.nextPhonePhase(transfer), phoneVisit = this.visit;
     var title = "Connect Phone", detail = address || transfer.error ||
       (this.localWifi ? "Waiting for car Wi-Fi connection" : "Starting connection…");
@@ -790,6 +813,7 @@ UI.prototype.renderPage = async function () {
     labels.HOME_STATUS = title + "\n" + detail + "\n" +
       (this.continuousPhone ? "Saved phones can connect outside this screen" :
        this.localWifi ? "Join the same Wi-Fi · Keep this screen open" : "BMW Wi-Fi / CarPlay · Keep this screen open");
+    if(advice)labels.HOME_STATUS=title+"\n"+detail+"\n"+cpuAdvice;
     if (transfer.code && address) {
       const heading = phase === "connecting" ? "Connecting…" : phase === "failed" ? "Connection failed" :
         phase === "disconnected" ? "Phone disconnected" : "Manual pairing";
@@ -819,6 +843,11 @@ UI.prototype.renderPage = async function () {
     if (c && c.setVisible) await c.setVisible(value !== undefined);
     if (value !== undefined) await this.text(name, value);
     if (name === "HOME_STATUS" && phase && phoneVisit === this.visit && this.page === "connect") {
+      if(advice&&advice.dir&&!advice.marked&&this.visible&&labels.HOME_STATUS.includes(cpuAdvice)){
+        advice.marked=true;
+        try{require('./recording-preference').phoneAdvice(advice.dir,process.getuid(),advice.key,true);}
+        catch(e){this.report(e);}
+      }
       var previous = this.paintedPhonePhase;
       if (!previous || previous.visit !== phoneVisit || previous.attempt !== transfer.pairAttempt || previous.phase !== phase)
         this.paintedPhonePhase = {visit:phoneVisit, attempt:transfer.pairAttempt, phase:phase, at:this.nowMs()};

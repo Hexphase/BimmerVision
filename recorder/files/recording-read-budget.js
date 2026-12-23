@@ -66,6 +66,7 @@ RecordingReadBudget.prototype.currentLimit = function(status, now) {
   if (status && !status.activeId && !status.finalizing &&
       (status.recordingTransferActive === false ||
        (status.recordingTransferActive === undefined && status.writeInProgress === false))) return 0;
+  if (status && status.capturePressure) return MIB / 4;
   if (!status || status.recordingWriteFaultLatched || !status.activeId || status.finalizing ||
       status.resourceWarning || recent(this.pressureAt, now, 3000)) return MIB;
   var metrics = status.metrics || {};

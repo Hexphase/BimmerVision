@@ -6,7 +6,26 @@ if (process.platform === 'linux' && process.arch === 'x64') {
 }
 var table = new Uint32Array(256);
 for (var i = 0; i < 256; i++) { var c = i; for (var j = 0; j < 8; j++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1); table[i] = c >>> 0; }
-function crc32(b) { var c = 0xffffffff; for (var i = 0; i < b.length; i++) c = table[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }
+// Same IEEE CRC as the native writer, eight bytes per iteration. Also
+// used for validating recordings and raw exports on either platform.
+var slices=new Uint32Array(8*256);
+slices.set(table);
+for(var row=1;row<8;row++){
+ for(var k=0;k<256;k++){
+  var previous=slices[(row-1)*256+k];
+  slices[row*256+k]=table[previous&255]^(previous>>>8);
+ }
+}
+function crc32(b){
+ var c=0xffffffff,i=0;
+ for(;i+8<=b.length;i+=8){
+  c=slices[1792+((c^b[i])&255)]^slices[1536+(((c>>>8)^b[i+1])&255)]^
+    slices[1280+(((c>>>16)^b[i+2])&255)]^slices[1024+((c>>>24)^b[i+3])]^
+    slices[768+b[i+4]]^slices[512+b[i+5]]^slices[256+b[i+6]]^table[b[i+7]];
+ }
+ for(;i<b.length;i++)c=table[(c^b[i])&255]^(c>>>8);
+ return (c^0xffffffff)>>>0;
+}
 function header() { var b = Buffer.alloc(16); b.write('BVR1'); b.writeUInt32LE(1,4); b.writeUInt32LE(16,8); return b; }
 function validTime(t) { return Number.isSafeInteger(t) && t >= 0; }
 function record(type, atUs, payload) {

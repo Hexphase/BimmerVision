@@ -19,23 +19,40 @@ var MIME_TYPES = {
   ".mp4": "video/mp4"
 };
 
-exports.asset = function (route) {
+exports.assetInfo = function (route) {
+  if (route.indexOf("/api/v1/") === 0) return null;
   var rel = route === "/" || route === "" ? "index.html" : route.replace(/^\/+/, "");
   var filePath = path.resolve(WEB_DIR, rel);
   if (filePath.indexOf(WEB_DIR + path.sep) !== 0) return null;
-  if (fs.existsSync(filePath)) {
+  try {
     var realRoot = fs.realpathSync(WEB_DIR), realFile = fs.realpathSync(filePath);
     if (realFile.indexOf(realRoot + path.sep) !== 0) return null;
+    var st = fs.statSync(realFile);
+    if (!st.isFile()) return null;
+    return {file: realFile, size: st.size, type: MIME_TYPES[path.extname(filePath).toLowerCase()] || "application/octet-stream"};
+  } catch (e) {
+    if (e.code === "ENOENT" || e.code === "ENOTDIR") return null;
+    throw e;
   }
+};
 
-  if (fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
-    var ext = path.extname(filePath).toLowerCase();
-    var mime = MIME_TYPES[ext] || "application/octet-stream";
-    return {
-      body: fs.readFileSync(filePath),
-      type: mime
-    };
-  }
+// The small synchronous interface remains available for offline consumers.
+exports.asset = function (route) {
+  var info = exports.assetInfo(route);
+  return info && {body: fs.readFileSync(info.file), type: info.type};
+};
 
-  return null;
+exports.serve = function (req, res, info) {
+  res.writeHead(200, {"Content-Type": info.type, "Content-Length": info.size});
+  if (req.method === "HEAD" || !info.size) return res.end();
+  // Keep reads bounded by the socket's backpressure, including large demo assets.
+  var stream = fs.createReadStream(info.file, {
+    flags: fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0),
+    highWaterMark: 64 * 1024, start: 0, end: info.size - 1
+  });
+  function cancel() { stream.destroy(); }
+  res.once("close", cancel);
+  stream.once("close", function () { res.removeListener("close", cancel); });
+  stream.once("error", function () { res.destroy(); });
+  stream.pipe(res);
 };

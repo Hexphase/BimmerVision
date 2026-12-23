@@ -2,7 +2,7 @@
 
 ![BimmerVision showing four-camera playback in iDrive 7 alongside the upcoming mobile app](docs/images/bimmervision-overview.png)
 
-BimmerVision is available for **iDrive 7** and as an **[iDrive 8 beta](https://github.com/Hexphase/BimmerVision/releases/tag/id8-v0.2.142)**. It records up to four camera views to USB on compatible BMWs with factory 360° Surround View. Watch and export your recordings on your phone or computer, or review clips in iDrive while parked.
+BimmerVision is available for **iDrive 7** and as an **[iDrive 8 beta](https://github.com/Hexphase/BimmerVision/releases/tag/id8-v0.2.145)**. It records up to four camera views to USB on compatible BMWs with factory 360° Surround View. Watch and export your recordings on your phone or computer, or review clips in iDrive while parked.
 
 **[Set up recording in iDrive](#install-record-watch)** · **[Watch in the web app](https://bimmervision.app/)** · **[Preview the mobile apps](#bimmervision-on-mobile)**
 
@@ -12,7 +12,7 @@ BimmerVision is available for **iDrive 7** and as an **[iDrive 8 beta](https://g
 
 The car-hosted player includes a new drive list, locked recording filters and local playback in supported browsers over HTTP. Update notices appear on Home and Drives. The 90-second USB speed test shows live progress in iDrive. The recorder also logs CPU and memory use alongside USB write delays to help diagnose recording interruptions.
 
-The [0.2.150 release](https://github.com/Hexphase/BimmerVision/releases/tag/v0.2.150) includes recorder 0.2.136. [Diagnostics 0.2.15](https://github.com/Hexphase/BimmerVision/releases/tag/diagnostics-v0.2.15) reports the camera recovery threshold and reader response in the active recording monitor. The camera watchdog runs in the recorder even without Diagnostics.
+The [0.2.155 release](https://github.com/Hexphase/BimmerVision/releases/tag/v0.2.155) includes recorder 0.2.141. [Recording Health](docs/RECORDING_HEALTH.md) shows saved frame rates, USB progress and drive history. Recordings include [supported ADAS reports](docs/ADAS_RECORDING.md). Optional [Diagnostics 0.2.16](https://github.com/Hexphase/BimmerVision/releases/tag/diagnostics-v0.2.16) logs camera activation and recovery events.
 
 New recordings include pedal position, relative braking levels, selector position, gear, transmission program, driving mode and low/high beam status where supported. The car-hosted player shows accelerator percentage and experimental braking levels. Brake levels are based on BMW driver braking status. They do not measure hydraulic pressure. Older recordings retain their on/off indicators.
 
@@ -59,8 +59,10 @@ On x86-64 iDrive 8, follow the [parked camera test](apps/idrive8/README.md#insta
 ## Record, protect and review footage
 
 - **Continuous USB recording.** The recorder captures four views during normal driving. Reversing, Parking Assistant and Front Wide View can temporarily change the camera stream. Other camera apps can also interfere with capture.
-- **Clip protection.** Lock important clips from **Recordings**. Pressing the horn protects the complete clips covering the 30 seconds before and after the honk. At 5 GB free or less, the recorder can reclaim space from eligible completed clips. Locked clips are protected from automatic cleanup.
+- **Clip protection.** Lock important clips from **Recordings**. Pressing the horn protects the complete clips covering the 30 seconds before and after the honk. The recorder targets 10% free USB space, with a 5 GB minimum and a 16 GB maximum on volumes larger than 5 GB. It gradually removes the oldest eligible completed clips when below the target. The [storage guide](docs/RECORDING_HEALTH.md#usb-storage) explains the impact on existing recordings. Locked clips are protected from automatic cleanup.
+- **Recording priority.** Pause recording to use iDrive Wi-Fi backup. Enabling recording stops car-side uploads and keeps the queue. Mobile app backup remains available. Playback and downloads while recording can increase iDrive CPU usage. Connect Phone explains this on each phone’s first pairing. The in-car browser player repeats the notice on each connection.
 - **Phone and computer playback.** On iDrive, open **Phone & Transfers → Connect Phone** to connect from your phone. You can also pause recording, wait for **Safe to remove**, and open the USB recordings directly in the web player. USB playback and export run locally in the browser.
+- **Driver-assistance metadata.** Both recorders automatically save supported BMW parking distances, ultrasonic side-object reports, cross-traffic status and other assistance signals alongside video. Availability varies by car. The [ADAS recording guide](docs/ADAS_RECORDING.md) explains how to check a raw download.
 - **Telemetry and export.** Choose the cameras and overlays to include. Depending on what your BMW records, playback and exports can show GPS, speed, steering, turn signals, pedals, and a Driving View with detected lanes and traffic.
 
 [Connect a phone](https://bimmervision.app/wiki/index.html#phone) · [Playback and export](https://bimmervision.app/wiki/index.html#playback) · [Google Drive backup](https://bimmervision.app/wiki/index.html#backup)

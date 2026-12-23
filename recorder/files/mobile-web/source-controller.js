@@ -209,6 +209,13 @@ document.addEventListener('DOMContentLoaded',()=>{
    if(job.token!==epoch){source.close();return;}
    code.value='';
    chosen(source);
+   // Per connection, including an authenticated reload. Do not repeat on
+   // catalog refresh, navigation, USB imports or native-app sessions.
+   const notice=document.getElementById('recordingCpuNotice');
+   if(!source.nativeApp&&notice&&!notice.open){
+    if(typeof notice.showModal==='function')notice.showModal();
+    else window.alert(notice.querySelector('p').textContent);
+   }
   } catch(e){
    if(job.token!==epoch)return;
    stopWork();

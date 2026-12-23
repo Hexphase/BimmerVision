@@ -9,7 +9,7 @@
       "manifest": "mgu-app.json",
       "icon": "store-icon.png",
       "requires": {
-        "bimmervision-recorder": "0.2.136"
+        "bimmervision-recorder": "0.2.141"
       },
       "build": {
         "node": "idrive/build-store.js",
@@ -37,7 +37,7 @@
       "manifest": "mgu-app.json",
       "icon": "store-icon.png",
       "requires": {
-        "bimmervision-diagnostics-collector": "0.2.15"
+        "bimmervision-diagnostics-collector": "0.2.16"
       },
       "build": {
         "node": "apps/diagnostics/idrive/build-store.js",
@@ -65,7 +65,7 @@
       "manifest": "mgu-app.json",
       "icon": "store-icon.png",
       "requires": {
-        "bimmervision-id8-recorder": "0.2.142"
+        "bimmervision-id8-recorder": "0.2.145"
       },
       "build": {
         "node": "apps/idrive8/idrive/build-store.js",

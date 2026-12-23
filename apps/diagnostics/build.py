@@ -11,8 +11,8 @@ ROOT = Path(__file__).resolve().parent
 OUT = ROOT / 'release'
 APP = 'bimmervision-diagnostics'
 TOOL = APP + '-collector'
-VERSION = '0.2.15'
-COLLECTOR_VERSION = '0.2.15'
+VERSION = '0.2.16'
+COLLECTOR_VERSION = '0.2.16'
 USB = Path('mgu-repo/bv-camera-diagnostics')
 
 def as_json(obj):

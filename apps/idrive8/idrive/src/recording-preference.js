@@ -109,7 +109,17 @@ function setTailnet(dir,owner,enabled){
 }
 function tailnetApproval(dir,owner){return readValue(dir,owner,"tailscale-browser.json");}
 function saveTailnetApproval(dir,owner,approval){writeValue(dir,owner,"tailscale-browser.json",approval);}
-module.exports={phonePolicy:phonePolicy,readPhone:readPhone,writePhone:writePhone,location:location,
+// Keep only bounded, non-secret per-phone notice markers. Pairing secrets,
+// session handles and the original client IDs stay out of this preference.
+function phoneAdvice(dir,owner,key,mark){
+ if(!/^[a-f0-9]{32}$/.test(key))return false;
+ var file="phone-cpu-notices.json",keys=readValue(dir,owner,file);
+ keys=Array.isArray(keys)?keys.filter(function(x){return typeof x==="string"&&/^[a-f0-9]{32}$/.test(x);}):[];
+ if(keys.indexOf(key)>=0)return false;
+ if(mark)writeValue(dir,owner,file,keys.slice(-31).concat(key));
+ return true;
+}
+module.exports={phoneAdvice:phoneAdvice,phonePolicy:phonePolicy,readPhone:readPhone,writePhone:writePhone,location:location,
  read:read,recording:recording,write:write,controls:controls,selectedVolume:selectedVolume,setVolume:setVolume,
  visitWifi:visitWifi,setVisitWifi:setVisitWifi,widget:widget,setWidget:setWidget,
  sleepRecording:sleepRecording,setSleepRecording:setSleepRecording,

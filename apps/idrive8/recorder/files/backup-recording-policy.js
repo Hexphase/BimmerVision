@@ -25,6 +25,7 @@ RecordingPolicy.prototype.evaluate = function (input) {
   );
   var pause =
     intent.continuous === true &&
+    backup.backupMethod !== "idriveWifi" && !backup.wifiBlockedByRecording &&
     backup.configured === true &&
     workEnabled &&
     backup.pauseRecording === true &&

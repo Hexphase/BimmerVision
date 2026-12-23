@@ -47,7 +47,7 @@ test("native title components have text rows without unsupported visibility or f
           c.name + " has unsupported title properties",
         );
       }
-  assert.equal(count, 9);
+  assert.equal(count, 10);
   const xml = fs.readFileSync(
     path.join(
       __dirname,
@@ -84,12 +84,12 @@ test("native dropdowns declare HeaderText and ItemText instead of the unsupporte
           );
         }
       }
-  assert.deepEqual(names.sort(), ["ABOUT_PHONE_LIST", "BACKUP_HISTORY", "DEV_PHONE_LIST", "DRIVES_LIST"]);
+  assert.deepEqual(names.sort(), ["ABOUT_PHONE_LIST", "BACKUP_HISTORY", "DEV_PHONE_LIST", "DRIVES_LIST", "HEALTH_SECTION"]);
 });
 test("native backup and drive screens belong to the home entry navigation tree", () => {
   const data = require("../idrive/rhmiData/uiDescriptions/ID7/uiDescription.json");
   const xml = fs.readFileSync(path.join(__dirname,"../idrive/rhmiData/uiDescriptions/ID7/application.xml"),"utf8");
-  for (const [id,parent] of [[200,1],[300,200],[400,700],[500,900],[900,1],[940,900],[960,900],[600,1],[700,1]]) {
+  for (const [id,parent] of [[200,1],[300,200],[1100,1],[400,1100],[500,900],[900,1],[940,900],[960,900],[600,1],[700,1]]) {
     assert.deepEqual(data.containers[id].properties.ParentState,{value:parent,type:"UInt"});
     const body = xml.match(new RegExp('<container id="'+id+'"[^>]*>([\\s\\S]*?)</container>'))[1];
     assert.match(body,new RegExp('<property id="9" value="'+parent+'"\\s*/>'));

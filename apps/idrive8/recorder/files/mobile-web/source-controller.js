@@ -60,6 +60,13 @@ document.addEventListener('DOMContentLoaded',()=>{
    work=null;
    manager.setSource(source);
    document.getElementById('openLibraryCard').click();
+   // Per connection, including an authenticated reload. Do not repeat on
+   // catalog refresh, navigation, USB imports or native-app sessions.
+   const notice=document.getElementById('recordingCpuNotice');
+   if(!source.nativeApp&&notice&&!notice.open){
+    if(typeof notice.showModal==='function')notice.showModal();
+    else window.alert(notice.querySelector('p').textContent);
+   }
   } catch(e){
    if(job.token!==epoch)return;
    stopWork();

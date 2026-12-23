@@ -36,6 +36,10 @@
         <property id="3" value="3" />
         <property id="4" value="1005" />
       </component>
+      <component id="1099" type="button" widget="LT_Button_1Row">
+        <property id="2" value="1" />
+        <property id="3" value="3" />
+      </component>
       <component id="8" type="button" widget="LT_Button_1Row">
         <property id="2" value="1" />
         <property id="3" value="3" />
@@ -267,7 +271,7 @@
     </layoutGroup>
   </container>
   <container id="400" type="state" widget="LT_State_Wide">
-    <property id="9" value="700" />
+    <property id="9" value="1100" />
     <layoutGroup id="401" name="List">
       <property id="3" value="1" />
       <component id="411" type="label" widget="LT_Label_3Row_1TextDyn">
@@ -281,10 +285,6 @@
       <component id="413" type="checkBox" widget="LT_CheckBox_1Row">
         <property id="2" value="1" />
         <property id="3" value="3" />
-      </component>
-      <component id="417" type="label" widget="LT_Label_3Row_1TextDyn">
-        <property id="2" value="1" />
-        <property id="3" value="0" />
       </component>
       <component id="414" type="button" widget="LT_Button_1Row">
         <property id="2" value="1" />
@@ -729,6 +729,39 @@
         <property id="2" value="1" />
         <property id="3" value="0" />
       </component>
+    </layoutGroup>
+  </container>
+  <container id="1100" type="state" widget="LT_State_Wide">
+    <property id="9" value="1" />
+    <layoutGroup id="1101" name="List">
+      <property id="3" value="1" />
+      <component id="1103" type="label" widget="LT_Label_1Row">
+        <property id="2" value="1" />
+        <property id="3" value="0" />
+      </component>
+      <component id="1104" type="label" widget="LT_Label_1Row">
+        <property id="2" value="1" />
+        <property id="3" value="0" />
+      </component>
+      <component id="1105" type="label" widget="LT_Label_1Row">
+        <property id="2" value="1" />
+        <property id="3" value="0" />
+      </component>
+      <component id="1108" type="dropDownMenu" widget="LT_DropDownMenu_1Row_2Col3070">
+        <property id="2" value="1" />
+        <property id="3" value="3" />
+      </component>
+      <component id="1107" type="button" widget="LT_Button_1Row">
+        <property id="2" value="1" />
+        <property id="3" value="3" />
+      </component>
+      <component id="1106" type="button" widget="LT_Button_1Row">
+        <property id="2" value="1" />
+        <property id="3" value="3" />
+      </component>
+    </layoutGroup>
+    <layoutGroup id="1109" name="Titlebar">
+      <component id="1102" type="title" />
     </layoutGroup>
   </container>
 </application>

@@ -21,6 +21,13 @@ for(const [model,root] of [['7','..']]){
   assert.equal(items.BACKUP_TITLE.Text,"Choose backup method");
   assert.match(items.BACKUP_SETUP.Text,/iDrive Wi-Fi/);
   assert.equal(items.BACKUP_ACCOUNT.Text,'Connect Phone');
+  backup.wifiBlockedByRecording=true;await ui.render();
+  assert.equal(items.BACKUP_SETUP.enabled,false);
+  assert.match(items.BACKUP_STATUS.Text,/pause recording/i);
+  items.BACKUP_SETUP.action();await new Promise(setImmediate);
+  assert.equal(commands.length,0);
+  backup.wifiBlockedByRecording=false;await ui.render();
+  assert.equal(items.BACKUP_SETUP.enabled,true);
   assert.equal(items.BACKUP_PAUSE.visible,false);
   assert.equal(items.BACKUP_HISTORY.visible,false);
   assert.equal(commands.length,0);
@@ -45,7 +52,11 @@ for(const [model,root] of [['7','..']]){
   assert.equal(items.BACKUP_AUTO.enabled,false);
   backup.configured=true;backup.autoUpload=true;
   await ui.render();
-  assert.equal(items.BACKUP_PAUSE.visible,true);
+  assert.equal(items.BACKUP_PAUSE.visible,false);
+  backup.wifiBlockedByRecording=true;await ui.render();
+  assert.match(items.BACKUP_STATUS.Text,/pause recording/i);
+  assert.equal(items.BACKUP_AUTO.enabled,true,'can still turn off an enabled preference');
+  backup.wifiBlockedByRecording=false;await ui.render();
   assert.equal(items.BACKUP_AUTO.Text,'Auto Upload on Wi-Fi');
   assert.equal(commands.length,3);
   items.BACKUP_AUTO.change({selected:false});

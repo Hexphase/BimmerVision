@@ -105,13 +105,13 @@ RemoteBackup.prototype.clearRate = function () {
   this.started = 0;
   this.sent = 0;
 };
-RemoteBackup.prototype.cancel = function () {
+RemoteBackup.prototype.cancel = function (keepPhone) {
   this.clearRate();
   this.cancelGeneration++;
   if (this.google.transport && this.google.transport.cancel)
     this.google.transport.cancel();
   this.sessions.clear();
-  if (this.phone) this.phone.revoke();
+  if (this.phone && keepPhone !== true) this.phone.revoke();
   this.clipReaders.forEach(function (release) {
     release();
   });

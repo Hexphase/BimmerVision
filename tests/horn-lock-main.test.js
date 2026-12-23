@@ -13,7 +13,9 @@ test('main consumes real telemetry and BDC horn callbacks, cancels backup and fi
  // Actual Telemetry.take produces the validated fields consumed by main.
  telemetry.take({kind:'horn',name:'OEM horn'},{horn:true},nowUs());await until(()=>mutations>0&&fs.existsSync(path.join(drive,'BimmerVision','horn-lock-windows.json')));
  // Actual horn emitter forwards raw BDC events through Perception to main.
- mirror.horn.emit({type:'horn',valid:true,pressed:true});await until(()=>mutations>1);
+ mirror.horn.emit({type:'horn',valid:true,pressed:true});
+ // The first library lock can reconcile both callbacks before it returns.
+ await until(()=>JSON.parse(fs.readFileSync(path.join(drive,'BimmerVision','horn-lock-windows.json'),'utf8')).windows.length===2);
  intent.continuous=false;await until(()=>service.status().state==='Stopped'&&!service.status().finalizing);const dir=path.join(drive,'BimmerVision',first),m=JSON.parse(fs.readFileSync(path.join(dir,'manifest.json'),'utf8'));assert.equal(m.locked,true);const windows=JSON.parse(fs.readFileSync(path.join(drive,'BimmerVision','horn-lock-windows.json'),'utf8')).windows;assert.equal(windows.length,2,'raw BDC plus its telemetry mirror is one source observation');const count=captures.length;
  telemetry.take({kind:'horn',name:'OEM horn'},{horn:false},nowUs());await wait(5);telemetry.take({kind:'horn',name:'OEM horn'},{horn:true},nowUs());await wait(600);assert.equal(captures.length,count);assert.equal(service.status().recordingEnabled,false);assert.equal(service.status().activeId,null);const oldToken=service.status().volumeToken;fs.renameSync(drive,path.join(temp,'detached-usb'));fs.mkdirSync(drive);deviceIdentity='replacement-usb';await until(()=>service.status().volumeToken&&service.status().volumeToken!==oldToken&&service.status().error===null);assert.equal(fs.existsSync(path.join(drive,'BimmerVision','horn-lock-windows.json')),false,'replacement volume must not inherit the old USB lock journal');assert.equal(captures.length,count);await service.stop();assert.equal(service.status().safeToRemove,true);
 });

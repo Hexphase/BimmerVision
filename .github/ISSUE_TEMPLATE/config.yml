@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: BimmerVision Troubleshooter
+    url: https://bimmervision.app/support/
+    about: Search by symptom or error message and check your USB speed test results.
+  - name: Private support
+    url: https://bimmervision.app/support/#files
+    about: Get help sharing logs, screenshots or recordings privately.

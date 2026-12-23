@@ -89,9 +89,11 @@ Update each app with its matching companion through MGU Store. Updates and app r
 - **Missing camera views.** Compare normal driving with footage captured during a parking maneuver. If views are missing throughout a normal drive, close other apps that use the camera stream and check all four factory views in iDrive.
 - **Phone can’t connect or playback is slow.** Check the phone and car connection. If Android Auto blocks access to the car-hosted player, try a shared Wi‑Fi connection or open the USB recordings directly in the web player. To test a slow transfer, park, pause recording and retry with a completed clip.
 
-If the problem persists, include your BMW model and year, iDrive generation, BimmerVision and recorder versions, approximate date and local time, and steps to reproduce it. For recording problems, attach a ZIP of `BimmerVision-Logs/` (iDrive 7) or `BimmerVision-iD8-Beta-Logs/` (iDrive 8 beta) from the USB drive if available. Keep pairing codes and QR screenshots out of public reports.
+If the problem persists, include your BMW model and year, iDrive generation, BimmerVision and recorder versions, approximate date and local time, and steps to reproduce it.
 
-[Full troubleshooting guide](https://bimmervision.app/wiki/index.html#troubleshooting) · [Report an issue on GitHub](https://github.com/Hexphase/BimmerVision/issues)
+Please attach the relevant `DIAGNOSTICS-BV-*.json` report from the root of your USB drive if available. For recorder logs, ZIP just the files from the time of the problem in `BimmerVision-Logs/` (iDrive 7) or `BimmerVision-iD8-Beta-Logs/` (iDrive 8 beta). **GitHub attachments are public.** Remove personal details from a copy first. Keep footage, VINs, locations, pairing codes and QR screenshots private. If unsure, use [private support](https://bimmervision.app/support/#files) with your issue number.
+
+[Troubleshooter](https://bimmervision.app/support/) · [Full troubleshooting guide](https://bimmervision.app/wiki/index.html#troubleshooting) · [Report an issue on GitHub](https://github.com/Hexphase/BimmerVision/issues/new/choose)
 
 ## Repository and license
 

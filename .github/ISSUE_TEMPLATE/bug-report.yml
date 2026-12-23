@@ -1,0 +1,113 @@
+name: Report a problem
+description: Get help with a BimmerVision app, recording, playback or the website.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This report is public.** Keep VINs, locations, pairing codes and account details private.
+        Use [private support](https://bimmervision.app/support/#files) for sensitive logs, screenshots, recordings and file links.
+  - type: dropdown
+    id: app
+    attributes:
+      label: Which app are you reporting a problem with?
+      options:
+        - iOS App
+        - Android App
+        - BimmerVision Website
+        - BimmerVision iDrive App
+        - BimmerVision Diagnostics App
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: troubleshooter
+    attributes:
+      label: Have you tried the BimmerVision Troubleshooter?
+      description: "Search the [Troubleshooter](https://bimmervision.app/support/) for your symptom or error message."
+      options:
+        - Yes, but the problem continues
+        - Yes, but I couldn't find a matching topic
+        - No, I haven't tried it yet
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      description: Include what you expected, what happened instead, the approximate local date and time, and any error message with personal details removed. If you chose Other, name the app here.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we reproduce it?
+      description: Describe the steps, how often it happens and anything you already tried. Mention BMW Wi-Fi, USB, local files or Google Drive if relevant.
+  - type: dropdown
+    id: idrive
+    attributes:
+      label: Which iDrive version do you have?
+      options:
+        - iDrive 7
+        - iDrive 8
+        - Other
+        - Not sure
+        - No vehicle involved
+    validations:
+      required: true
+  - type: input
+    id: vehicle
+    attributes:
+      label: What is your BMW's model year and model?
+      description: Leave blank if the problem doesn't involve a car.
+      placeholder: 2022 BMW X3 xDrive30i
+  - type: input
+    id: drive
+    attributes:
+      label: What brand and size is your USB flash drive?
+      description: Include the model and format if you know them. Leave blank if you don't use a drive.
+      placeholder: Samsung BAR Plus, 128 GB, exFAT
+  - type: dropdown
+    id: usb
+    attributes:
+      label: Is your drive USB 3.0 or newer?
+      options:
+        - Yes, USB 3.0 or newer
+        - No, older than USB 3.0
+        - Not sure
+        - No USB drive
+    validations:
+      required: true
+  - type: dropdown
+    id: device
+    attributes:
+      label: Which device do you use with BimmerVision?
+      options:
+        - Android
+        - iOS
+        - Both Android and iOS
+        - Other
+        - No phone or tablet
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Device and software versions
+      description: Include the app and recorder versions, iDrive software, phone model and OS, or browser and page name as applicable.
+  - type: textarea
+    id: recording
+    attributes:
+      label: Recording details, if relevant
+      description: Which camera views recorded? Did recording resume after the parking view closed? Include any Recording Health warnings, USB speed in MB/s and longest flush time if available.
+  - type: upload
+    id: logs
+    attributes:
+      label: Attach logs from the root of your USB flash drive
+      description: |
+        Please attach the `DIAGNOSTICS-BV-*.json` report closest to the problem, if available. Look at the top level of the drive.
+        For recorder logs, ZIP the relevant files from `BimmerVision-Logs` (iDrive 7) or `BimmerVision-iD8-Beta-Logs` (iDrive 8 beta).
+
+        **Attachments are public.** Check a copy and remove personal data before uploading. Never attach footage or the whole drive. If unsure, use [private support](https://bimmervision.app/support/#files) with your issue number.
+    validations:
+      required: false
+      accept: ".json,.zip,.log,.txt"

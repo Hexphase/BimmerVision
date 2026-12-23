@@ -97,6 +97,8 @@ If the problem persists, include your BMW model and year, iDrive generation, Bim
 
 The stable iDrive 7 app and recorder live in `idrive/` and `recorder/`. Diagnostics and the iDrive 8 beta live in `apps/diagnostics/` and `apps/idrive8/`. MGU Store uses `mgu-repo.json` for source builds and the shared `catalog.json` on the `catalog` release for the Releases channel.
 
+Maintainers can follow the [MGU Store publication checklist](AGENTS.md#mgu-store-publication) to update and verify the live catalog.
+
 The project began as a way to make full-drive recording available on the developer’s own G20 using the cameras already in the car.
 
 The BimmerVision Personal Use License covers newer Hexphase-owned additions for personal, noncommercial use. Versions 0.2.87 and earlier and third-party components retain their existing terms. See the [full license](LICENSE).

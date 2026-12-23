@@ -37,7 +37,17 @@ function auditBuffer(name,buffer,{depth=0,expectedDeviceIdentity=null}={}){
  // Rasterized text/QR imagery still requires visual or barcode review.
  const text=buffer.toString('utf8');let m;
  const patterns=[['google-client-secret',/GOCSPX-[A-Za-z0-9_-]{12,}/g],['oauth-refresh-token',/1\/\/[A-Za-z0-9_-]{25,}/g],['google-access-token',/ya29\.[A-Za-z0-9._-]{25,}/g],['github-token',/(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,})/g],['private-key',/-----BEGIN (?:RSA |EC |OPENSSH |ENCRYPTED )?PRIVATE KEY-----\r?\n[A-Za-z0-9+/=\r\n-]{64,}-----END (?:RSA |EC |OPENSSH |ENCRYPTED )?PRIVATE KEY-----/g]];
- for(const [kind,re] of patterns)while((m=re.exec(text))){const synthetic=kind==='google-client-secret'&&/(?:^|\/)tests\/google-device-provisioning\.test\.js$/.test(original)&&m[0]===SYNTHETIC_DEVICE;add(synthetic?'synthetic-device-oauth-fixture':kind,m[0],m.index,synthetic?'review':'blocker');}
+ // The public web player's gzipped G20 mesh has one accidental token pattern
+ // inside its base64 geometry. Keep the finding visible for this exact file.
+ const reviewedMesh = /(?:^|\/)files\/mobile-web\/standard-fleet\.js$/.test(original) &&
+   crypto.createHash('sha256').update(buffer).digest('hex') === 'a8ee6fae784e112e429848b968ab28d31e8c08bbdf73ea1a8e9d24b060f74dc1';
+ for(const [kind,re] of patterns)while((m=re.exec(text))){
+  if(reviewedMesh && kind==='oauth-refresh-token'){
+   add('compressed-mesh-match',m[0],m.index,'review');
+   continue;
+  }
+  const synthetic=kind==='google-client-secret'&&/(?:^|\/)tests\/google-device-provisioning\.test\.js$/.test(original)&&m[0]===SYNTHETIC_DEVICE;add(synthetic?'synthetic-device-oauth-fixture':kind,m[0],m.index,synthetic?'review':'blocker');
+ }
  const credentials=/(?:["']?(?:access_token|refresh_token|client_secret|accessToken|refreshToken|clientSecret|bearer|csrf|password)["']?)\s*[:=]\s*["']([^"'\r\n]{16,4096})["']/g;
  while((m=credentials.exec(text))){if((m[1]===SYNTHETIC_DEVICE||hash(m[1])==='1ba8ed1e956b'&&/(?:^|\/)tests\/google-device-provisioning\.test\.js$/.test(original)||/^(?:FAKE|TEST|EXAMPLE|PLACEHOLDER)/i.test(m[1])||/^(?:candidate-refresh|expired-candidate)$/.test(m[1])&&/(?:^|\/)tests\/google-drive\.test\.js$/.test(original))&&fixture(original))add('synthetic-credential-fixture',m[1],m.index,'review');else add('credential-field-payload',m[1],m.index);}
  const vins=/(?<![A-Za-z0-9])[A-HJ-NPR-Z0-9]{13}[0-9]{4}(?![A-Za-z0-9])/g;while((m=vins.exec(text)))if(/[A-HJ-NPR-Z]/.test(m[0])&&validVIN(m[0]))add('vehicle-identification-number',m[0],m.index);

@@ -6,21 +6,23 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="BimmerVision">
-  <meta name="theme-color" content="#0b0b0c">
+  <meta name="theme-color" content="#171719">
+  <link rel="canonical" href="https://bimmervision.app/player.html">
   <title>BimmerVision · Your drives, anywhere</title>
   <link rel="icon" type="image/x-icon" href="assets/bimmervision.ico">
   <link rel="stylesheet" href="style.css?v=advanced-calibration-1">
   <link rel="stylesheet" href="mobile.css?v=web-020">
   <link rel="stylesheet" href="hosted.css?v=usb-lock-prompt-1">
-  <link rel="stylesheet" href="driving-view.css?v=compact-driving-header-1">
-  <link rel="stylesheet" href="playback-layout.css?v=driving-indicators-1">
+  <link rel="stylesheet" href="driving-view.css?v=garage-44">
+  <link rel="stylesheet" href="playback-layout.css?v=garage-44">
   <link rel="stylesheet" href="recordings-layout.css?v=drive-card-actions-1">
-  <link rel="stylesheet" href="homepage.css?v=usb-folder-control-1">
+  <link rel="stylesheet" href="homepage.css?v=files-46">
   <link rel="stylesheet" href="remote-backup-page.css?v=backup-workspace-1">
   <link rel="stylesheet" href="welcome.css?v=usb-lock-prompt-1">
-  <link rel="stylesheet" href="dashboard.css?v=drive-tools-1">
+  <link rel="stylesheet" href="dashboard.css?v=garage-44">
+  <link rel="stylesheet" href="ios-web-layout.css?v=1">
   <link rel="stylesheet" href="vehicle-profile.css">
-  <script defer src="vehicle-profile.js"></script>
+  <script defer src="vehicle-profile.js?v=garage-44"></script>
 </head>
 <body class="mobile-redesign" data-source-readonly="false" data-screen="library">
   <main id="sourceScreen" class="source-screen" aria-labelledby="sourceTitle">
@@ -30,43 +32,45 @@
       </header>
 
       <section id="welcomeIntro" class="dashboard-home" aria-labelledby="sourceTitle">
-        <div class="dashboard-hero">
-          <div class="dashboard-intro">
-            <h1 id="sourceTitle">The road, <br>on record</h1>
-            <p>Capture up to four camera views to USB on compatible iDrive 7 BMWs. Review, export, and back up your drives in BimmerVision.</p>
-            <button id="homeAboutBtn" class="home-about-trigger" type="button" aria-haspopup="dialog">
-              <svg class="sheet-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg>
-              What is BimmerVision?
-            </button>
-          </div>
-          <figure class="dashboard-preview">
-            <div class="demo-media">
-              <video id="homeDemo" controls playsinline preload="none" width="1280" height="720" poster="assets/dashcam-demo.jpg" aria-label="Sample BimmerVision recording with four camera views, route map, and driving data">
-                <source src="assets/dashcam-demo.mp4" type="video/mp4">
-                <a href="assets/dashcam-demo.mp4">View the sample recording</a>
-              </video>
-              <button id="playHomeDemo" type="button" aria-label="Play sample drive" aria-controls="homeDemo" hidden>
-                <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="m8 5 11 7-11 7z"/></svg>
-              </button>
-            </div>
-            <figcaption>Sample drive</figcaption>
-          </figure>
-        </div>
-
-        <header id="homeLibraryIntro" class="dashboard-library-intro" hidden>
-          <h1 id="homeLibraryTitle">Your drive library</h1>
-          <p id="homeLibrarySubtitle"></p>
+        <header class="home-recordings-title">
+          <h1 id="sourceTitle">Recordings</h1>
+          <p>Choose a source.</p>
         </header>
-
+        <aside class="release-notice" role="status" hidden>
+          <a target="_blank" rel="noopener noreferrer">
+            <svg class="sheet-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+            <span><strong>Update available</strong><small></small></span>
+            <svg class="sheet-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11"/></svg>
+          </a>
+          <button type="button" aria-label="Dismiss update notice"><svg class="sheet-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+        </aside>
+        <section class="home-bmw" aria-labelledby="homeBmwTitle">
+          <header class="home-bmw-heading">
+            <svg class="dashboard-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 6 6h12l2 5m-16 0h16l1 2v5h-3v-2H6v2H3v-5zm3 2h2m6 0h2"/></svg>
+            <div><h2 id="homeBmwTitle">BMW</h2><p>Local connection</p></div>
+          </header>
+          <p id="homeBmwStatus" role="status">Disconnected</p>
+          <div class="home-bmw-actions">
+            <button id="homeAllDrives" type="button">Connect <span aria-hidden="true">→</span></button>
+            <a id="homeConnectionCard" href="#connection" aria-haspopup="dialog" hidden>Connection details</a>
+          </div>
+        </section>
         <nav class="dashboard-actions" aria-label="BimmerVision actions">
-            <a href="https://github.com/Hexphase/BimmerVision/releases/latest" class="dashboard-action dashboard-download">
-              <svg class="dashboard-action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M5 16v4h14v-4"/></svg>
-              <span class="dashboard-action-copy"><strong>Get the Car App</strong><small>Download on GitHub</small></span>
-              <svg class="dashboard-chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 18 6M7 6h11v11"/></svg>
-            </a>
-          <a href="#recordings" aria-haspopup="dialog" class="dashboard-action">
-            <svg class="dashboard-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM10 9l5 3-5 3z"/></svg>
-            <span class="dashboard-action-copy"><strong>Recordings</strong><small>BMW, Google Drive, or USB</small></span>
+          <h2>Other sources</h2>
+          <button id="homeUsbBtn" type="button" class="dashboard-action">
+            <svg class="dashboard-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15l3-8h12l3 8v4H3zm0 0h18m-5 2h2"/></svg>
+            <span class="dashboard-action-copy"><strong>USB Drive</strong><small>External storage</small></span>
+            <svg class="dashboard-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+          </button>
+          <a href="#googleDriveConnection" aria-haspopup="dialog" class="dashboard-action">
+            <svg class="dashboard-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18H6a4 4 0 1 1 .6-8A6 6 0 0 1 18 8a5 5 0 0 1 1 10z"/></svg>
+            <span class="dashboard-action-copy"><strong>Google Drive</strong><small>Cloud backups</small></span>
+            <svg class="dashboard-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+          </a>
+          <hr>
+          <a href="#settings" aria-haspopup="dialog" class="dashboard-action">
+            <svg class="dashboard-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16M8 4v4m8 2v4m-6 2v4"/></svg>
+            <span class="dashboard-action-copy"><strong>Settings</strong><small>Playback and Google account</small></span>
             <svg class="dashboard-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
           </a>
           <a href="#backup" aria-haspopup="dialog" class="dashboard-action">
@@ -74,51 +78,22 @@
             <span class="dashboard-action-copy"><strong>Remote Backup</strong><small>Save recordings to Google Drive</small></span>
             <svg class="dashboard-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
           </a>
+          <a href="#about" aria-haspopup="dialog" class="dashboard-action">
+            <svg class="dashboard-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 15a2 2 0 0 1-2 2H9l-5 4V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2zM8 9h8m-8 4h5"/></svg>
+            <span class="dashboard-action-copy"><strong>Help</strong><small>Setup, sample drive, and support</small></span>
+            <svg class="dashboard-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 18 6M7 6h11v11"/></svg>
+          </a>
+          <a href="https://bimmervision.app/mobile/index.html" target="_blank" rel="noopener noreferrer" class="dashboard-action">
+            <svg class="dashboard-action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M5 16v4h14v-4"/></svg>
+            <span class="dashboard-action-copy"><strong>Get the Mobile App</strong><small>iPhone and Android</small></span>
+              <svg class="dashboard-chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 18 6M7 6h11v11"/></svg>
+          </a>
           <button id="homeUploadBar" class="home-upload-bar" type="button" hidden>
             <span class="home-upload-copy"><strong>Uploading recordings</strong><span id="homeUploadRemaining"></span></span>
             <progress id="homeUploadProgress" max="1" aria-label="Backup progress"></progress>
           </button>
-          <a href="#settings" aria-haspopup="dialog" class="dashboard-action">
-            <svg class="dashboard-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16M8 4v4m8 2v4m-6 2v4"/></svg>
-            <span class="dashboard-action-copy"><strong>Settings</strong><small>Playback and Google account</small></span>
-            <svg class="dashboard-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
-          </a>
-          <a href="https://github.com/Hexphase/BimmerVision/issues" target="_blank" rel="noopener noreferrer" class="dashboard-action">
-            <svg class="dashboard-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 15a2 2 0 0 1-2 2H9l-5 4V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2zM8 9h8m-8 4h5"/></svg>
-            <span class="dashboard-action-copy"><strong>Help</strong><small>Report an issue on GitHub</small></span>
-            <svg class="dashboard-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 18 6M7 6h11v11"/></svg>
-          </a>
-          <a href="#connection" id="homeConnectionCard" class="dashboard-action" aria-haspopup="dialog" hidden>
-            <svg class="dashboard-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9a14 14 0 0 1 18 0M6 13a9 9 0 0 1 12 0m-9 4a4.5 4.5 0 0 1 6 0m-3 3h.01"/></svg>
-            <span class="dashboard-action-copy"><strong>BMW connection</strong><small id="homeConnectionPreview"></small></span>
-            <svg class="dashboard-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
-          </a>
+          <button id="homeLatestDrive" type="button" class="home-latest-drive" hidden>Latest drive <span id="homeLatestDriveDate"></span></button>
         </nav>
-
-        <section id="homeTripStats" class="home-trip-stats" aria-labelledby="homeTripTitle" hidden>
-          <header class="home-trip-header">
-            <h2 id="homeTripTitle">My Drives</h2>
-            <p id="homeTripSource"></p>
-          </header>
-          <dl class="home-trip-metrics">
-            <div><dt>Recorded distance</dt><dd><strong id="homeTripDistance">—</strong><span id="homeTripDistanceUnit"></span></dd></div>
-            <div><dt>Top recorded speed</dt><dd><strong id="homeTripSpeed">—</strong><span id="homeTripSpeedUnit"></span></dd></div>
-          </dl>
-          <dl class="home-trip-details">
-            <div><dt>Time recorded</dt><dd id="homeTripTime">—</dd></div>
-            <div><dt>Drives</dt><dd id="homeTripCount">—</dd></div>
-          </dl>
-          <div class="home-trip-actions">
-            <button id="homeLatestDrive" type="button">
-              <span class="home-trip-action-icon"><svg class="dashboard-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v14m16-14v14M7 12h9m-4-4 4 4-4 4"/></svg></span>
-              <strong>Latest drive</strong><small id="homeLatestDriveDate"></small>
-            </button>
-            <button id="homeAllDrives" type="button">
-              <span class="home-trip-action-icon"><svg class="dashboard-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4zM10 9l5 3-5 3z"/></svg></span>
-              <strong>All Recordings</strong>
-            </button>
-          </div>
-        </section>
       </section>
 
       <dialog id="dashboardSheet" class="dashboard-sheet" aria-labelledby="dashboardSheetTitle">
@@ -149,21 +124,34 @@
               </div>
             </dl>
             <a class="source-primary" href="https://github.com/Hexphase/BimmerVision/releases/latest">Get the Car App</a>
+          <figure class="dashboard-preview">
+            <div class="demo-media">
+              <video id="homeDemo" controls playsinline preload="none" width="1280" height="720" poster="assets/dashcam-demo.jpg" aria-label="Sample BimmerVision recording with four camera views, route map, and driving data">
+                <source src="assets/dashcam-demo.mp4" type="video/mp4">
+                <a href="assets/dashcam-demo.mp4">View the sample recording</a>
+              </video>
+              <button id="playHomeDemo" type="button" aria-label="Play sample drive" aria-controls="homeDemo" hidden>
+                <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="m8 5 11 7-11 7z"/></svg>
+              </button>
+            </div>
+            <figcaption>Sample drive</figcaption>
+          </figure>
+            <a class="source-secondary" href="https://github.com/Hexphase/BimmerVision/issues">Report an issue</a>
           </section>
           <nav id="sourceList" aria-label="Recording sources">
-            <button type="button" id="openCarRecordings" class="source-row">
+            <a href="#carConnection" class="source-row">
               <svg class="source-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 12 2.5-6h13l2.5 6v7h-3v-2H6v2H3zM4 12h16M6 14h2m8 0h2"/></svg>
-              <span class="source-row-label"><strong>BMW</strong><small>Recordings on this BMW.</small></span>
+              <span class="source-row-label"><strong>BMW</strong><small>Connect through iDrive.</small></span>
               <svg class="dashboard-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
-            </button>
-            <a target="_blank" rel="noopener noreferrer" href="https://bimmervision.app/#googleDriveConnection" class="source-row">
+            </a>
+            <a href="#googleDriveConnection" class="source-row">
               <svg class="source-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6l7 12-3 6H5l-3-6zM9 3l7 12h6M5 21l7-12m-4 6h8"/></svg>
-              <span class="source-row-label"><strong>Google Drive</strong><small>Open backups on BimmerVision.app.</small></span>
+              <span class="source-row-label"><strong>Google Drive</strong><small>Open backed-up clips.</small></span>
               <svg class="dashboard-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
             </a>
             <button type="button" id="openUsbBtn" class="source-row">
               <svg class="source-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6v6H9zM7 9h10v10l-2 2H9l-2-2zM11 5v1m2-1v1"/></svg>
-              <span class="source-row-label"><strong>USB drive</strong><small>Choose the BimmerVision folder.</small></span>
+              <span class="source-row-label"><strong>USB drive</strong><small>Select the USB root folder.</small></span>
               <svg class="dashboard-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
             </button>
             <button id="openLibraryCard" type="button" class="source-row" disabled>
@@ -173,13 +161,44 @@
             </button>
           </nav>
       <section id="carConnection" class="home-connect" hidden>
-        <p>Open Connect Phone in iDrive. If pairing is required, enter the eight-digit code shown there.</p>
-        <form id="carConnectForm">
-          <label for="carCode">Pairing code</label>
-          <input id="carCode" name="carCode" type="text" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" autocomplete="off">
-          <button id="connectCarBtn" class="source-primary" type="submit">Open car recordings</button>
-        </form>
+        <div class="home-connect-copy">
+          <p>Choose how to connect this device to your car, then pair it with BimmerVision.</p>
+        </div>
+        <div class="car-connect-layout">
+          <section class="car-network-guide" aria-labelledby="carNetworkTitle">
+            <h3 id="carNetworkTitle">1. Connect to the car’s network</h3>
+            <div class="car-network-methods">
+              <details name="bmw-connection-method">
+                <summary><span>iPhone with wireless CarPlay</span><img class="source-disclosure-arrow" src="assets/chevron.svg" width="18" height="18" alt=""></summary>
+                <ol><li>Connect your iPhone to your BMW with wireless CarPlay on a supported BMW and leave CarPlay connected.</li><li>Open <strong>BimmerVision</strong>, then <strong>Connect Phone</strong> in iDrive. Use the default connection setting and pair below.</li></ol>
+              </details>
+              <details name="bmw-connection-method">
+                <summary><span>BMW’s built-in Wi-Fi hotspot</span><img class="source-disclosure-arrow" src="assets/chevron.svg" width="18" height="18" alt=""></summary>
+                <ol><li>Turn on the BMW’s Wi-Fi hotspot in iDrive. Open Wi-Fi settings on your phone or computer and join the BMW hotspot.</li><li>Open <strong>BimmerVision</strong>, then <strong>Connect Phone</strong> in iDrive and pair below. Local playback works without an active hotspot data plan.</li></ol>
+              </details>
+              <details name="bmw-connection-method">
+                <summary><span>My phone’s hotspot</span><img class="source-disclosure-arrow" src="assets/chevron.svg" width="18" height="18" alt=""></summary>
+                <ol><li>Turn on your phone’s personal hotspot. Open <strong>MGU Store</strong> and connect the car to that hotspot in its Wi-Fi settings.</li><li>In <strong>BimmerVision</strong>, then <strong>Connect Phone</strong>, enable <strong>Use the Wi-Fi network the car is connected to</strong>. Pair below on the phone running the hotspot.</li></ol>
+              </details>
+              <details name="bmw-connection-method">
+                <summary><span>My home Wi-Fi</span><img class="source-disclosure-arrow" src="assets/chevron.svg" width="18" height="18" alt=""></summary>
+                <ol><li>Open <strong>MGU Store</strong> and connect your BMW to your home Wi-Fi. Join the same network on this device.</li><li>In <strong>BimmerVision</strong>, then <strong>Connect Phone</strong>, enable <strong>Use the Wi-Fi network the car is connected to</strong>. Then pair below.</li></ol>
+              </details>
+            </div>
+            <p class="source-detail">Using Android Auto? Choose a hotspot or shared Wi-Fi. BMW’s Android Auto connection blocks access to the car’s local player.</p>
+          </section>
+          <section class="source-card home-connect-form" aria-labelledby="carPairTitle">
+            <h3 id="carPairTitle">2. Pair with BimmerVision</h3>
+            <p>Keep <strong>Connect Phone</strong> open in iDrive and enter the 8-digit code shown there.</p>
+          <form id="carConnectForm">
+            <div class="home-connection-fields"><div><label for="carCode">8-digit pairing code</label><input id="carCode" name="carCode" type="text" inputmode="numeric" autocomplete="off" pattern="[0-9]{8}" maxlength="8" placeholder="Code shown in iDrive"></div></div>
+            <div class="source-actions"><button id="connectCarBtn" type="submit" class="source-primary">Connect to car<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m14 6 6 6-6 6M3 12h17"/></svg></button></div>
+          </form>
+
+          </section>
+        </div>
       </section>
+
       <section id="googleDriveConnection" class="home-connect" hidden>
         <div class="home-connect-copy">
           <p id="googleDrivePurpose">Open the recordings you saved with Remote Backup.</p>
@@ -190,7 +209,7 @@
             <button id="changeGoogleDriveAccountBtn" type="button" class="source-secondary" hidden>Change account</button>
             <button id="disconnectGoogleDriveBtn" type="button" class="source-secondary" hidden>Disconnect</button>
           </div>
-          <p id="googleDriveStatus" class="source-detail" role="status" aria-live="polite">Google Drive is disconnected.</p>
+          <p id="googleDriveStatus" class="source-detail" role="status" aria-live="polite">Google sign-in opens in a secure tab on BimmerVision.app.</p>
           <details class="source-info">
             <summary>Access and privacy<img class="source-disclosure-arrow" src="assets/chevron.svg" width="18" height="18" alt=""></summary>
             <p>Google sign-in gives BimmerVision access to the files you authorize for this session. To upload, open a USB drive or connect to your BMW.</p>
@@ -215,7 +234,7 @@
           <article class="backup-method">
             <svg class="backup-method-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 10 1.6-4.2A2 2 0 0 1 8.5 4.5h7a2 2 0 0 1 1.9 1.3L19 10m-15 7v2h3v-2m10 0v2h3v-2M3.5 17v-4.5A2.5 2.5 0 0 1 6 10h12a2.5 2.5 0 0 1 2.5 2.5V17zM7 13.5h2m6 0h2"/></svg>
             <h2>From your BMW</h2>
-            <p>Manage your BMW’s Wi-Fi queue or upload using your phone’s internet, including cellular data.</p>
+            <p>Upload from your phone or manage your BMW’s Wi-Fi queue.</p>
             <a id="backupCarLink" class="backup-method-action" href="#carConnection">
               <span>Connect to your BMW</span>
               <svg class="backup-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
@@ -227,7 +246,7 @@
           </article>
         </div>
 
-        <a class="backup-saved" target="_blank" rel="noopener noreferrer" href="https://bimmervision.app/#googleDriveConnection">
+        <a class="backup-saved" href="#googleDriveConnection">
           <svg class="backup-method-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18H6a4 4 0 0 1-.6-8A6 6 0 0 1 17 8a5 5 0 0 1 1 10h-1m-7-3 2 2 4-4"/></svg>
           <span><strong>View saved recordings</strong><span>Open your backups in Google Drive</span></span>
           <svg class="backup-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
@@ -248,7 +267,7 @@
         <label class="web-setting-row" for="webContinuePlayback"><span>Play the next clip automatically</span><input id="webContinuePlayback" type="checkbox" checked></label>
         <label class="web-setting-row"><span>Playback diagnostics</span><input type="checkbox" id="bvMirrorDiagnostics"></label>
         <h3>Google Drive</h3>
-        <a class="web-setting-row" target="_blank" rel="noopener noreferrer" href="https://bimmervision.app/#googleAccount"><span>Google account<small id="webGoogleAccountStatus">Disconnected</small></span><svg class="dashboard-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></a>
+        <a class="web-setting-row" href="#googleAccount"><span>Google account<small id="webGoogleAccountStatus">Disconnected</small></span><svg class="dashboard-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></a>
         <p class="dashboard-sheet-description">Playback preferences are saved in this browser.</p>
         <details class="bv-options">
           <summary>Mobile App Settings</summary>
@@ -272,14 +291,28 @@
       </dialog>
       <dialog id="usbInstructions" class="usb-instructions" aria-labelledby="usbInstructionsTitle" aria-describedby="usbInstructionsText">
         <button id="closeUsbInstructionsBtn" class="usb-instructions-close" type="button" aria-label="Close USB instructions"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
-        <svg class="dialog-source-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6v6H9zM7 9h10v10l-2 2H9l-2-2zM11 5v1m2-1v1"/></svg><h2 id="usbInstructionsTitle">Open USB recordings</h2><p id="usbInstructionsText">Connect the drive, then select its <strong>BimmerVision</strong> folder.</p>
-        <details class="usb-help"><summary><span>How to connect the drive</span><img class="source-disclosure-arrow" src="assets/chevron.svg" width="18" height="18" alt=""></summary><ol id="usbInstructionSteps"><li>Stop recording in BimmerVision, then safely remove the USB drive from your BMW.</li><li>Plug the drive into this phone or computer.</li><li>Choose the <strong>BimmerVision</strong> folder on the USB drive.</li></ol></details>
-        <p id="usbSecurePlayback" hidden>This browser needs HTTPS for USB video playback. <a href="https://bimmervision.app/#recordings" target="_blank" rel="noopener noreferrer">Open the USB player on BimmerVision.app</a>.</p>
+        <svg class="dialog-source-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6v6H9zM7 9h10v10l-2 2H9l-2-2zM11 5v1m2-1v1"/></svg><h2 id="usbInstructionsTitle">Open USB recordings</h2><p id="usbInstructionsText">Choose your USB drive’s root folder or the <strong>BimmerVision</strong> folder. You can also drag either folder here.</p>
+        <p id="usbSecurePlayback" hidden>This browser needs HTTPS for USB video playback. <a href="https://bimmervision.app/player.html#recordings" target="_blank" rel="noopener noreferrer">Open the USB player on BimmerVision.app</a>.</p>
+        <details class="usb-help"><summary><span>How to connect the drive</span><img class="source-disclosure-arrow" src="assets/chevron.svg" width="18" height="18" alt=""></summary><ol id="usbInstructionSteps"><li>Stop recording in BimmerVision, then safely remove the USB drive from your BMW.</li><li>Plug the drive into this phone or computer.</li><li>Open the USB drive and select its root folder. BimmerVision searches the folders inside it.</li></ol></details>
+        <button id="usbFolderChoice" type="button" class="source-primary">Select root folder</button>
+        <input id="usbFolderInput" type="file" webkitdirectory multiple hidden>
+        <label id="usbFileChoice" class="usb-folder-control usb-alternate">Choose recording files<input id="usbFilesInput" type="file" aria-label="Choose recording files" multiple></label>
+        <div id="usbRecovery" hidden>
+          <button type="button" class="usb-alternate" id="usbReset">Reset picker</button>
+          <a href="player.html?usb=root48" target="_blank" rel="noopener">Open player in a new tab</a>
+        </div>
         <p id="usbPickerStatus" role="status" aria-live="polite"></p>
-        <label class="source-primary usb-folder-control">Select folder<input id="usbFolderInput" type="file" aria-label="Select folder" webkitdirectory multiple></label>
+        <button type="button" class="usb-alternate" id="resumeUsb" hidden>View current recordings</button>
         <p class="usb-instructions-privacy">Playback stays on this device. To upload clips, use Remote Backup.</p>
       </dialog>
 
+      <dialog id="usbScan" aria-labelledby="usbScanTitle" aria-describedby="usbScanCount">
+        <span class="usb-spinner" aria-hidden="true"></span>
+        <h2 id="usbScanTitle">Opening USB recordings</h2>
+        <p id="usbScanCount" role="status"></p>
+        <p>Keep your drive connected.</p>
+        <button type="button" id="cancelUsbScan">Cancel</button>
+      </dialog>
       <aside class="source-work-status" aria-label="Connection and recording status"><p id="sourceProgress" class="source-progress" role="status" aria-live="polite"></p><p id="sourceError" class="source-error" role="alert" hidden></p><div><button id="cancelSourceWork" type="button" class="source-secondary" hidden>Cancel</button><button id="returnToRecordingsBtn" type="button" class="source-secondary" hidden>Return to recordings</button></div></aside>
       <footer class="source-footer"><div class="home-footer-identity"><a id="footerAppVersion" href="https://github.com/Hexphase/BimmerVision/releases" target="_blank" rel="noopener noreferrer">BimmerVision</a></div><div><a href="https://github.com/Hexphase/BimmerVision-Web" target="_blank" rel="noopener noreferrer">About BimmerVision Web</a><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms</a></div></footer>
     </div>
@@ -287,22 +320,16 @@
   <div class="app-shell" hidden inert>
     <p id="phoneBackupInstructions" class="phone-backup-instructions" role="status" hidden></p>
     <header class="app-header">
-      <button id="playbackBackBtn" type="button" aria-label="Back to All Recordings">
+      <button id="playbackBackBtn" type="button" aria-label="Back to drive details">
         <svg class="sheet-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5-7 7 7 7"/></svg>
       </button>
       <div class="playback-context">
         <h1 id="playbackTitle">Drive playback</h1>
         <p><span id="playbackClipLabel"></span><span id="playbackStatus" role="status" aria-live="polite">Choose a recording</span><button id="playbackRetryBtn" class="back-link" type="button" hidden>Retry recording</button></p>
       </div>
-      <button id="playbackSaveBtn" type="button" aria-haspopup="dialog" aria-controls="playbackSaveSheet">Save</button>
+      <button id="playbackSaveBtn" type="button" aria-haspopup="dialog" aria-controls="playbackSaveSheet"><svg class="sheet-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/></svg>Save</button>
     </header>
     <button id="changeSourceBtn" type="button" hidden>Change source</button>
-
-    <aside id="releaseNotice" class="release-notice" role="status" hidden>
-      <span id="releaseNoticeText"></span>
-      <a id="releaseNoticeLink" href="https://github.com/Hexphase/BimmerVision/releases" target="_blank" rel="noopener noreferrer">View release <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 18 6M7 6h11v11"/></svg></a>
-      <button id="dismissReleaseNotice" type="button" aria-label="Dismiss update notice"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
-    </aside>
 
     <aside id="recordingDownloadNotice" class="recording-notice" role="status" hidden></aside>
 
@@ -310,27 +337,31 @@
     <!-- Debug Banner (hidden unless 'Diagnostics' is enabled) -->
     <div id="debugOutput" class="debug-banner" style="display:none;"></div>
     <section id="viewRecordings" class="tab-view active" aria-labelledby="recordingsPageTitle">
+      <div class="drive-brand"><img src="assets/bimmervision-wordmark.png" alt="BimmerVision"></div>
       <header class="recordings-toolbar">
-        <button id="libraryHomeBtn" type="button" aria-label="Back to Home"><svg class="sheet-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5-7 7 7 7"/></svg></button>
-        <h1 id="recordingsPageTitle" tabindex="-1">All Recordings</h1>
-        <button id="librarySettingsBtn" type="button" aria-label="Settings">
-          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.5" fill="#242526"/><circle cx="15" cy="17" r="2.5" fill="#242526"/></svg>
-        </button>
-      </header>
+          <button id="libraryHomeBtn" type="button" aria-label="Back to Home"><svg class="sheet-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5-7 7 7 7"/></svg></button>
+          <h1 id="recordingsPageTitle" tabindex="-1">Drives</h1>
+        </header>
       <div class="recordings-grid">
         <!-- Left: Drives List -->
         <aside class="drives-sidebar">
           <div class="library-source-row">
-            <span class="library-source-label">
-              <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5h7l2 2h9v12H3z"/></svg>
-              <span><strong id="librarySourceName">Recording source</strong>
-                <small id="librarySummary" role="status">Reading your recordings…</small>
-              </span>
-            </span>
-            <div class="library-source-actions"><button id="libraryChangeSourceBtn" type="button">Change source</button>
-              <button id="libraryRefreshBtn" class="library-refresh" type="button" aria-label="Refresh recordings" title="Refresh recordings"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M6 6a8 8 0 0 1 13 3M18 18a8 8 0 0 1-13-3"/></svg></button>
+            <div class="library-source-label">
+              <button id="libraryChangeSourceBtn" type="button" aria-label="Change source">
+                <span id="librarySourceName">Recording source</span><span aria-hidden="true">⌄</span>
+              </button>
+              <small id="librarySummary" role="status">Reading your recordings…</small>
+            </div>
+            <div class="library-source-actions">
+              <button id="libraryRefreshBtn" class="library-refresh" type="button" aria-label="Refresh recordings"><svg class="sheet-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5M6 6a8 8 0 0 1 13 3M18 18a8 8 0 0 1-13-3"/></svg></button>
+              <button id="librarySortBtn" type="button" aria-label="Sort drives oldest first"><svg class="sheet-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 19V5m-4 4 4-4 4 4m6-4v14m-4-4 4 4 4-4"/></svg></button>
+              <button id="librarySettingsBtn" type="button" aria-label="Settings"><svg class="sheet-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg></button>
             </div>
           </div>
+          <button id="libraryLockedBtn" type="button" aria-pressed="false" hidden>
+            <svg class="sheet-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+            <strong>Locked Recordings</strong><small id="libraryLockedCount"></small><span aria-hidden="true">›</span>
+          </button>
           <details class="library-access">
             <summary><span>USB access</span><img src="assets/chevron.svg" width="16" height="16" alt=""></summary>
             <p id="sourceAccessNotice" class="source-detail" role="status" hidden></p>
@@ -341,42 +372,39 @@
         </aside>
 
         <!-- Right: Selected Drive Overview & OpenStreetMap -->
-        <dialog id="driveOverviewSheet" class="dashboard-sheet" aria-labelledby="driveOverviewSheetTitle">
-          <header class="recordings-toolbar">
-        <button id="backToDrives" type="button" aria-label="Back to recordings" autofocus>
-          <img src="assets/chevron.svg" width="22" height="22" alt="">
-        </button>
-            <h2 id="driveOverviewSheetTitle">Drive overview</h2>
-            <details class="overview-drive-menu">
+        <dialog id="driveOverviewSheet" aria-labelledby="overviewTitle">
+        <header class="recordings-toolbar">
+            <button id="backToDrives" type="button" aria-label="Back to recordings" autofocus><svg class="sheet-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5-7 7 7 7"/></svg></button>
+            <span>Drives</span>
+            <details id="driveActions">
               <summary aria-label="Drive actions">•••</summary>
-              <div class="overview-drive-menu-items">
-                <button type="button" data-open-overview=".overview-stats">More drive stats</button>
-                <button type="button" data-open-overview=".overview-manage">Manage drive</button>
+              <div class="drive-actions-menu">
+                <button type="button" id="menuPlayDrive" value="play">Play drive</button>
+                <button type="button" id="overviewClipsBtn">View clips</button>
+                <button type="button" data-drive-panel="driveStats">More drive stats</button>
+                <button type="button" data-drive-panel="driveManagement">Manage drive</button>
               </div>
             </details>
           </header>
           <div class="drive-overview-stage">
-          <section class="home-trip-stats overview-trip-summary" aria-labelledby="overviewTitle">
-            <header class="home-trip-header">
+            <header class="drive-detail-heading">
+              <p id="overviewDate"></p>
               <h2 id="overviewTitle">Drive overview</h2>
-              <p><span id="overviewSubtitle"></span> · <span id="metricDuration"></span></p>
+              <p><span id="metricDuration"></span> · <span id="overviewSubtitle"></span></p>
             </header>
+            <section class="overview-route" aria-label="Drive route">
+              <div class="overview-map-card"><canvas id="overviewMapCanvas" width="800" height="176"></canvas></div>
+              <p id="overviewRouteEmpty" hidden></p>
+              <div class="overview-route-footer">
+                <div><strong id="overviewSourceName">BMW over Wi-Fi</strong><small id="overviewSourceState">Connected</small></div>
+                <button id="overviewPlayBtn" type="button" disabled><svg class="sheet-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="m8 5 11 7-11 7z"/></svg>Play drive</button>
+              </div>
+            </section>
+            <section id="driveStats" class="drive-detail-panel" aria-label="More drive stats" hidden>
             <dl class="home-trip-metrics">
               <div><dt>Distance</dt><dd><strong id="metricDistance">—</strong></dd></div>
               <div><dt>Top speed</dt><dd><strong id="metricTopSpeed">—</strong></dd></div>
             </dl>
-          </section>
-          <div class="overview-tiles">
-            <button id="overviewPlayBtn" class="overview-tile overview-primary" type="button" disabled>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 4 13 8-13 8z"/></svg>
-              <strong>Play drive</strong>
-            </button>
-            <button id="overviewClipsBtn" class="overview-tile" type="button" aria-controls="driveSegmentsList">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h15v13H5zM2 8v12h15m-6-13 5 3.5-5 3.5z"/></svg>
-              <strong>View clips</strong>
-            </button>
-          <details class="overview-stats">
-            <summary><span class="overview-section-label"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19h16M7 15v-4m5 4V5m5 10V8"/></svg><span>More drive stats</span></span><img src="assets/chevron.svg" width="18" height="18" alt=""></summary>
             <div class="metrics-grid">
               <div class="metric-card">
                 <span class="metric-label">Average speed</span>
@@ -390,33 +418,12 @@
                 <span class="metric-label">Brake events</span>
                 <span id="metricBrakeEvents" class="metric-val">—</span>
               </div>
+              <div class="metric-card">
+                <span class="metric-label">Recording size</span>
+                <span id="metricSize" class="metric-val">—</span>
+              </div>
             </div>
 
-          </details>
-          <details class="overview-manage">
-            <summary><span class="overview-section-label"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 17h16m-11-3v6m6-16v6"/></svg><span>Manage drive</span></span><img src="assets/chevron.svg" width="18" height="18" alt=""></summary>
-            <div class="overview-actions-group">
-              <button id="overviewLockBtn" class="overview-play-btn" style="background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.15); display: flex; align-items: center; gap: 6px; padding: 7px 14px; font-size: 13px;" disabled title="Lock or unlock this entire drive">
-                <span id="overviewLockIcon" style="display: flex; align-items: center;">
-                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2" fill="currentColor" fill-opacity="0.15"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
-                </span>
-                <span id="overviewLockLabel" class="drive-action-label">Lock drive</span>
-              </button>
-              <button id="overviewDeleteBtn" class="overview-play-btn" style="background: rgba(238, 36, 64, 0.15); border: 1px solid rgba(238, 36, 64, 0.35); color: #EE2440; display: flex; align-items: center; gap: 6px; padding: 7px 14px; font-size: 13px;" disabled title="Delete this entire drive">
-                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
-                <span class="drive-action-label">Delete drive</span>
-              </button>
-            </div>
-          </details>
-          </div>
-          <section class="overview-route" aria-labelledby="overviewRouteTitle">
-            <h3 id="overviewRouteTitle"><span class="overview-section-label"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3V6Zm6-3v15m6-12v15"/></svg><span>Drive route</span></span></h3>
-            <!-- Interactive Dark OpenStreetMap (Full Drive Overview) -->
-            <div class="overview-map-card">
-              <canvas id="overviewMapCanvas" width="800" height="280"></canvas>
-            </div>
-
-            <!-- Start & End Endpoints Cards -->
             <div class="endpoints-row">
               <div class="endpoint-card">
                 <div class="endpoint-header">
@@ -437,20 +444,34 @@
               </div>
             </div>
 
-          </section>
-
-          <!-- Segments / Recordings in this Drive -->
-          <div class="drive-segments-box">
-            <div class="drive-segments-heading"><h3 class="segments-header" tabindex="-1"><span class="overview-section-label"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h15v13H5zM2 8v12h15m-6-13 5 3.5-5 3.5z"/></svg><span>Clips</span></span></h3><button id="overviewBackupBtn" class="clip-row-backup" type="button" disabled hidden>Send entire drive to Remote Backup</button></div>
-            <label class="overview-recordings-filter">Show recordings
-              <select id="overviewClipFilter"><option value="all">All</option><option value="locked">Locked</option></select>
-            </label>
-            <p id="overviewNoLocked" hidden>No locked recordings in this drive.</p>
-            <div id="driveSegmentsList" class="segments-list">
-              <!-- Dynamically populated -->
+            </section>
+            <section id="driveManagement" class="drive-detail-panel" aria-label="Manage drive" hidden>
+              <p id="overviewLockedSummary"></p>
+            <div class="overview-actions-group">
+              <button id="overviewLockBtn" class="overview-play-btn" style="background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.15); display: flex; align-items: center; gap: 6px; padding: 7px 14px; font-size: 13px;" disabled title="Lock or unlock this entire drive">
+                <span id="overviewLockIcon" style="display: flex; align-items: center;">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2" fill="currentColor" fill-opacity="0.15"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                </span>
+                <span id="overviewLockLabel" class="drive-action-label">Lock drive</span>
+              </button>
+              <button id="overviewDeleteBtn" class="overview-play-btn" style="background: rgba(238, 36, 64, 0.15); border: 1px solid rgba(238, 36, 64, 0.35); color: #EE2440; display: flex; align-items: center; gap: 6px; padding: 7px 14px; font-size: 13px;" disabled title="Delete this entire drive">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
+                <span class="drive-action-label">Delete drive</span>
+              </button>
             </div>
-          </div>
-
+<button id="overviewBackupBtn" class="clip-row-backup" type="button" disabled hidden>Send entire drive to Remote Backup</button>
+            </section>
+            <div class="drive-segments-box">
+              <div class="drive-segments-heading">
+                <h3 class="segments-header" tabindex="-1">Recordings</h3>
+                <label class="overview-filter"><span class="drive-action-sr-label">Filter recordings</span>
+                  <select id="overviewClipFilter"><option value="all">All</option><option value="locked">Locked</option></select>
+                </label>
+              </div>
+              <div id="overviewChapterStrip" class="overview-chapters" aria-hidden="true"></div>
+              <p id="overviewNoLocked" hidden>No locked recordings in this drive.</p>
+              <div id="driveSegmentsList" class="segments-list"></div>
+            </div>
           </div>
         </dialog>
       </div>
@@ -466,15 +487,18 @@
               <canvas id="videoCanvas" width="1280" height="960"></canvas>
             </div>
               <div id="playbackProgress" class="playback-buffering" hidden><span class="inline-spinner"></span>Preparing video…</div>
-<div class="clip-overlay" role="group" aria-label="Recording controls"><div class="dock-clock"><span id="dockElapsed">0:00</span><span id="dockRecordingLabel" class="dock-recording-label"></span><span id="dockDuration">0:00</span></div>
-
-              <div class="scrubber-bar-row">
-                <input id="scrubBar" aria-label="Seek within current clip" class="scrub-slider" type="range" min="0" max="4" step="0.01" value="0">
-                <span id="timecode" class="timecode-display">00:00 / 00:00</span>
+              <span class="stage-play-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path fill="currentColor" d="m8 5 11 7-11 7z"/></svg></span>
+            </main>
+            <section class="ios-transport" aria-label="Recording controls">
+              <div class="ios-scrubber">
+                <span id="dockElapsed">0:00</span>
+                <input id="scrubBar" aria-label="Recording position" class="scrub-slider" type="range" min="0" max="4" step="0.01" value="0">
+                <span id="dockDuration">0:00</span>
               </div>
-
-              <div class="clip-buttons-row">
-                <div class="playback-controls">
+              <span id="timecode" hidden></span><span id="dockRecordingLabel" hidden></span>
+              <div class="ios-control-row">
+                <button id="transportViewBtn" type="button" aria-label="Camera view" aria-haspopup="dialog" aria-controls="cameraModeSheet"><svg class="sheet-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 12h16m-8-8v16"/></svg>View</button>
+<div class="playback-controls">
                   <!-- Previous recording in this drive -->
                   <button id="skipBackBtn" data-label="Previous" class="control-btn" title="Previous recording in this drive" aria-label="Previous recording" disabled>
                     <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
@@ -499,21 +523,10 @@
                   </button>
                 </div>
 
-                <!-- Lock Recording Button -->
-
-
-                <!-- Delete Recording Button -->
-
-
-                <!-- Calibrate / Camera Alignment Button -->
-
-
-                <!-- Export MP4 Trigger Button -->
-
+                <button id="transportCalibrateBtn" type="button"><svg class="sheet-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5m0 6v5h-5M4 15v5h5"/><circle cx="12" cy="12" r="3"/></svg>Calibrate</button>
               </div>
-            </div>
-</main>
-<div class="cockpit-hud">
+            </section>
+            <div class="cockpit-hud">
               <!-- Left: Speedometer & Speed Limit Badge -->
               <div class="hud-cluster hud-left">
                 <button type="button" id="speedToggle" class="hud-speed-group" title="Tap to switch MPH / KM/H">
@@ -574,10 +587,10 @@
               </div>
             </div>
             <nav class="preview-picker" aria-label="Playback previews">
-              <button type="button" aria-label="Cameras" aria-controls="cameraPreview" aria-pressed="true"></button>
-              <button type="button" aria-label="Driving View" aria-controls="drivingViewPanel" aria-pressed="false"></button>
-              <button type="button" aria-label="Map" aria-controls="mapPreview" aria-pressed="false"></button>
-              <button type="button" aria-label="Drive timeline" aria-controls="timelinePreview" aria-pressed="false"></button>
+              <button type="button" aria-controls="cameraPreview" aria-pressed="true"><svg class="sheet-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="2"/><circle cx="12" cy="13" r="3"/><path d="m8 6 1-2h6l1 2"/></svg><span>Cameras</span></button>
+              <button type="button" aria-controls="drivingViewPanel" aria-pressed="false"><svg class="sheet-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12 6 7h12l2 5v6H4zM4 12h16M7 15h1m8 0h1"/></svg><span>Driving View</span></button>
+              <button type="button" aria-controls="mapPreview" aria-pressed="false"><svg class="sheet-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zm6-3v15m6-12v15"/></svg><span>Map</span></button>
+              <button type="button" aria-controls="timelinePreview" aria-pressed="false"><svg class="sheet-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg><span>Timeline</span></button>
             </nav>
             <div class="playback-vision-pair">
               <section id="cameraPreview" class="panel-card sedan-panel-card">
@@ -592,32 +605,53 @@
                 </div>
               </section>
               <section id="drivingViewPanel" class="panel-card driving-panel" data-state="empty" aria-label="Driving visualization">
-                <div class="section-header">
-                  <span class="section-title">Driving view</span>
-                  <span class="driving-status">RECORDED</span>
-                  <button class="driving-angle" type="button" aria-label="Top Down View" aria-pressed="false">Top Down View</button>
-                </div>
                 <div class="driving-stage">
+                  <span class="driving-status" hidden></span>
+                  <div class="bv-switch" role="group" aria-label="Road reconstruction and camera">
+                    <button type="button" class="bv-standard" aria-pressed="true">Standard</button>
+                    <button type="button" class="bv-advanced" aria-pressed="false" disabled>Advanced</button>
+                    <button type="button" class="driving-angle" aria-pressed="false">Top down</button>
+                  </div>
+                  <small class="bv-map-credit" hidden><a href="https://openfreemap.org/" target="_blank" rel="noreferrer">OpenFreeMap</a> · <a href="https://openmaptiles.org/" target="_blank" rel="noreferrer">© OpenMapTiles</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a></small>
+                  <span class="bv-mode-info" role="status" hidden></span>
                   <div class="driving-message" role="status">Open a recording to build its driving view.</div>
-                  <span class="driving-distance"></span>
-                  <div class="vehicle-indicators" role="img" aria-label="Vehicle status" hidden>
-                    <span class="gear"></span>
-                    <span class="drive-mode"></span>
-                    <svg class="low-beams" viewBox="0 0 23 18" aria-hidden="true">
-                      <path d="M12 2C25 2 25 16 12 16Q9 9 12 2ZM8 3L1 6M8 6L1 9M8 9L1 12M8 12L1 15"/>
-                    </svg>
-                    <svg class="high-beams" viewBox="0 0 23 18" aria-hidden="true">
-                      <path d="M12 2C25 2 25 16 12 16Q9 9 12 2ZM8 3H1M8 6H1M8 9H1M8 12H1"/>
-                    </svg>
+                  <div class="driving-readout">
+                    <span class="driving-distance"></span>
+                    <div class="vehicle-indicators" role="img" aria-label="Vehicle status" hidden>
+                      <span class="gear"></span>
+                      <span class="drive-mode"></span>
+                      <svg class="low-beams" viewBox="0 0 23 18" aria-hidden="true">
+                        <path d="M12 2C25 2 25 16 12 16Q9 9 12 2ZM8 3L1 6M8 6L1 9M8 9L1 12M8 12L1 15"/>
+                      </svg>
+                      <svg class="high-beams" viewBox="0 0 23 18" aria-hidden="true">
+                        <path d="M12 2C25 2 25 16 12 16Q9 9 12 2ZM8 3H1M8 6H1M8 9H1M8 12H1"/>
+                      </svg>
+                    </div>
                   </div>
                   <canvas class="driving-signs" role="img" hidden></canvas>
                 </div>
               </section>
               <section id="mapPreview" class="panel-card live-map-panel">
             <div class="section-header">
-              <span class="section-title">GPS tracking</span>
+              <span class="section-title">Map</span>
+              <details id="bv-layers" hidden>
+                <summary><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>Layers</summary>
+                <div class="bv-layer-panel">
+                  <label><i></i>Drive map<input type="checkbox" name="drive" checked></label>
+                  <label><i></i>GPS trace<input type="checkbox" name="gps" checked></label>
+                  <select aria-label="Map background" hidden><option value="roads">Streets</option><option value="aerial">Aerial</option><option value="satellite">Satellite</option></select>
+                </div>
+              </details>
             </div>
             <div class="live-map-box">
+              <div id="bv-road-map" hidden>
+                <small class="bv-map-credit" hidden>
+                  <span data-credit="vector"><a href="https://openfreemap.org/" target="_blank" rel="noreferrer">OpenFreeMap</a> · <a href="https://openmaptiles.org/" target="_blank" rel="noreferrer">© OpenMapTiles</a> · </span><a data-credit="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a>
+                  <span data-credit="inventory"><a href="https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/Transportation/MapServer" rel="noreferrer" target="_blank">TIGERweb</a> · <a href="https://services.arcgis.com/xOi1kZaI0eWDREZv/ArcGIS/rest/services/HPMS_National_2024_FullJoin_FHWA/FeatureServer/0" rel="noreferrer" target="_blank">FHWA</a></span>
+                  <a data-credit="aerial" href="https://www.usgs.gov/programs/national-geospatial-program/national-map-services" rel="noreferrer" target="_blank">USGS · NAIP</a>
+                  <a data-credit="satellite" href="https://esa-worldcover.org/en/data-access" target="_blank" rel="noreferrer">ESA WorldCover 2021</a>
+                </small>
+              </div>
               <canvas id="playbackMapCanvas" width="320" height="200"></canvas>
             </div>
           </section>
@@ -656,7 +690,7 @@
               <div class="save-options dashboard-sheet-body" role="group" aria-label="Recording actions">
                 <button id="openExportBtn" class="dashboard-action playback-action" type="button" aria-haspopup="dialog" disabled>
                   <svg class="dashboard-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4"/></svg>
-                  <span class="dashboard-action-copy"><strong>Export Video</strong><small>Save to this device</small></span>
+                  <span class="dashboard-action-copy"><strong>Export Video</strong><small>Download MP4</small></span>
                   <svg class="dashboard-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
                 </button>
                 <button id="backupPlaybackBtn" class="dashboard-action playback-action" type="button" disabled>
@@ -1016,7 +1050,7 @@
   <dialog id="usbBackupHandoff" class="drive-backup-dialog" aria-labelledby="usbBackupTitle">
     <h2 id="usbBackupTitle">Back up from USB</h2>
     <p>Open BimmerVision.app and select the USB folder again to choose recordings and sign in to Google Drive.</p>
-    <a class="source-primary" href="https://bimmervision.app/#backup" target="_blank" rel="noopener noreferrer">Open Remote Backup</a>
+    <a class="source-primary" href="https://bimmervision.app/player.html#backup" target="_blank" rel="noopener noreferrer">Open Remote Backup</a>
     <form method="dialog"><button class="source-secondary">Close</button></form>
   </dialog>
 
@@ -1030,31 +1064,33 @@
   <script src="raw-zip.js?v=web-020"></script>
   <script src="recording-metadata.js?v=drive-metadata-1"></script>
   <script src="camera-store.js?v=advanced-calibration-1"></script>
-  <script src="local-source.js?v=drive-tools-1"></script>
+  <script src="local-source.js?v=files-46"></script>
   <script src="google-drive-backup.js?v=drive-backup-3"></script>
-  <script src="welcome.js?v=drive-overview-sheet-1"></script>
-  <script src="source-controller.js?v=usb-lock-prompt-1"></script>
+  <script src="welcome.js?v=files-46"></script>
+  <script src="source-controller.js?v=root-48"></script>
   <script src="mp4-muxer.js?v=web-020"></script>
-  <script src="traffic-signs.js?v=signs-1"></script>
-  <script src="perception-data.js?v=signal-hold-1"></script>
+  <script src="local-preview.js"></script>
+  <script src="traffic-signs.js?v=garage-44"></script>
+  <script src="perception-data.js?v=garage-44"></script>
   <script src="vehicle-motion.js?v=recorded-boundaries-1"></script>
-  <script src="driving-view.js?v=rear-lanes-1"></script>
-  <script src="bvr-parser.js?v=driving-indicators-1"></script>
+  <script src="advanced-controls.js?v=23"></script>
+  <script src="driving-view.js?v=garage-44"></script>
+  <script src="bvr-parser.js?v=garage-44"></script>
   <script src="rtp-h264.js?v=camera-enhancement-1"></script>
   <script src="drive-grouper.js?v=drive-metadata-1"></script>
-  <script src="dark-osm-map.js?v=local-preview-1"></script>
+  <script src="dark-osm-map.js?v=garage-44"></script>
   <script src="sedan-selector.js?v=camera-sheet-1"></script>
-  <script src="drive-timeline.js?v=pedals-1"></script>
+  <script src="drive-timeline.js?v=telemetry-card-1"></script>
   <script src="speed-limit-client.js?v=web-020"></script>
-  <script src="player.js?v=driving-indicators-1"></script>
-  <script src="exporter.js?v=pedals-1"></script>
+  <script src="player.js?v=garage-44"></script>
+  <script src="exporter.js?v=advanced-calibration-1"></script>
   <script src="release-checker.js?v=web-020"></script>
   <script src="catalog-refresh.js?v=web-020"></script>
   <script src="recording-notice.js?v=web-020"></script>
-  <script src="playback-layout.js?v=clip-controls-2"></script>
+  <script src="playback-layout.js?v=ios-web-layout-1"></script>
   <script src="recording-navigation.js?v=workspace-1"></script>
   <script src="recording-backup-action.js?v=remote-backup-77"></script>
-  <script src="app.js?v=drive-tools-1"></script>
+  <script src="app.js?v=garage-44"></script>
   <script src="remote-backup-page.js?v=playback-action-cards-1"></script>
 </body>
 </html>

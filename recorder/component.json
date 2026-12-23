@@ -1,7 +1,7 @@
 {
   "id": "bimmervision-recorder",
   "kind": "tool",
-  "version": "0.2.130",
+  "version": "0.2.136",
   "title": "BimmerVision Recorder",
   "description": "Required recorder service for BimmerVision. Sets up this car automatically; never includes another car’s credentials.",
   "optional": true,
@@ -152,7 +152,7 @@
     {
       "path": "browser.js",
       "mode": "0644",
-      "sha256": "3ec5f39d75c0b31b9df4f8b670ddbe0959a4fb0c48347ec49ce5e1b2a3d90539",
+      "sha256": "4cae01255887d71e978c8a57fdb26884f81da7b9027352f102cabf2b1f007c35",
       "from": "files/browser.js"
     },
     {
@@ -164,7 +164,7 @@
     {
       "path": "camera-watchdog.js",
       "mode": "0644",
-      "sha256": "de92157f1fbf26a8947fcd4dfef6a97d2b309dcea9f3326c0ee7c97f25e7ee4b",
+      "sha256": "b189d432392729c6bd0031b1a7c50725e985f3a15455b57ab1559eafe0f7e127",
       "from": "files/camera-watchdog.js"
     },
     {
@@ -188,7 +188,7 @@
     {
       "path": "diagnostic-session.js",
       "mode": "0644",
-      "sha256": "a8784c70b7c72351e8e5b6bf92b1c19fcf2bdc3756a0e64c57fa36c091666bb5",
+      "sha256": "661d75894e5d41ab3153ff5e9937dfcdddc3b515c1821640c99334b28e8b9292",
       "from": "files/diagnostic-session.js"
     },
     {
@@ -206,7 +206,7 @@
     {
       "path": "head-unit-resources.js",
       "mode": "0644",
-      "sha256": "1e3f9032f93570985fd1203012c2f76c58ab278bcf684c21ba7264903f069e2c",
+      "sha256": "3eb54d9a4a39e005d4c0f92d4d2de1217f6c4e8c2676ec2182e891717d4e0eac",
       "from": "files/head-unit-resources.js"
     },
     {
@@ -236,7 +236,7 @@
     {
       "path": "main.js",
       "mode": "0644",
-      "sha256": "9d84b33272bb140b62cfc1d09eddd5205a0bc19d29a31f4c716eae4504c2d780",
+      "sha256": "a2c3a527c6ef0ac1bf12e134c358f7c0773461cc5e8459c7795c8d4677279cf7",
       "from": "files/main.js"
     },
     {
@@ -248,7 +248,7 @@
     {
       "path": "mobile-web/app.js",
       "mode": "0644",
-      "sha256": "fd80742b96fa5275406e3758841fea8c59cf093a95a26734d2215b1eb9a9340c",
+      "sha256": "a14b6446611e89bd7d90c3bc1f4e2720f5ac4783545ef7aa9c4e242268d7460d",
       "from": "files/mobile-web/app.js"
     },
     {
@@ -338,13 +338,13 @@
     {
       "path": "mobile-web/bvr-parser.js",
       "mode": "0644",
-      "sha256": "fc1bd85015a93a717ee5e43032e9860d2fdf67fb2d5f1a8e045e08aa63a122ff",
+      "sha256": "4ba2c2d36f0240d23f7fb9bec4b6b96bb2ef4a25d7b72549c102ba1ee85d3a26",
       "from": "files/mobile-web/bvr-parser.js"
     },
     {
       "path": "mobile-web/camera-store.js",
       "mode": "0644",
-      "sha256": "cdad7577ace17a5038d8ec0f50d0e8f7d52018f6a8f92a21ce2a0004ed7ee028",
+      "sha256": "f16061fd0c024ff841627f3cb61542638b7eb0c6993c4a025e10fc8f576af1bb",
       "from": "files/mobile-web/camera-store.js"
     },
     {
@@ -362,7 +362,7 @@
     {
       "path": "mobile-web/car-source.js",
       "mode": "0644",
-      "sha256": "76442c8efa4cabea4f1566da817d9ada594ecb83b9eab829811766c5aff80d41",
+      "sha256": "8fa4d6a1497a9659297f6a837872f56ae55e575f507ad3cd4714b052dd516e71",
       "from": "files/mobile-web/car-source.js"
     },
     {
@@ -374,13 +374,13 @@
     {
       "path": "mobile-web/dark-osm-map.js",
       "mode": "0644",
-      "sha256": "1001cdb3ae78eedbc02593916a7f90816af47ab53c652278a9d72fe34a09e715",
+      "sha256": "a8de4867b2e17bdd66e7b65acf4585c34a52d8046592d024a6f687abfbf5c662",
       "from": "files/mobile-web/dark-osm-map.js"
     },
     {
       "path": "mobile-web/dashboard.css",
       "mode": "0644",
-      "sha256": "2d20bb1d644364e1e6b1c1c34a7205f26d699b8422304a2d8f216637a98f8d1e",
+      "sha256": "9b8c60d5b582bb65667378b60c07513c2a1d57acec1d6d02311a83e44edcb079",
       "from": "files/mobile-web/dashboard.css"
     },
     {
@@ -392,37 +392,37 @@
     {
       "path": "mobile-web/drive-timeline.js",
       "mode": "0644",
-      "sha256": "57a147c41b5d658eac318f62dfe07cba7876f663db4c29a8a6a58078a356c840",
+      "sha256": "963b1d23338203ee107e649b1629f7f9d57dfe84353ea2ad6ebe75c9d0f9cb3a",
       "from": "files/mobile-web/drive-timeline.js"
     },
     {
       "path": "mobile-web/driving-history.mjs",
       "mode": "0644",
-      "sha256": "5f6a5e74d38dbca6255f1450da9fae360762172fd0cf21e976a7f9365890239b",
+      "sha256": "083fd8666e3ad53f50368f733f5cdd61e5b719400977b3081da0c42b421d3b66",
       "from": "files/mobile-web/driving-history.mjs"
     },
     {
       "path": "mobile-web/driving-scene.js",
       "mode": "0644",
-      "sha256": "75941ec28d3286fbf68b74d6250e502d5ad00d60fa20148b4ada169909ec0196",
+      "sha256": "4573e7540f7201282acc7cf5ce0f32eb17074d0e63f9387d29da1472b801a2f6",
       "from": "files/mobile-web/driving-scene.js"
     },
     {
       "path": "mobile-web/driving-view.css",
       "mode": "0644",
-      "sha256": "101d51d87e9e38817df23a8113cd0ed80d78e66e149f38c3da311b8a42946f44",
+      "sha256": "6d4a9bb8a6f314f0c47a6cce0851c70d4c73e4e1982540d11188b5486624123f",
       "from": "files/mobile-web/driving-view.css"
     },
     {
       "path": "mobile-web/driving-view.js",
       "mode": "0644",
-      "sha256": "92926d72ef822ac9e26f4cd063b98993d54717561b22a8e473bcf21de0736cf1",
+      "sha256": "f825814634b56eca11330ff6a6f036cfa0bf6d66d3a528a1efd62e0dc3b8962f",
       "from": "files/mobile-web/driving-view.js"
     },
     {
       "path": "mobile-web/exporter.js",
       "mode": "0644",
-      "sha256": "6bda6408efa482c6670e8c8b52381a2d518615f1f0e591d3ff0ca1519f459beb",
+      "sha256": "38269ad2c528d49d2f8607d2a949f3e0a9085203a5c28f75542ea0d2aad9ddd6",
       "from": "files/mobile-web/exporter.js"
     },
     {
@@ -434,7 +434,7 @@
     {
       "path": "mobile-web/homepage.css",
       "mode": "0644",
-      "sha256": "15ae3782e5428e327e13843605400be43f82e10d54a6e507170fcdc4987c5911",
+      "sha256": "75be932c588af1985d2c3629d72feff8192e9eaeb4c005c4dfb0644620a1bf3c",
       "from": "files/mobile-web/homepage.css"
     },
     {
@@ -446,19 +446,19 @@
     {
       "path": "mobile-web/index.html",
       "mode": "0644",
-      "sha256": "1f23034e77d9e4dba32ff603196627413cc264a1181945f804786bb972146495",
+      "sha256": "a07ca944718251b3685747115c377b3ac4474de8fc03e2fb43a9df7eddd7d5e3",
       "from": "files/mobile-web/index.html"
     },
     {
       "path": "mobile-web/local-source.js",
       "mode": "0644",
-      "sha256": "4643bf49688d3536e3fe591bafa23d697544c55a85ff2b40de9bbaf7da7e9309",
+      "sha256": "ddf21deb19926caa2ee3678c22c51338fd3f459db87c68c9c4b9b0de721e9533",
       "from": "files/mobile-web/local-source.js"
     },
     {
       "path": "mobile-web/mobile.css",
       "mode": "0644",
-      "sha256": "9de59d37ae9ef864f5b9d841dae53f998a104ac5e40bfb490d7383a4ec05d4d0",
+      "sha256": "830bbed07e065991019205c4a044bf071fbfefac45aecbc2353cec373d3a39ca",
       "from": "files/mobile-web/mobile.css"
     },
     {
@@ -482,7 +482,7 @@
     {
       "path": "mobile-web/perception-data.js",
       "mode": "0644",
-      "sha256": "a678d8351439c1e33f4fc1edde054d193a81f22b6f84f121e00ec888639b3c78",
+      "sha256": "841e343efa013e4604ca24419adfae043e48daeb4249649b4d2dfa5fdb32c824",
       "from": "files/mobile-web/perception-data.js"
     },
     {
@@ -494,25 +494,25 @@
     {
       "path": "mobile-web/playback-layout.css",
       "mode": "0644",
-      "sha256": "1d41a0d471c05c427136d6a1bccd3adf0521db00f7e1bd8fe09a651debf638b4",
+      "sha256": "b6f596929548376881dad9c308d4030cf507b4c61a574d4b458ca3edab5e1401",
       "from": "files/mobile-web/playback-layout.css"
     },
     {
       "path": "mobile-web/playback-layout.js",
       "mode": "0644",
-      "sha256": "fe558da282f1a8cc185400037ef42c0fbc06bc10063146f12f7c6b52364c983b",
+      "sha256": "881129c0b39d439e8cdf0a6d4a4ba75839763ba40e098976e5a7272db8ea4f20",
       "from": "files/mobile-web/playback-layout.js"
     },
     {
       "path": "mobile-web/player.js",
       "mode": "0644",
-      "sha256": "8f417f040709684817a6b3b80921e3bbf26d5f5d321f8140137ba8030ffe0a5e",
+      "sha256": "34f2655944a10557cce7b83eb0bb0c94511973a2445d9458934af21ccef9f7c7",
       "from": "files/mobile-web/player.js"
     },
     {
       "path": "mobile-web/privacy.html",
       "mode": "0644",
-      "sha256": "c5d7a7a36ffc05662dee9269c95603d130e072dccf6493a1bdc8d703b697873f",
+      "sha256": "3e9e9bc1193c2ee857aa7e9b7fe6e217a5026ff7d9b17833d539c870193c8c3a",
       "from": "files/mobile-web/privacy.html"
     },
     {
@@ -584,7 +584,7 @@
     {
       "path": "mobile-web/road-estimation.js",
       "mode": "0644",
-      "sha256": "98213195b7f4da7edf1846893e437f0b7eebe0dc8178f612f3c41c7ca2c5f32a",
+      "sha256": "b9a15ba3c09063bb007e5d0198f035cdc7b3017fb7bb03e217872490888312ec",
       "from": "files/mobile-web/road-estimation.js"
     },
     {
@@ -602,7 +602,7 @@
     {
       "path": "mobile-web/source-controller.js",
       "mode": "0644",
-      "sha256": "113e03c67b589c2b827454d61693108a2c87df936c6de85513159c35a7ecf380",
+      "sha256": "59440027f4f78627e6fd30cffc610eaff1ca62fbffbae59b03807933672d4963",
       "from": "files/mobile-web/source-controller.js"
     },
     {
@@ -620,7 +620,7 @@
     {
       "path": "mobile-web/standard-fleet.js",
       "mode": "0644",
-      "sha256": "8335dd7f42a5f06379f16d29f4343f8840a3f02f8b31394f51e7b0f044680827",
+      "sha256": "a8ee6fae784e112e429848b968ab28d31e8c08bbdf73ea1a8e9d24b060f74dc1",
       "from": "files/mobile-web/standard-fleet.js"
     },
     {
@@ -638,7 +638,7 @@
     {
       "path": "mobile-web/traffic-signs.js",
       "mode": "0644",
-      "sha256": "65c4564df362f3c33c3d5347d2baff6a4faa569e0616a3f04ef796df50ac7c8a",
+      "sha256": "f8217413363e31b11d0f157017263ced5f6e77d3dee9383fc197c3b4914cf4a5",
       "from": "files/mobile-web/traffic-signs.js"
     },
     {
@@ -680,7 +680,7 @@
     {
       "path": "mobile-web/welcome.js",
       "mode": "0644",
-      "sha256": "3e7452544b23fb81d1425462d0309de2466822608297f0cf7de927aa34362b6a",
+      "sha256": "b0d2e6aa410ecaeac0eb1fac234dcd1fc911d73676d5eb60390ae9e456b3d0dc",
       "from": "files/mobile-web/welcome.js"
     },
     {
@@ -734,7 +734,7 @@
     {
       "path": "perception.js",
       "mode": "0644",
-      "sha256": "61dcb3db1bd2d2e8ccc2e7f80a9aca929569e5d59a1383fcec077cb41ac29bc2",
+      "sha256": "58120a658f406e785acefea6650d49ef1c124a80821e0ef5505c77554e5bb6a8",
       "from": "files/perception.js"
     },
     {
@@ -860,13 +860,13 @@
     {
       "path": "transfer.js",
       "mode": "0644",
-      "sha256": "f879a988c16acaaaf445400b7de3f854b2e097aba570f00fc18a26f4947aa0be",
+      "sha256": "125029393c188d1fff5562d15dbb58367e2a4a64fca73d636bf6115e634278fc",
       "from": "files/transfer.js"
     },
     {
       "path": "usb-speed-test.js",
       "mode": "0644",
-      "sha256": "57ee369e2be9a8a15fcee0fa868cd27d33a0ccbbd9165750c630a982d20a76f1",
+      "sha256": "27b5dbbb71475f8d4b561d10c10e1b7c065c57a6874815de8fe1df3ea2d50018",
       "from": "files/usb-speed-test.js"
     },
     {
@@ -878,13 +878,13 @@
     {
       "path": "vehicle-metadata.js",
       "mode": "0644",
-      "from": "files/vehicle-metadata.js",
-      "sha256": "e930c6a9a369558a7197e3f4f686193f750db8fd5b81a05d224c3ce10c407071"
+      "sha256": "e930c6a9a369558a7197e3f4f686193f750db8fd5b81a05d224c3ce10c407071",
+      "from": "files/vehicle-metadata.js"
     },
     {
       "path": "version.json",
       "mode": "0644",
-      "sha256": "a0329da752089657f0bccff9a06bed2f1b82cbbb9dc6a32834c08d88a641d746",
+      "sha256": "937b2fc8ef6103508eb30d95d026d800048a54c8dde41e7cb129fbf356f1211b",
       "from": "files/version.json"
     },
     {
@@ -896,7 +896,7 @@
     {
       "path": "mobile-web/vehicle-profile.js",
       "mode": "0644",
-      "sha256": "ed4d6f3b1dc9a6de0a14b9d3d1598f511ac70ea77589259d36dd74085e372b37",
+      "sha256": "56f2cd2910a4f2ecb8559241c5a30195b48ffcf358f3eac9dd0b631d09ecdbd9",
       "from": "files/mobile-web/vehicle-profile.js"
     },
     {
@@ -1522,6 +1522,114 @@
       "mode": "0644",
       "sha256": "9383a9769a65febe63b18fae9f6fac5adacc3dfe1053cb268462cb3dc2ff0273",
       "from": "files/mobile-web/assets/garage/paint9.webp"
+    },
+    {
+      "path": "mobile-web/advanced-controls.js",
+      "mode": "0644",
+      "sha256": "ed335ba5f902ea13c1f39de95bdece3e1ca58f6f267d93ca64bcb1e614451e90",
+      "from": "files/mobile-web/advanced-controls.js"
+    },
+    {
+      "path": "mobile-web/advanced-map.mjs",
+      "mode": "0644",
+      "sha256": "055dced21dd48153c0a9130f4fc7354c525b4f4e9834ca8cb9c728d3bf68aa19",
+      "from": "files/mobile-web/advanced-map.mjs"
+    },
+    {
+      "path": "mobile-web/assets/home-eye.svg",
+      "mode": "0644",
+      "sha256": "3a7111c8e2fcb00fca747d760c45813c40ce879f365b23836d9acb11c75658b8",
+      "from": "files/mobile-web/assets/home-eye.svg"
+    },
+    {
+      "path": "mobile-web/assets/library-eye.svg",
+      "mode": "0644",
+      "sha256": "834ed7ab9e74dcdd5422b28d7198704daadddb8c851b41bac6fcc1b3c55c0730",
+      "from": "files/mobile-web/assets/library-eye.svg"
+    },
+    {
+      "path": "mobile-web/ios-web-layout.css",
+      "mode": "0644",
+      "sha256": "5679d28ac58e53e6d7dee07c898a64d7da0977e4fd4722003053700b5208eafa",
+      "from": "files/mobile-web/ios-web-layout.css"
+    },
+    {
+      "path": "mobile-web/lane-entry.mjs",
+      "mode": "0644",
+      "sha256": "fe24da6a0dd2158bb1a3f7650c11d186288b892a0a84a0ff883b11a4ebd0da96",
+      "from": "files/mobile-web/lane-entry.mjs"
+    },
+    {
+      "path": "mobile-web/lane-fusion.mjs",
+      "mode": "0644",
+      "sha256": "2041df5681610752e2274b8cf20d5ac8a00ab399ee3fc0292ab3d731cd0adb0d",
+      "from": "files/mobile-web/lane-fusion.mjs"
+    },
+    {
+      "path": "mobile-web/lane-registration.mjs",
+      "mode": "0644",
+      "sha256": "1943e40c356c3b752e2f40216d28744f191682adad960d362f64a06c6c553830",
+      "from": "files/mobile-web/lane-registration.mjs"
+    },
+    {
+      "path": "mobile-web/local-preview.js",
+      "mode": "0644",
+      "sha256": "80dfab82c314d8d7153eb5928b1b122638e9bb609fdede8ada86262000695d4d",
+      "from": "files/mobile-web/local-preview.js"
+    },
+    {
+      "path": "mobile-web/map-lanes.mjs",
+      "mode": "0644",
+      "sha256": "cb17b91c22a9d6bbc68531ca0395c6c62ea00c0a89cdf914142871f79741aaea",
+      "from": "files/mobile-web/map-lanes.mjs"
+    },
+    {
+      "path": "mobile-web/map-tracks.mjs",
+      "mode": "0644",
+      "sha256": "a9c2946e92418fbc566fd29ec18f47c00669d3b728601748c35048ed3bf720ac",
+      "from": "files/mobile-web/map-tracks.mjs"
+    },
+    {
+      "path": "mobile-web/navigation-frame.mjs",
+      "mode": "0644",
+      "sha256": "811e3b9438ab121200c962dcba211bcbf3310435fc994f3684e603feb379cfee",
+      "from": "files/mobile-web/navigation-frame.mjs"
+    },
+    {
+      "path": "mobile-web/road-shape.mjs",
+      "mode": "0644",
+      "sha256": "4e7a2fe761759b6c8241fd78b542510abd0a5347531d0979ab2b724954591b02",
+      "from": "files/mobile-web/road-shape.mjs"
+    },
+    {
+      "path": "mobile-web/street-context.mjs",
+      "mode": "0644",
+      "sha256": "db86c309f7b9e078a06e4616f006d0ce8665d50c2cb9b1a2700af7af2e1eae3b",
+      "from": "files/mobile-web/street-context.mjs"
+    },
+    {
+      "path": "mobile-web/street-scene.mjs",
+      "mode": "0644",
+      "sha256": "0469364b36fdba51ebaef86581087df6743a9fd1c1788a7770cd41d11f1343ce",
+      "from": "files/mobile-web/street-scene.mjs"
+    },
+    {
+      "path": "mobile-web/surrounding-lanes.mjs",
+      "mode": "0644",
+      "sha256": "b2160ce28dd86a7caf6454c1e5c777c9071a5fa08755a3e32ce462768dbc261d",
+      "from": "files/mobile-web/surrounding-lanes.mjs"
+    },
+    {
+      "path": "mobile-web/vector-tile.mjs",
+      "mode": "0644",
+      "sha256": "f24b99fd56344374e1bb6aab91173a50eed184825a375976408a193fe5f178b2",
+      "from": "files/mobile-web/vector-tile.mjs"
+    },
+    {
+      "path": "mobile-web/vehicle-tracks.mjs",
+      "mode": "0644",
+      "sha256": "93f805743bdc247b738251a3017cfeffe196b324391b5583f4f7e3076b94d212",
+      "from": "files/mobile-web/vehicle-tracks.mjs"
     }
   ],
   "units": [

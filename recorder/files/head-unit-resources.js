@@ -8,7 +8,7 @@ function memory(text){
  });
  return out;
 }
-var MAX_APPS=64, MAX_PIDS=2048, MAX_SCAN_SECONDS=10;
+var MAX_APPS=64, MAX_GROUPS=128, MAX_PIDS=2048, MAX_SCAN_SECONDS=10;
 var READ_FLAGS=fs.constants.O_RDONLY|(fs.constants.O_NOFOLLOW||0);
 
 async function readText(file,limit){
@@ -49,6 +49,10 @@ async function processUsage(directory,tracked){
  var status=parseStatus(await readText(statusFile,16*1024));
  if(status.uid===null)throw Error('Process UID unavailable');
  var app=tracked.get(status.uid);
+ // Registered MGU apps retain their package name. Any other non-system UID is
+ // still useful for contention analysis, but is deliberately anonymized rather
+ // than logging command lines or process names.
+ if(!tracked.has(status.uid) && status.uid>=12203)app='third-party-uid-'+status.uid;
  if(!app||status.zombie)return null;
 
  try{
@@ -107,12 +111,23 @@ function AppSampler(options){
 AppSampler.prototype.sample=async function(isActive){
  var active=isActive||function(){return true;};
  if(!active())return null;
- var result={coverage:'mgu-deploy-apps',metricsVersion:2,running:[]};
+ var result={coverage:'oap-apps-and-unregistered-uids',metricsVersion:3,running:[]};
  var tracked=new Map(),running=new Map(),started=process.hrtime(),complete=true;
  try{
-  var state=JSON.parse(await readText(this.deploy,256*1024));
-  if(!state||!state.apps||typeof state.apps!=='object'||Array.isArray(state.apps))throw Error('App registry unavailable');
-  var packages=Object.keys(state.apps).filter(function(id){return /^[a-z0-9][a-z0-9_-]{0,63}$/.test(id);});
+  var packages=[],validId=/^[a-z0-9][a-z0-9_-]{0,63}$/;
+  try{
+   var state=JSON.parse(await readText(this.deploy,256*1024));
+   if(state&&state.apps&&typeof state.apps==='object'&&!Array.isArray(state.apps))
+    packages=Object.keys(state.apps).filter(function(id){return validId.test(id);});
+  }catch(ignore){}
+  // The OAP registry includes built-in apps missing from mgu-deploy.
+  try{
+   var names=await io.readdir(this.registry);
+   names.forEach(function(name){
+    var id=name.slice(0,-5);
+    if(name.endsWith('.json')&&validId.test(id)&&packages.indexOf(id)<0)packages.push(id);
+   });
+  }catch(ignore){result.registryUnavailable=true;}
   if(packages.length>MAX_APPS)result.truncated=true;
   for(var i=0;i<Math.min(packages.length,MAX_APPS);i++){
    if(!active())return null;
@@ -144,6 +159,7 @@ AppSampler.prototype.sample=async function(isActive){
    if(!processSample)continue;
    var group=running.get(processSample.app);
    if(!group){
+    if(running.size>=MAX_GROUPS){result.truncated=true;complete=false;continue;}
     group={rss:0,pids:new Map()};
     running.set(processSample.app,group);
    }

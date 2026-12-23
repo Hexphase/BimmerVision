@@ -577,7 +577,7 @@ Transfer.prototype.headers = function (res) {
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader(
     "Content-Security-Policy",
-    "default-src 'self' blob: data:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tile.openstreetmap.org; media-src 'self' blob: data:; connect-src 'self' blob: https://api.github.com https://overpass-api.de; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+    "default-src 'self' blob: data:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tile.openstreetmap.org; media-src 'self' blob: data:; connect-src 'self' blob: https://api.github.com https://overpass-api.de https://tile.openstreetmap.org https://tiles.openfreemap.org https://services.arcgis.com https://tigerweb.geo.census.gov https://titiler.terrascope.be https://imagery.nationalmap.gov https://basemap.nationalmap.gov; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
   );
 };
 Transfer.prototype.body = function (req, limit) {
@@ -749,7 +749,10 @@ Transfer.prototype.handle = async function (req, res, generation) {
   }
   if (route === "/api/v1/version" && req.method === "GET") {
     var installedVersion = require('./version.json');
-    this.json(res, 200, {version:installedVersion.version,repository:'Hexphase/BimmerVision'});
+    // The recorder and the iDrive app have independent version numbers.
+    var app = null;
+    try { app = require('./setup').findApp(); } catch (_) {}
+    this.json(res, 200, {version:installedVersion.version,appVersion:app ? app.version : null,repository:'Hexphase/BimmerVision'});
     return;
   }
   var tileMatch = /^\/api\/v1\/tiles\/(\d+)\/(\d+)\/(\d+)\.png$/.exec(route);

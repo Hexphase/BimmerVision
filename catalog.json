@@ -5,28 +5,28 @@
       "id": "bimmervision",
       "kind": "app",
       "title": "BimmerVision",
-      "version": "0.2.149",
+      "version": "0.2.150",
       "description": "Continuous four-camera USB recording for iDrive 7 MGU with Surround View. Includes Google Drive Remote Backup over Wi-Fi, horn-triggered clip protection, and phone/computer playback with recorded telemetry. Back up selected recordings using your phone’s internet and view your saved BimmerVision backups at bimmervision.app. Direct capture performs no BMW Drive Recorder subscription check; a car without an entitlement has not yet been physically tested.",
       "mguHmi": [
         "ID7"
       ],
       "requires": {
-        "bimmervision-recorder": "0.2.130"
+        "bimmervision-recorder": "0.2.136"
       },
       "artifact": {
-        "name": "bimmervision@0.2.149.tgz",
-        "size": 264529,
-        "sha256": "7adf9582fafa8af998b5cae0f2270a3e13e47ae06863434a4d74485799e9ca67",
-        "url": "https://github.com/Hexphase/BimmerVision/releases/download/v0.2.149/bimmervision@0.2.149.tgz"
+        "name": "bimmervision@0.2.150.tgz",
+        "size": 263655,
+        "sha256": "4b46d877a6a784fda6c1df0fceca5b83a88eddc586452ef42b0175bf827fad0b",
+        "url": "https://github.com/Hexphase/BimmerVision/releases/download/v0.2.150/bimmervision@0.2.150.tgz"
       },
-      "icon": "https://github.com/Hexphase/BimmerVision/releases/download/v0.2.149/store-icon.png",
+      "icon": "https://github.com/Hexphase/BimmerVision/releases/download/v0.2.150/store-icon.png",
       "iconSha256": "2699dd3db86fef702d0889c7c6bd7b231bb62490898a257dc41113a48a158836"
     },
     {
       "id": "bimmervision-recorder",
       "kind": "tool",
       "title": "BimmerVision Recorder",
-      "version": "0.2.130",
+      "version": "0.2.136",
       "description": "Required recorder service for BimmerVision. Sets up this car automatically; never includes another car’s credentials.",
       "mguHmi": [
         "ID7"
@@ -37,10 +37,10 @@
         "mgu-uplink": "0.7.12"
       },
       "artifact": {
-        "name": "bimmervision-recorder@0.2.130.tgz",
-        "size": 6303194,
-        "sha256": "b18e9a844b4c41c2406bc178321186dedfe86bb07a7cf006937b553d9e6b2b6a",
-        "url": "https://github.com/Hexphase/BimmerVision/releases/download/v0.2.149/bimmervision-recorder@0.2.130.tgz"
+        "name": "bimmervision-recorder@0.2.136.tgz",
+        "size": 10757751,
+        "sha256": "4bbdd1fb22cb6a36a8e55374c2df68a3959dc585b58430c101414d2977f83210",
+        "url": "https://github.com/Hexphase/BimmerVision/releases/download/v0.2.150/bimmervision-recorder@0.2.136.tgz"
       },
       "optional": true,
       "uninstallable": true

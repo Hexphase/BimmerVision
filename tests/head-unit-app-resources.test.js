@@ -43,20 +43,27 @@ async function main() {
     f.proc(44, 12205, 4096, 330, 5, 20);
     f.proc(45, 12203, 512, 3, 4, 24);
     f.proc(46, 0, 8192, 300, 5, 20);
+    f.proc(48, 13000, 6144, 12, 3, 22);
+    fs.writeFileSync(path.join(f.options.registry, 'road-ahead.json'), JSON.stringify({userId:12223}));
+    f.proc(49, 12223, 4096, 10, 2, 13);
     f.proc(47, 12204, 8192, 300, 5, 20, 'Z');
     var warm = await sampler.sample();
-    assert.deepStrictEqual(warm, {coverage:'mgu-deploy-apps', metricsVersion:2, running:[
+    assert.deepStrictEqual(warm, {coverage:'oap-apps-and-unregistered-uids', metricsVersion:3, running:[
       {app:'bimmervision', processes:1, rssBytesSum:524288, cpuPercent:null},
       {app:'mapapp', processes:2, rssBytesSum:12582912, cpuPercent:null},
-      {app:'music', processes:1, rssBytesSum:4194304, cpuPercent:null}
+      {app:'music', processes:1, rssBytesSum:4194304, cpuPercent:null},
+      {app:'road-ahead', processes:1, rssBytesSum:4194304, cpuPercent:null},
+      {app:'third-party-uid-13000', processes:1, rssBytesSum:6291456, cpuPercent:null}
     ]});
 
     f.system(1100);
+    f.proc(49, 12223, 4096, 20, 2, 13);
     f.proc(42, 12204, 10240, 60, 10, 25);
     f.proc(43, 12204, 3072, 35, 15, 32);
     var usage = (await sampler.sample()).running;
     assert.deepStrictEqual(usage[1], {app:'mapapp', processes:2, rssBytesSum:13631488, cpuPercent:40});
     assert.strictEqual(usage[2].cpuPercent, 0);
+    assert.strictEqual(usage.find(row=>row.app==='road-ahead').cpuPercent,10);
     assert(!JSON.stringify(usage).includes('SensitiveName'));
 
     f.system(1200);
@@ -105,9 +112,11 @@ async function checkSession(f) {
     var file = fs.readdirSync(directory)[0];
     var rows = fs.readFileSync(path.join(directory,file), 'utf8').trim().split('\n').map(JSON.parse);
     var sample = rows.find(function(row){return row.event==='running-apps';});
-    assert.strictEqual(sample.data.metricsVersion, 2);
+    assert.strictEqual(sample.data.metricsVersion, 3);
     assert.strictEqual(sample.data.running[0].app, 'bimmervision');
     assert.strictEqual(sample.data.running[0].cpuPercent, null);
+    var health = rows.find(function(row){return row.event==='health';});
+    assert.ok(health.data.analysis);
     now += 5000;
     session.observe({recordingEnabled:true});
     assert.strictEqual(session.appWork, null);

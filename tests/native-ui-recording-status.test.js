@@ -3,7 +3,7 @@ const test = require("node:test"),
   assert = require("node:assert/strict");
 const { UI } = require("../idrive/src/native-ui");
 function screen(desk, continuous) {
-  const labels = {},
+  const labels = {}, progress = {},
     intent = { continuous };
   const ui = new UI({
     recording: {
@@ -17,12 +17,14 @@ function screen(desk, continuous) {
         setValue: async (row, column, value) => {
           labels[name] = value;
         },
+        setProgress: async value => { progress[name] = value; },
+        setVisible: async value => { progress[name + ".visible"] = value; },
       }),
     },
     nowMs: () => 0,
   });
   ui.visible = true;
-  return { ui, labels, intent };
+  return { ui, labels, intent, progress };
 }
 const drive = { name: "USB", used: 1024, free: 2048, total: 3072 };
 test("home exposes Remote Backup and keeps remote-full warning separate from recorder status", async () => {
@@ -272,6 +274,11 @@ test("home separates capacity, capture, USB writes and active backup",async()=>{
  assert.match(s.labels.HOME_STATUS,/Do not disconnect - Writing to USB/);
  assert.match(s.labels.HOME_STATUS,/Remote Backup uploading/);
 });
+test("home shows the diagnostic contention summary when resource logging detects it",async()=>{
+ const s=screen({drive,state:"Recording",activeId:"x",diagnosticSummary:{likelyCause:"combined-head-unit-and-usb-pressure",queuePercent:62.5}},true);
+ await s.ui.render();
+ assert.match(s.labels.RECORDING_ALERT_PREVIEW,/CPU \+ USB write pressure.*62\.5%/);
+});
 test("USB help can be opened without a drive and returns to USB storage",async()=>{
  const s=screen({drives:[]},false);
  s.ui.page="usb";s.ui.nativePage="USB_STORAGE";
@@ -305,6 +312,15 @@ test("speed action immediately opens feedback and shows only the matching result
  desk.usbSpeedTest={id:s.intent.usbSpeedTest.id,result:"headroom",mbps:22.8,worstFlushMs:158};
  await s.ui.render();assert.match(s.labels.USB_STATUS,/22.8 MB\/s/);
  await s.ui.back();assert.equal(s.ui.page,"usb");
+});
+test("USB speed screen shows the live 90-second progress bar",async()=>{
+ const s=screen({drive,volumeToken:"one",testingSpeed:true,speedTestProgress:{progress:0.42,elapsedUs:37800000,durationUs:90000000}},false);
+ s.ui.page="usb";s.ui.nativePage="USB_STORAGE";await s.ui.render();
+ assert.match(s.labels.USB_STATUS,/42%/);
+ assert.equal(s.progress.USB_SPEED_PROGRESS,0.42);
+ assert.equal(s.progress["USB_SPEED_PROGRESS.visible"],true);
+ await s.ui.press("HOME_RIGHT",true);
+ assert.equal(s.progress["USB_SPEED_PROGRESS.visible"],false);
 });
 
 test("all USB help rows exist in the iDrive layout and include port troubleshooting",async()=>{

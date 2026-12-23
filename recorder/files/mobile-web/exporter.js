@@ -603,7 +603,9 @@ class ClipExporter {
           if(Date.now()-lastAdvance>=operation.timeoutMs)throw new Error('The source video stopped advancing. No incomplete export was saved. Please retry.');
           if (curTime !== lastRenderedTime) {
             lastRenderedTime = curTime;lastAdvance=Date.now();
-            if (player._nativePairs && player._nativePairs.length >= 2) {
+            if (player._localSamples) {
+              player._renderCameraFrames(curTime);
+            } else if (player._nativePairs && player._nativePairs.length >= 2) {
               player._nativePairs[0].getContext('2d').drawImage(nativeVideo, 0, 0, 1280, 480, 0, 0, 1280, 480);
               player._nativePairs[1].getContext('2d').drawImage(nativeVideo, 0, 480, 1280, 480, 0, 0, 1280, 480);
               const p0FrNative = ExportCameraStore.at(mapping, curTime).phase0 !== 'leftRight';
@@ -1169,9 +1171,7 @@ class ClipExporter {
         }
         ctx.stroke();ctx.restore();
         ctx.save();ctx.fillStyle=color;ctx.font='bold 10px -apple-system, BlinkMacSystemFont, sans-serif';
-        const label=kind==='brake' ? (telem.brakeStage==null?'BRAKE':'BRAKE L'+telem.brakeStage) :
-          (telem.acceleratorPositionPct==null?'GAS':'GAS '+Math.round(telem.acceleratorPositionPct)+'%');
-        ctx.textAlign='center';ctx.fillText(label,px+26,centerY+30,54);ctx.restore();
+        ctx.fillText(kind==='brake'?'BRAKE':'GAS',px+(kind==='brake'?9:16),centerY+30);ctx.restore();
       };
       if(ov.brake){pedal('brake',Boolean(telem.brakePressed));px+=58;}
       if(ov.gas)pedal('gas',Boolean(telem.gasPressed||(telem.acceleratorPercent??0)>5));

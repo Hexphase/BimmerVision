@@ -188,7 +188,7 @@ class BimmerVisionPlayer {
 
   cancelLoad() {
     ++this._clipEpoch; ++this._decoderEpoch;
-    this.drivingView?.reset();
+    this.roadPreparation=null;this.playIntent=null;this.drivingView?.reset();
     this._updateInstruments({});
     this.pause();
     this._speedLimitAbort?.abort(); this._speedLimitAbort=null; this._speedLimitPending=null;
@@ -197,6 +197,8 @@ class BimmerVisionPlayer {
     if (this.decoder && this.decoder.state !== 'closed') this.decoder.close();
     this.decoder = null;
     if (this._nativeVideo) { this._nativeVideo.pause(); this._nativeVideo.removeAttribute('src'); this._nativeVideo.load(); this._nativeVideo.remove(); this._nativeVideo = null; }
+    this._localSamples = null;
+    this._seekPair = null;
     this._clearFrameCache(); this.lastFrFrame = null; this.lastLrFrame = null;
     if (this._nativeMediaUrl) { URL.revokeObjectURL(this._nativeMediaUrl); this._nativeMediaUrl=null;this._nativeBlob=null; }
     this.streamPromise=null; this.streamComplete=false;
@@ -306,7 +308,7 @@ class BimmerVisionPlayer {
     this.cameraMapping = this._loadCameraMapping(this.activeClipId);
     this._updateScrubber();
     if (this.nativeAvailable) return this._loadNative(manifest, epoch, signal);
-    if (typeof VideoDecoder === 'undefined') throw new Error('This browser does not support the video decoder needed for these recordings. Open this page in a current Chrome, Edge or Safari browser with WebCodecs support.');
+    const localPlayback = typeof VideoDecoder === 'undefined';
     this.assembler = new RtpH264Assembler({startMonotonicUs: manifest.startMonotonicUs, recoveryInfo: manifest.recoveryInfo});
     const assembler = this.assembler;
     let released=0;
@@ -326,12 +328,19 @@ class BimmerVisionPlayer {
       while(released<assembler.accessUnits.length) assembler.accessUnits[released++].data=null;
       if (!this.accessUnits.length) throw new Error('No usable video frames in this recording.');
       this.streamComplete=true;
-      this.drivingView?.load(parser,manifest);
+      this.roadPreparation=this.drivingView?.load(parser,manifest);
       this._setState('loading','Preparing camera frames…');
+      if (localPlayback) return;
       this._initDecoder(); this._decodeAhead();
       if(this.liveMap)this.liveMap.setTrack(parser.getRouteSeries(manifest.startMonotonicUs));
     });
     await this.streamPromise;
+    if (localPlayback) {
+      this._localSamples = BVLocalPreview.mux(assembler, this.duration);
+      this._nativeBlob = this._localSamples.blob;
+      this.nativeInfo = {firstCompleteFrameTime:this._localSamples.times[1] || 0};
+      return this._openVideo(manifest, epoch, signal);
+    }
     const start = performance.now();
     while (!this._hasFramesAt(0)) {
       if (signal.aborted || epoch !== this._clipEpoch) throw new DOMException('Cancelled','AbortError');
@@ -354,10 +363,14 @@ class BimmerVisionPlayer {
     await this.streamPromise;
     if(signal.aborted || epoch!==this._clipEpoch) throw new DOMException('Cancelled','AbortError');
     this._nativeBlob=new Blob(parts,{type:'video/mp4'});
-    this._nativeMediaUrl=URL.createObjectURL(this._nativeBlob);
     this._setState('loading','Preparing camera frames…');
     this.parser = new StreamingBvrParser({}); this.parser.telemetryRecords = info.telemetry || [];
     this.assembler = null; this.accessUnits = [];
+    return this._openVideo(manifest, epoch, signal);
+  }
+
+  async _openVideo(manifest, epoch, signal) {
+    this._nativeMediaUrl=URL.createObjectURL(this._nativeBlob);
     const video = document.createElement('video'); this._nativeVideo = video;
     video.muted = true; video.playsInline = true; video.preload = 'auto';
     video.setAttribute('playsinline',''); video.setAttribute('aria-hidden','true');
@@ -367,7 +380,21 @@ class BimmerVisionPlayer {
     const live = () => epoch === this._clipEpoch && !signal.aborted;
     video.addEventListener('waiting', () => { if (live()) this._setState('buffering','Buffering video…'); });
     video.addEventListener('seeking', () => { if (live()) this._setState('buffering','Seeking…'); });
-    video.addEventListener('seeked', () => { if (live()) { this.currentTime = video.currentTime; this._renderNativeFrame(); this._updateScrubber(); this._updateTelemetryHud(); this._setState(this.isPlaying ? 'playing' : 'paused'); } });
+    video.addEventListener('seeked', () => {
+      if (!live() || video.seeking) return;
+      if (this._localSamples) {
+        this._localSamples.capture(this, video.currentTime);
+        if (this._seekPair != null) {
+          const target = this._seekPair;
+          this._seekPair = null;
+          video.currentTime = target;
+          return;
+        }
+      }
+      this.currentTime = video.currentTime;
+      this._renderNativeFrame(); this._updateScrubber(); this._updateTelemetryHud();
+      this._setState(this.isPlaying ? 'playing' : 'paused');
+    });
     video.addEventListener('playing', () => { if (live()) this._setState('playing'); });
     video.addEventListener('ended', () => { if (live()) { this.currentTime=this.duration; this.pause(); this._updateScrubber(); this._setState('ended'); this.onEnded?.(); } });
     video.addEventListener('error', () => { if (live()) this._fail(new Error('The browser could not play this video preview. Please retry.')); });
@@ -381,13 +408,24 @@ class BimmerVisionPlayer {
     if (!live()) throw new DOMException('Cancelled','AbortError');
     this.duration = Number.isFinite(video.duration) ? video.duration : this.duration;
     this.streamComplete = true;
-    this.drivingView?.loadSource(this.bvrUrl,manifest);
+    if (this._localSamples) {
+      const presented = (_, frame) => {
+        if (!live()) return;
+        if (!video.seeking && !video.paused) this._localSamples.capture(this, frame.mediaTime);
+        video.requestVideoFrameCallback(presented);
+      };
+      video.addEventListener('play', () => {
+        if (live()) video.requestVideoFrameCallback(presented);
+      }, {once:true});
+      await this.seekAndWait(0);
+    } else this.roadPreparation=this.drivingView?.loadSource(this.bvrUrl,manifest);
     if (this.liveMap) this.liveMap.setTrack(this.parser.getRouteSeries(manifest.startMonotonicUs));
     this._renderNativeFrame(); this._updateScrubber(); this._updateTelemetryHud(); this._setState('paused');
   }
 
   _renderNativeFrame() {
     const v=this._nativeVideo; if (!v || v.readyState < 2) return false;
+    if (this._localSamples) return !v.seeking && this._seekPair == null && this._renderCameraFrames(this.currentTime);
     this._nativePairs.forEach((c,i) => c.getContext('2d').drawImage(v,0,i*480,1280,480,0,0,1280,480));
     const mapping = PlayerCameraStore.at(this.cameraMapping, this.currentTime);
     const p0Fr = mapping.phase0 !== 'leftRight';
@@ -395,7 +433,7 @@ class BimmerVisionPlayer {
     this._drawToCanvas(this.lastFrFrame,this.lastLrFrame,mapping); this.liveMap?.setTime(this.currentTime); return true;
   }
 
-  _clearFrameCache() { this.decodedFrames.forEach(b => { try { b.close(); } catch (_) {} }); this.decodedFrames.clear(); }
+  _clearFrameCache() { this.decodedFrames.forEach(b => { try { b.close?.(); } catch (_) {} }); this.decodedFrames.clear(); }
   _evictFrames() {
     for (const [i,b] of this.decodedFrames) {
       if (i < this.currentAuIndex-6 || i > this.currentAuIndex+32) {
@@ -451,6 +489,13 @@ class BimmerVisionPlayer {
   }
   async play({restartAtEnd=true} = {}) {
     if (this.isPlaying || !this.manifest || !this.streamComplete || this.loadError) return;
+    if(this.roadPreparation){
+      const epoch=this._clipEpoch,pending=this.roadPreparation,request={};
+      this.playIntent=request;
+      try{await pending}catch(_){} // A missing road view must not disable the cameras.
+      if(this._clipEpoch!==epoch||this.playIntent!==request||this.isPlaying||this.loadError)return;
+      this.roadPreparation=null;this.playIntent=null;
+    }
     if (restartAtEnd && this.currentTime >= this.duration-0.05) this.seek(0);
     if (this._nativeVideo) {
       try { await this._nativeVideo.play(); } catch (_) { this._setState('paused','Ready. Tap Play to start video.'); return; }
@@ -460,7 +505,7 @@ class BimmerVisionPlayer {
     this._setState('playing'); this._tick();
   }
   pause() {
-    this.isPlaying=false; this._nativeVideo?.pause();
+    this.playIntent=null;this.isPlaying=false; this._nativeVideo?.pause();
     if(this.rafId) cancelAnimationFrame(this.rafId); this.rafId=null;
     if(this.hud.playBtn) {this.hud.playBtn.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><polygon points="5,3 19,12 5,21"/></svg>';this.hud.playBtn.setAttribute('aria-label','Play');}
     if(this.playbackState !== 'loading' && this.playbackState !== 'error') this._setState('paused');
@@ -468,7 +513,19 @@ class BimmerVisionPlayer {
   togglePlay() { if(this.isPlaying) this.pause(); else this.play(); }
   seek(seconds) {
     this.currentTime=Math.max(0,Math.min(this.duration,Number(seconds)||0)); this.lastFrameWallTime=performance.now();
-    if(this._nativeVideo) {this._nativeVideo.currentTime=this.currentTime; this._setState('buffering','Seeking…');}
+    if(this._nativeVideo) {
+      let target = this.currentTime;
+      if (this._localSamples) {
+        this._clearFrameCache();
+        this.lastFrFrame = this.lastLrFrame = null;
+        const times = this._localSamples.times;
+        const index = this._localSamples.indexAt(target);
+        // Decode the previous phase as well when scrubbing a paused clip.
+        this._seekPair = index > 0 && !this.isPlaying ? target : null;
+        if (this._seekPair != null) target = (times[index-1] + times[index]) / 2;
+      }
+      this._nativeVideo.currentTime=target; this._setState('buffering','Seeking…');
+    }
     else if(this.accessUnits.length) {
       if (this.cameraMapping?.changes?.length) this.lastFrFrame = this.lastLrFrame = null;
       this.currentAuIndex=this._indexAt(this.currentTime);
@@ -505,7 +562,7 @@ class BimmerVisionPlayer {
   }
   step(direction) {this.pause();this.seek(this.currentTime+direction/30);}
   calibrationFrameTime(time, direction = 0) {
-    if (this._nativeVideo) {
+    if (this._nativeVideo && !this._localSamples) {
       const frame = Math.floor(time * 30 + 1e-7) + direction;
       const first = this.nativeInfo?.firstCompleteFrameTime ?? 0;
       const last = Math.max(first, (Math.ceil(this.duration * 30) - 1) / 30);
@@ -527,6 +584,7 @@ class BimmerVisionPlayer {
 
   setDrivingView(view) {
     this.drivingView=view;
+    view.seekReplay=t=>{this.pause();this.seek(t)};
     view.speedUnit=()=>this.speedUnit;
   }
 
@@ -545,6 +603,9 @@ class BimmerVisionPlayer {
   }
   _renderFrameAtTime(time) {
     if(this._nativeVideo) return this._renderNativeFrame();
+    return this._renderCameraFrames(time);
+  }
+  _renderCameraFrames(time) {
     if(!this.accessUnits.length) return false;
     const index=this._indexAt(time);
     const view=this.parser?.getCameraViewAtTime(time,this.manifest?.startMonotonicUs) || null;
@@ -698,7 +759,7 @@ class BimmerVisionPlayer {
    * Helper for Camera Identity dialog: returns current raw source frame
    */
   getCurrentRawFrame(phase = 0,time=this.currentTime) {
-    if (this._nativeVideo) {
+    if (this._nativeVideo && !this._localSamples) {
       const idx = phase === 1 ? 1 : 0;
       const bitmap = (this._nativePairs && this._nativePairs[idx]) || this.lastFrFrame || this.lastLrFrame;
       return {

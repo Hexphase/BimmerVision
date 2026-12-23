@@ -405,13 +405,6 @@ body[data-screen="playback"] #sourceAccessNotice {display:none}
   }
   #viewPlayback .playback-actions {margin:0 12px 12px}
 }
-html:has(body[data-screen="playback"]),
-body.mobile-redesign[data-screen="playback"] {
-  overflow:hidden;
-  overscroll-behavior-y:none
-}
-body[data-screen="playback"] #viewPlayback {touch-action:pan-x pinch-zoom}
-
 /* Budget the two visual areas from the space left by the controls. */
 @media(max-width:999px) {
   body[data-screen="playback"] .app-shell {
@@ -504,7 +497,7 @@ body[data-screen="playback"] .app-header {grid-template-columns:56px minmax(0,1f
 #viewPlayback #drivingViewPanel .driving-angle[aria-pressed="true"] {color:#84c5ff;background:#263545}
 
 #viewPlayback #timelinePreview {
-  grid-area:timeline;min-width:0;min-height:0;overflow:hidden;
+  grid-area:timeline;min-width:0;min-height:0;overflow:auto;
   background:var(--playback-toolbar,#242627)
 }
 #timelinePreview #driveTimeline {
@@ -583,20 +576,18 @@ body[data-screen="playback"] .app-header {grid-template-columns:56px minmax(0,1f
 
 .driving-stage {container-type:size}
 .vehicle-indicators:not([hidden]) {
-  position:absolute;left:5px;top:50%;transform:translateY(-50%);pointer-events:none;
-  display:grid;justify-items:center;align-items:center;width:64px;
-  grid-template-rows:28px 24px 18px 18px;gap:12px;
-  color:#f6f3f0;text-align:center;text-shadow:0 1px 3px #101216;
+  display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;margin-top:7px;
+  color:#f6f3f0;text-shadow:0 1px 3px #101216;
 }
 .vehicle-indicators .gear {font:500 25px/1 system-ui}
-.vehicle-indicators .drive-mode {font:700 10px/12px system-ui;letter-spacing:.3px;text-transform:uppercase;max-width:64px;overflow:hidden;overflow-wrap:anywhere;max-height:24px}
-.vehicle-indicators svg {width:23px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;visibility:hidden}
+.vehicle-indicators .drive-mode {font:700 10px/1.2 system-ui;letter-spacing:.3px;text-transform:uppercase}
+.vehicle-indicators span:empty,.vehicle-indicators svg {display:none}
+.vehicle-indicators svg {width:23px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}
 .vehicle-indicators .low-beams {color:#3be0a6}
 .vehicle-indicators .high-beams {color:#4dabff}
-.vehicle-indicators.low-on .low-beams,.vehicle-indicators.high-on .high-beams {visibility:visible}
-@container (max-height:190px) {
-  .vehicle-indicators:not([hidden]) {top:calc(50% + 12px);gap:5px;transform:translateY(-50%) scale(.85);transform-origin:left center}
-}
-@container (max-height:125px) {
-  .vehicle-indicators:not([hidden]) {transform:translateY(-50%) scale(.63)}
+.vehicle-indicators.low-on .low-beams,.vehicle-indicators.high-on .high-beams {display:block}
+@container (max-height:320px) or (max-width:380px) {
+  .vehicle-indicators:not([hidden]) {gap:3px 7px;margin-top:4px}
+  .vehicle-indicators .gear {font-size:20px}
+  .vehicle-indicators svg {width:19px;height:15px}
 }

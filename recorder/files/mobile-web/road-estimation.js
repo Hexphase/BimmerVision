@@ -197,13 +197,14 @@ const markingStyles = {
 
 // Integrate the camera clothoid in its own coordinates for the measured length.
 // The style codes describe markings separately from curbs and other edges.
-export function sampleRecordedBoundary(line) {
+export function sampleRecordedBoundary(line, distance=0) {
   const [, x, y, headingDegrees, curvature, curvatureChange, length, type] = line;
   const marking = markingStyles[type];
   const points = [{x, y, s: 0, angle: headingDegrees * Math.PI / 180}];
   const end = Math.min(110, length);
   for (let s = 0; s < end;) {
-    const phase = marking?.period ? s % marking.period : 0;
+    let phase = marking?.period ? ((s+distance)%marking.period+marking.period)%marking.period : 0;
+    if(marking?.period && phase>marking.period-1e-6)phase=0;
     const painted = !marking?.period || phase < marking.painted - 1e-6;
     const step = Math.min(0.75, end - s, marking?.period
       ? (painted ? marking.painted : marking.period) - phase

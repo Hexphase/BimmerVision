@@ -97,7 +97,7 @@ test("native backup and drive screens belong to the home entry navigation tree",
 });
 test("drive progress uses the validated SDK default instead of an offset media template",()=>{
  const xml=fs.readFileSync(path.join(__dirname,"../idrive/rhmiData/uiDescriptions/ID7/application.xml"),"utf8");
- const bars=[...xml.matchAll(/<component[^>]*type="progressBar"[^>]*>/g)];assert.equal(bars.length,5);
+ const bars=[...xml.matchAll(/<component[^>]*type="progressBar"[^>]*>/g)];assert.equal(bars.length,6);
  for(const [bar] of bars)assert.doesNotMatch(bar,/widget=/);
 });
 test("single-line drive headings do not reserve three native rows above their progress bar",()=>{

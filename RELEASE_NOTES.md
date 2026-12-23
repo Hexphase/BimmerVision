@@ -1,3 +1,14 @@
+# iDrive 7 player and recording diagnostics 0.2.150
+
+Install **BimmerVision 0.2.150** with **recorder 0.2.136** on iDrive 7 while parked. The USB ZIP includes installation instructions and optional [Diagnostics 0.2.15](https://github.com/Hexphase/BimmerVision/releases/tag/diagnostics-v0.2.15). iDrive 8 is unchanged.
+
+- **Car-hosted player** — Browse drives, filter locked recordings and use the updated camera calibration and Driving View controls. Supported browsers can play recordings over the car’s local HTTP connection without internet access. Online map layers still need internet access.
+- **Update notices** — Home and Drives show a dismissible card when a newer app release is available. Playback stays clear. The check uses the installed iDrive app version. Touch navigation no longer leaves a blue outline around headings and back buttons.
+- **USB and CPU diagnostics (#15)** — The USB speed test runs for 90 seconds with a live progress bar. The recorder logs CPU and memory use for accessible apps and tools alongside write queue depth and storage delays. iDrive shows the likely source of slowdowns.
+- **Camera recovery (#9)** — If a recognized parking or panoramic view persists in Drive above 50 km/h or beyond 250 metres of estimated travel, the recorder can request the four-camera view up to three times. Retries stop if the gear or camera view changes or telemetry goes stale. The recorder checks for confirmation from the camera.
+
+Camera recovery was tested with recorded data and simulated responses. Confirmation on affected cars is still pending. This update cannot recover camera views missing from existing clips.
+
 # iDrive 7 camera recovery 0.2.149
 
 Install with recorder 0.2.130. Optional Diagnostics 0.2.15 shows the estimated forward distance, which threshold triggered a check, and the camera state after reconnecting.

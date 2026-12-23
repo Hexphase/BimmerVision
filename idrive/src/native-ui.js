@@ -481,7 +481,11 @@ function speedVerdict(test) {
 }
 function speedTestStatus(desk) {
   var test = desk.usbSpeedTest;
-  if (desk.testingSpeed) return "Testing USB speed · Do not disconnect";
+  if (desk.testingSpeed) {
+    var progress=desk.speedTestProgress&&Number.isFinite(desk.speedTestProgress.progress) ?
+      Math.round(Math.max(0,Math.min(1,desk.speedTestProgress.progress))*100) : 0;
+    return "Testing USB speed · "+progress+"% · Do not disconnect";
+  }
   if (!test) return "";
   if (test.error) return test.error;
   return speedVerdict(test) + " · " + test.mbps + " MB/s\nLongest flush: " + (test.worstFlushMs/1000).toFixed(1) + " s";
@@ -642,13 +646,17 @@ UI.prototype.renderPage = async function () {
       desk.deleting ? "Do not disconnect - Deleting recordings" :
       (desk.writeInProgress === true || desk.writeInProgress === undefined && videoWriting) ? writingMessage :
       desk.safeToRemove === false || desk.error ? "USB error - Safe removal not confirmed" : "Safe to Remove";
+    var analysis=desk.diagnosticSummary||{},diagnosticLine=analysis.likelyCause === "combined-head-unit-and-usb-pressure" ? "Diagnostic: CPU + USB write pressure" :
+      analysis.likelyCause === "head-unit-cpu-pressure" ? "Diagnostic: head-unit CPU pressure" :
+      analysis.likelyCause === "usb-write-pressure" ? "Diagnostic: USB write pressure" : "";
+    if(diagnosticLine&&Number.isFinite(analysis.queuePercent))diagnosticLine+=" · write queue "+analysis.queuePercent+"%";
     var backupLine = backupActivity(desk.backup);
-    labels.HOME_STATUS = [storageLine,captureLine,activityLine,backupLine].filter(Boolean).join("\n");
+    labels.HOME_STATUS = [storageLine,captureLine,activityLine,diagnosticLine,backupLine].filter(Boolean).join("\n");
     const tr = desk.transfer || {}, download = tr.viewerTraffic || tr.download, backup = desk.backup;
     const activeDownload = download && !download.complete && download.endedAtMs == null;
     const phoneStatus = tr.phoneConnected ? "BimmerVision app connected" : tr.browserConnected || desk.tailscale && desk.tailscale.browserConnected ? "Browser connected" : "No phone connected";
     const saved = Array.isArray(desk.savedPhones) ? desk.savedPhones.length : null;
-    const alerts = Array.from(new Set([desk.error,desk.storageWarning,desk.resourceWarning,this.message].filter(Boolean)));
+    const alerts = Array.from(new Set([desk.error,desk.storageWarning,diagnosticLine,desk.resourceWarning,this.message].filter(Boolean)));
     const freeSpace = drive ? bytes(drive.free) + " free on USB" : storageLine;
     const count = drive && Number.isInteger(desk.recordingCount) ? desk.recordingCount + " recordings" : "Recording count unavailable";
     const appConnected = tr.phoneConnected === true;
@@ -708,7 +716,7 @@ UI.prototype.renderPage = async function () {
   } else if (this.page === "usb-speed") {
     var result=desk.usbSpeedTest;
     labels.HOME_STATUS=!drive||desk.volumeToken!==this.speedVolume?"USB drive changed. Test this drive from USB storage.":
-      desk.testingSpeed?"Testing USB speed · Keep drive connected":
+      desk.testingSpeed?speedTestStatus(desk):
       this.message || (result&&result.id===this.speedId ?
         result.error || (speedVerdict(result)+"\n"+result.mbps+" MB/s") :
         this.nowMs()-this.speedStarted>20000?"Waiting for recorder response":"Starting drive speed test…");
@@ -716,7 +724,7 @@ UI.prototype.renderPage = async function () {
       {
         labels.HOME_INFO1="Longest flush "+result.worstFlushMs+" ms · target under 2 seconds.";
         labels.HOME_INFO2="Recommended sustained write speed: 10 MB/s or higher.";
-        labels.HOME_INFO3=result.result==="headroom"?"Short test passed. Check your next four-camera recording.":"Try another USB data port, then compare with a different drive.";
+        labels.HOME_INFO3=result.result==="headroom"?"Test passed. Check your next four-camera recording.":"Try another USB data port, then compare with a different drive.";
       }
     labels.HOME_AUTO="Back";
   } else if (this.page === "usb-help") {
@@ -759,7 +767,7 @@ UI.prototype.renderPage = async function () {
     if(drive) labels.HOME_DELETE="Erase all unlocked recordings…";
     if(drive) labels.HOME_STATUS+="\n"+(desk.recordingCount==null?"":desk.recordingCount+" recordings · ")+(desk.lockedRecordingCount==null?"Locked count unavailable · ":desk.lockedRecordingCount+" locked · ")+(desk.deleting?"Do not disconnect - Deleting recordings":desk.writeInProgress?writingMessage:desk.safeToRemove===false||desk.error?"USB error - Safe removal not confirmed":"Safe to Remove");
     if (drives.length > 2) labels.HOME_REAR = "Next drives";
-    if (drive) labels.HOME_LEFT = "Test Drive Speed";
+    if (drive) labels.HOME_LEFT = desk.testingSpeed ? speedTestStatus(desk) : "Test Drive Speed · 90 seconds";
     if(drive){
       var filesystem = drive.filesystem === "exfat" || drive.filesystem === "texfat" ? "exFAT" : drive.filesystem;
       var link = drive.linkSpeedMbps ? drive.linkSpeedMbps + " Mb/s link" : "";
@@ -930,6 +938,12 @@ UI.prototype.renderPage = async function () {
     if(name === "HOME_DELETE" && c && c.setEnabled) await c.setEnabled(!!drive && !desk.deleting);
     if (name === "HOME_QR" && c && c.setVisible)
       await c.setVisible(this.page === "connect" && transfer.on === true && !!(this.localWifi?transfer.localUrl:transfer.url) && this.nativeQr === true);
+  }
+  if(this.nativePage==="USB_STORAGE"){
+    var progressBar=this.component("USB_SPEED_PROGRESS"),sample=desk.speedTestProgress||{};
+    var visible=(this.page==="usb"||this.page==="usb-speed"&&desk.volumeToken===this.speedVolume)&&!!drive&&desk.testingSpeed===true&&Number.isFinite(sample.progress);
+    if(progressBar&&progressBar.setVisible)await progressBar.setVisible(visible);
+    if(visible&&progressBar&&progressBar.setProgress)await progressBar.setProgress(Math.max(0,Math.min(1,sample.progress)));
   }
 };
 UI.prototype.publishQr = async function (url,componentName,resourceName) {

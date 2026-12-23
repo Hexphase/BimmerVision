@@ -10,6 +10,19 @@ var METRICS=['packets','writtenVideoPackets','queueLimit','videoPackets','videoB
 function text(v){return typeof v==='string'?v.slice(0,512):null;}
 function numbers(input,keys){var out={};input=input||{};keys.forEach(function(k){var v=input[k];if(typeof v==='number'&&Number.isFinite(v))out[k]=v;});return out;}
 function transition(status){return {state:text(status.state),error:text(status.error),storageWarning:text(status.storageWarning),recordingEnabled:status.recordingEnabled===true,recordingActive:!!status.activeId,deleting:status.deleting===true};}
+function correlate(resourceWarning,metrics){
+ metrics=metrics||{};
+ var limit=Number.isFinite(metrics.queueLimit)&&metrics.queueLimit>0?metrics.queueLimit:null;
+ var queued=Number.isFinite(metrics.queuedBytes)&&metrics.queuedBytes>=0?metrics.queuedBytes:null;
+ var queuePercent=limit&&queued!==null?Math.round(Math.min(1000,queued/limit*1000))/10:null;
+ var writePressure=queuePercent!==null&&queuePercent>=50||
+  Number.isFinite(metrics.maxWriteUs)&&metrics.maxWriteUs>=1000000||
+  Number.isFinite(metrics.maxSyncUs)&&metrics.maxSyncUs>=2000000||
+  Number.isFinite(metrics.writeErrors)&&metrics.writeErrors>0;
+ var cpuPressure=typeof resourceWarning==='string'&&resourceWarning.indexOf('Head unit CPU busy')===0;
+ var likelyCause=cpuPressure&&writePressure?'combined-head-unit-and-usb-pressure':cpuPressure?'head-unit-cpu-pressure':writePressure?'usb-write-pressure':'none-detected';
+ return {cpuPressure:cpuPressure,writePressure:writePressure,queuePercent:queuePercent,likelyCause:likelyCause};
+}
 // Sample only for a due health record. Counters are cumulative, with explicit
 // units so successive samples can derive CPU usage without guessing core count.
 function resources(){
@@ -32,7 +45,7 @@ function resources(){
  }
  if(unavailable.length)result.unavailable=unavailable;return result;
 }
-function DiagnosticSession(options){var o=options||{};this.now=o.nowMs||Date.now;this.enabled=o.enabled===true;this.targetMount=null;this.targetGuard=null;this.logger=null;this.mount=null;this.detaching=null;this.signature=null;this.lastTransition=-Infinity;this.lastHealth=-Infinity;this.lastEvent=-Infinity;this.eventWindow=0;this.closed=false;this.flushTimer=null;this.backgroundFlush=null;this.lastFlush=-Infinity;this.lastApps=-Infinity;this.appResources=o.appResources;this.appSampler=null;this.appWork=null;this.pressure=new headUnit.Pressure();this.resourceWarning="";this.lastResourceSample=-Infinity;}
+function DiagnosticSession(options){var o=options||{};this.now=o.nowMs||Date.now;this.enabled=o.enabled===true;this.targetMount=null;this.targetGuard=null;this.logger=null;this.mount=null;this.detaching=null;this.signature=null;this.lastTransition=-Infinity;this.lastHealth=-Infinity;this.lastEvent=-Infinity;this.eventWindow=0;this.closed=false;this.flushTimer=null;this.backgroundFlush=null;this.lastFlush=-Infinity;this.lastApps=-Infinity;this.appResources=o.appResources;this.appSampler=null;this.appWork=null;this.pressure=new headUnit.Pressure();this.resourceWarning="";this.lastResourceSample=-Infinity;this.lastAnalysis=correlate('',{});}
 DiagnosticSession.prototype.startLogger=function(){
  if(!this.enabled||this.closed||this.detaching||this.logger||!this.targetMount)return;
  var self=this,guard=this.targetGuard;this.mount=this.targetMount;
@@ -65,8 +78,9 @@ DiagnosticSession.prototype.observe=function(status){
   if(signature!==this.signature&&now-this.lastTransition>=1000){if(this.logger.log('state',state)){this.signature=signature;this.lastTransition=now;}}
   if(now-this.lastHealth>=5000){
    this.lastHealth=now; // Bound sampling attempts even when the log queue is full.
-   var sample=this.sample;
-   if(this.logger.log('health',{state:state,resourceWarning:this.resourceWarning,resources:sample,metrics:numbers(status.metrics,METRICS),recordingCount:typeof status.recordingCount==='number'?status.recordingCount:null})){health=true;}
+   var sample=this.sample,metrics=numbers(status.metrics,METRICS);
+   this.lastAnalysis=correlate(this.resourceWarning,metrics);
+   if(this.logger.log('health',{state:state,resourceWarning:this.resourceWarning,resources:sample,metrics:metrics,analysis:this.lastAnalysis,recordingCount:typeof status.recordingCount==='number'?status.recordingCount:null})){health=true;}
   }
   if(health){
    this.scheduleApps(now);
@@ -112,7 +126,7 @@ DiagnosticSession.prototype.support=function(name,data){
  if(!this.enabled||!this.logger||this.detaching||this.closed)return false;
  return this.logger.log(name,data);
 };
-DiagnosticSession.prototype.info=function(){var info=this.logger?this.logger.info():{bytes:0,writing:false,pendingDurability:false,dirty:false,syncing:false,queuedBytes:0,dropped:0,error:null};return Object.assign({enabled:this.enabled,attached:!!this.logger&&!this.logger.disabled,closing:!!this.detaching},info);};
+DiagnosticSession.prototype.info=function(){var info=this.logger?this.logger.info():{bytes:0,writing:false,pendingDurability:false,dirty:false,syncing:false,queuedBytes:0,dropped:0,error:null};return Object.assign({enabled:this.enabled,attached:!!this.logger&&!this.logger.disabled,closing:!!this.detaching,analysis:this.lastAnalysis},info);};
 DiagnosticSession.prototype.flush=async function(){try{if(!this.enabled){if(this.detaching)await this.detaching;return;}if(this.flushTimer){clearImmediate(this.flushTimer);this.flushTimer=null;}if(this.detaching)await this.detaching;else{if(this.backgroundFlush)await this.backgroundFlush;if(this.logger)await this.logger.flush();}}catch(ignore){}};
 DiagnosticSession.prototype.detach=function(reason){
  this.targetMount=null;this.targetGuard=null;if(this.detaching)return this.detaching;if(this.flushTimer){clearImmediate(this.flushTimer);this.flushTimer=null;}if(!this.logger)return Promise.resolve();var self=this,logger=this.logger;
@@ -120,4 +134,4 @@ DiagnosticSession.prototype.detach=function(reason){
  this.detaching=Promise.all([logger.close(),this.backgroundFlush]).catch(function(){}).then(function(){if(self.logger===logger){self.logger=null;self.mount=null;}self.detaching=null;});return this.detaching;
 };
 DiagnosticSession.prototype.close=async function(){this.closed=true;await this.detach('shutdown');};
-module.exports={DiagnosticSession:DiagnosticSession};
+module.exports={DiagnosticSession:DiagnosticSession,correlate:correlate};

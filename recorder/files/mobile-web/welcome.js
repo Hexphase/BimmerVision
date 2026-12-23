@@ -1,6 +1,11 @@
 // Keep the three connection methods on a linkable screen without reloading the player.
 (() => {
-  const intro = document.getElementById('welcomeIntro');
+  // Safari may draw a focus ring when a dialog or a page moves focus after a tap.
+  const root = document.documentElement;
+  document.addEventListener('pointerdown', () => root.removeAttribute('data-keyboard'), true);
+  document.addEventListener('keydown', event => {
+    if (!event.altKey && !event.metaKey && !event.ctrlKey) root.setAttribute('data-keyboard', '');
+  }, true);
   const demo = document.getElementById('homeDemo');
   const playDemo = document.getElementById('playHomeDemo');
   demo.controls = false;
@@ -35,7 +40,7 @@
   const backupCar = get('backupCarLink');
   const dashboardLabels = {usb:'USB drive', car:'BMW', drive:'Google Drive'};
   const views = {
-    about: ['What is BimmerVision?', 'homeAbout'],
+    about: ['Help', 'homeAbout'],
     recordings: ['Recordings', 'sourceList'],
     carConnection: ['Connect to your BMW', 'carConnection'],
     googleDriveConnection: ['Google Drive', 'googleDriveConnection'],
@@ -51,6 +56,9 @@
 
   const uploadBar = get('homeUploadBar');
   const uploadProgress = get('homeUploadProgress');
+  const homeDriveButton = get('homeAllDrives');
+  const homeUsbButton = get('homeUsbBtn');
+  const homeStatus = get('homeBmwStatus');
   const connectionCard = get('homeConnectionCard');
   let localUpload = null;
   let carUpload = null;
@@ -119,7 +127,17 @@
       try {address = new URL(source.baseUrl).host;} catch (_) {}
     }
     connectionCard.hidden = !address;
-    get('homeConnectionPreview').textContent = address ? 'Direct · ' + address : '';
+    if (source?.kind === 'car') {
+      homeDriveButton.disabled = false;
+      homeDriveButton.firstChild.textContent = 'Open drives ';
+      homeStatus.textContent = 'Connected';
+      homeStatus.dataset.connected = 'true';
+    } else {
+      homeDriveButton.disabled = false;
+      homeDriveButton.firstChild.textContent = 'Connect ';
+      homeStatus.textContent = 'Disconnected';
+      delete homeStatus.dataset.connected;
+    }
     get('homeConnectionAddress').textContent = address;
     if (localUpload?.source !== source) localUpload = null;
     stopUploadPoll();
@@ -141,10 +159,10 @@
     const googleContinue = get('connectGoogleDriveBtn');
     googleContinue.hidden = current === 'googleAccount' && !!account.client;
     if (googleContinue.getAttribute('aria-busy') !== 'true') {
-      googleContinue.textContent = account.client ? 'Open saved recordings' : 'Continue with Google';
+      googleContinue.textContent = 'Open Google Drive on BimmerVision.app';
     }
     get('googleDrivePurpose').textContent = current === 'googleAccount'
-      ? 'Use your Google account for backups and saved recordings. Sign-in lasts for this page session.'
+      ? 'Use the secure web player for backups and saved recordings.'
       : 'Open the recordings you saved with Remote Backup.';
   }
 
@@ -156,20 +174,19 @@
 
   function render(route) {
     const view = Object.hasOwn(views, route) &&
-      (route !== 'connection' || !connectionCard.hidden) &&
-      (route !== 'about' || get('homeTripStats').hidden) ? route : '';
+      (route !== 'connection' || !connectionCard.hidden) ? route : '';
     if (current !== view) {
       get('cancelSourceWork').click();
       get('sourceError').hidden = true;
     }
     current = view;
+    if (view !== 'about') demo.pause();
     if (!view) {
       if (sheet.open) sheet.close();
       moveStatus();
       syncUploadPoll();
       return;
     }
-    demo.pause();
     const [heading, panel] = views[view];
     for (const id of new Set(Object.values(views).map(([,id]) => id))) get(id).hidden = id !== panel;
     title.textContent = heading;
@@ -198,7 +215,7 @@
     if (library.disabled) return;
     closeSheet({restoreFocus:false});
     get('returnToRecordingsBtn').click();
-    get('playbackBackBtn').click();
+    window.dispatchEvent(new Event('bimmervision:show-library'));
     window.scrollTo(0,0);
     get('recordingsPageTitle').focus({preventScroll:true});
     if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -220,36 +237,51 @@
     revealDashboard();
     routeTo('');
     window.scrollTo(0,0);
-    actions.querySelector('[href="#recordings"]').focus({preventScroll:true});
+    get('homeAllDrives').focus({preventScroll:true});
   }
 
   function openUsb() {
     queueMicrotask(moveStatus);
   }
 
-  actions.addEventListener('click', event => {
+  screen.addEventListener('click', event => {
     const link = event.target.closest('a[aria-haspopup="dialog"]');
     if (link && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
       opener = link;
       if (location.hash === link.hash) render(link.hash.slice(1));
     }
   });
-  get('homeAboutBtn').addEventListener('click', event => {
-    opener = event.currentTarget;
-    routeTo('about');
-  });
   get('closeDashboardSheet').addEventListener('click', () => closeSheet());
   sheet.addEventListener('cancel', event => {event.preventDefault();closeSheet();});
   sheet.addEventListener('click', event => {if (event.target === sheet) closeSheet();});
-  usbPicker.addEventListener('close', moveStatus);
+  usbPicker.addEventListener('close', () => {
+    moveStatus();
+    if (!screen.hidden && !sheet.open && opener === homeUsbButton) {
+      homeUsbButton.focus({preventScroll:true});
+    }
+  });
   get('openUsbBtn').addEventListener('click', openUsb);
   library.addEventListener('click', openLibrary);
-  get('homeAllDrives').addEventListener('click', openLibrary);
-  get('homeLatestDrive').addEventListener('click', () => {
-    const latest = document.querySelector('.latest-drive-group .btn-view-entire-drive');
-    if (!latest || library.disabled) return;
+  get('homeAllDrives').addEventListener('click', () => {
+    if (manager.source?.kind === 'car') openLibrary();
+    else {
+      opener = homeDriveButton;
+      routeTo('carConnection');
+    }
+  });
+  homeUsbButton.addEventListener('click', () => {
+    opener = homeUsbButton;
+    backupConnection = null;
+    get('openUsbBtn').click();
+  });
+  get('resumeUsb').addEventListener('click', () => {
+    usbPicker.close();
     openLibrary();
-    latest.click();
+  });
+  get('homeLatestDrive').addEventListener('click', () => {
+    if (library.disabled) return;
+    openLibrary();
+    window.dispatchEvent(new Event('bimmervision:open-latest-drive'));
   });
   libraryBack.addEventListener('click', showDashboard);
   window.addEventListener('keydown', event => {
@@ -263,7 +295,7 @@
     if (revealingDashboard) return;
     queueMicrotask(() => {
       if (screen.hidden) return;
-      opener = actions.querySelector('[href="#recordings"]');
+      opener = get('homeAllDrives');
       routeTo('recordings');
     });
   });
@@ -300,7 +332,7 @@
   updateSource();
   updateAccount();
   window.BVDashboard = {
-    showCarPairing() { routeTo('carConnection'); },
+    showCarPairing() {routeTo('carConnection');},
     showHomeForUpload() {
       showDashboard();
       uploadBar.focus({preventScroll:true});
@@ -311,14 +343,11 @@
     },
     get googleAccountOnly() {return current === 'googleAccount';},
     sourceSelected(source) {
-      if (!sheet.open) return false;
+      if (source.kind !== 'usb' && !sheet.open && backupConnection !== source.kind) return false;
       if (backupConnection === source.kind) {
         openBackup();
-      } else if (source.kind === 'usb') {
-        openLibrary();
       } else {
-        routeTo('recordings');
-        library.focus({preventScroll:true});
+        openLibrary();
       }
       return true;
     }

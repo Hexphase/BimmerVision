@@ -1,0 +1,791 @@
+/* BimmerVision iOS dark appearance, adapted for BimmerVision Web. */
+:root {
+  --bv-dashboard-canvas: #171719;
+  --bv-dashboard-surface: #212123;
+  --bv-dashboard-tab-bar: #171719;
+  --bv-dashboard-tab-border: #4c4c51;
+  --bv-dashboard-divider: #4c4c51;
+  --bv-ink: #f6f3f0;
+  --bv-muted: #c2c1c6;
+  --bv-accent: #008efc;
+  --bv-on-accent: #061522;
+  --bv-gutter: 20px;
+  --bv-reading-width: 620px;
+}
+
+body.mobile-redesign,
+.mobile-redesign .app-shell,
+.mobile-redesign #viewRecordings {
+  background: var(--bv-dashboard-canvas);
+  color: var(--bv-ink);
+}
+
+#viewRecordings .drive-brand {
+  box-sizing: border-box;
+  max-width: var(--bv-reading-width);
+  width: 100%;
+  margin-inline: auto;
+  padding: max(12px, env(safe-area-inset-top)) var(--bv-gutter) 0;
+}
+
+.drive-brand img {
+  display: block;
+  width: 178px;
+  max-width: 100%;
+}
+
+#viewRecordings > .recordings-toolbar {
+  box-sizing: border-box;
+  max-width: var(--bv-reading-width);
+  width: 100%;
+  margin-inline: auto;
+  padding: 10px var(--bv-gutter) 0;
+  grid-template-columns: 44px minmax(0, 1fr) 48px;
+  border: 0;
+  background: var(--bv-dashboard-canvas);
+}
+
+#viewRecordings > .recordings-toolbar,
+#driveOverviewSheet .drive-detail-heading {
+  background:
+    linear-gradient(90deg, var(--bv-dashboard-canvas) 26%, transparent 100%),
+    url("assets/library-eye.svg") right center / min(54%, 240px) auto no-repeat,
+    var(--bv-dashboard-canvas);
+}
+
+#viewRecordings > .recordings-toolbar h1,
+#driveOverviewSheet #overviewTitle {
+  margin: 0;
+  color: var(--bv-ink);
+  font: 800 clamp(27px, 7vw, 36px)/1.06 system-ui, sans-serif;
+  letter-spacing: -.035em;
+  text-align: left;
+}
+
+#viewRecordings > .recordings-toolbar h1 {
+  text-transform: uppercase;
+}
+
+#viewRecordings #librarySettingsBtn {
+  background: var(--bv-dashboard-surface);
+  border-radius: 10px;
+}
+
+.mobile-redesign #viewRecordings:not(.detail-open) .recordings-grid {
+  max-width: var(--bv-reading-width);
+  padding-inline: var(--bv-gutter);
+}
+
+#viewRecordings:not(.detail-open) .library-source-row {
+  margin: 0;
+  padding-block: 4px;
+  color: var(--bv-ink);
+}
+
+#viewRecordings .library-source-label small {
+  color: var(--bv-muted);
+  font-size: 12px;
+}
+
+#viewRecordings:not(.detail-open) .drive-cards-list,
+.mobile-redesign #viewRecordings:not(.detail-open) .date-group {
+  display: block;
+}
+
+.mobile-redesign #viewRecordings:not(.detail-open) .date-group-header {
+  padding: 16px 0 8px;
+  color: var(--bv-ink);
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: 0;
+}
+
+.mobile-redesign #viewRecordings:not(.detail-open) .drive-card {
+  position: relative;
+  margin: 0;
+  padding: 4px 0 4px 30px;
+  width: auto;
+  border: 0;
+  background: transparent;
+}
+
+#driveList .drive-card::before,
+#driveList .drive-card::after {
+  content: "";
+  display: block;
+  position: absolute;
+  pointer-events: none;
+}
+
+#driveList .drive-card::before {
+  inset: 0 auto 0 11px;
+  width: 1px;
+  background: var(--bv-dashboard-divider);
+}
+
+#driveList .drive-card:first-of-type::before { top: 50%; }
+#driveList .drive-card:last-of-type::before { bottom: 50%; }
+
+#driveList .drive-card::after {
+  top: 50%;
+  left: 7px;
+  width: 9px;
+  height: 9px;
+  transform: translateY(-50%);
+  border-radius: 50%;
+  background: var(--bv-accent);
+}
+
+#viewRecordings #driveList .btn-view-entire-drive {
+  display: flex !important;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 65px;
+  height: auto;
+  padding: 10px 14px !important;
+  border-radius: 10px !important;
+  background: var(--bv-dashboard-surface) !important;
+  color: var(--bv-ink);
+  font: inherit !important;
+  text-align: left;
+  white-space: normal;
+}
+
+#viewRecordings #driveList .btn-view-entire-drive:hover,
+#viewRecordings #driveList .btn-view-entire-drive[aria-current] {
+  background: #193047 !important;
+}
+
+.drive-row-copy { display: grid; flex: 1; gap: 4px; }
+.drive-row-copy strong { font-size: 16px; font-variant-numeric: tabular-nums; }
+.drive-row-copy small { color: var(--bv-muted); font-size: 13px; }
+.drive-row-locked { display: inline-flex; flex: none; align-items: center; gap: 4px; font-size: 12px; }
+
+/* Home and library use the same header, backdrop, and reading width. */
+#sourceScreen,
+.mobile-redesign #viewRecordings {
+  background: linear-gradient(170deg, #14283b 0, var(--bv-dashboard-canvas) 290px);
+}
+
+#sourceScreen {
+  min-height: 100dvh;
+  padding: max(12px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom));
+}
+
+#sourceScreen .source-wrap { max-width: var(--bv-reading-width); }
+#sourceScreen:has(#welcomeIntro:not([hidden])) .source-wrap::before { content: none; }
+#sourceScreen .home-header { padding: 0; margin: 0 0 18px; }
+#sourceScreen .home-header img { width: 178px; max-width: 100%; }
+
+.home-recordings-title {
+  margin: 0 0 14px;
+  padding: 8px 0;
+  background:
+    linear-gradient(90deg, transparent 62%, #14283b40),
+    url("assets/library-eye.svg") right center / min(44%, 180px) auto no-repeat;
+}
+
+.home-recordings-title h1 {
+  font: 800 clamp(28px, 8vw, 36px)/1.06 system-ui, sans-serif;
+  letter-spacing: -.04em;
+  text-transform: uppercase;
+}
+
+.home-recordings-title p,
+.home-bmw-heading p { margin: 4px 0 0; color: var(--bv-muted); }
+.home-bmw {
+  padding: 14px;
+  border: 1px solid var(--bv-dashboard-divider);
+  border-radius: 14px;
+  background: var(--bv-dashboard-surface);
+}
+.home-bmw-heading { display: flex; align-items: center; gap: 12px; }
+.home-bmw-heading svg { width: 34px; height: 34px; }
+.home-bmw-heading h2 { font-size: 22px; }
+.home-bmw-heading p { font-size: 13px; }
+#homeBmwStatus {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--bv-dashboard-divider);
+  font-size: 14px;
+}
+#homeBmwStatus::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--bv-muted);
+}
+#homeBmwStatus[data-connected]::before { background: #51c677; }
+.home-bmw-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.home-bmw-actions :is(button,a), #sourceScreen .home-latest-drive {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  min-height: 46px;
+  border: 0;
+  border-radius: 8px;
+  background: #2b2b2e;
+  color: var(--bv-ink);
+  font: 650 14px/1.2 system-ui, sans-serif;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.home-bmw-actions #homeAllDrives { background: var(--bv-accent); color: var(--bv-on-accent); }
+.home-bmw-actions #homeAllDrives:only-child, .home-bmw-actions #homeAllDrives:has(+[hidden]) { grid-column: 1/-1; }
+
+#sourceScreen .dashboard-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 16px 0 0;
+  width: 100%;
+}
+#sourceScreen .dashboard-actions h2 { grid-column: 1/-1; font-size: 15px; }
+#sourceScreen .dashboard-actions hr {
+  grid-column: 1/-1;
+  width: 100%;
+  margin: 7px 0 0;
+  border: 0;
+  border-top: 1px solid var(--bv-dashboard-divider);
+}
+#sourceScreen .dashboard-actions .dashboard-action {
+  min-width: 0;
+  min-height: 99px;
+  background: var(--bv-dashboard-surface);
+  color: var(--bv-ink);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+#sourceScreen .dashboard-actions .dashboard-action:hover { background: #2b2b2e; }
+#sourceScreen .dashboard-action-copy small { color: var(--bv-muted); }
+#sourceScreen .home-latest-drive { grid-column: 1/-1; background: var(--bv-dashboard-surface); }
+#sourceScreen .home-latest-drive span { color: var(--bv-muted); font-size: 12px; }
+
+#viewRecordings > .recordings-toolbar {
+  grid-template-columns: 44px 1fr;
+  padding-top: 4px;
+  background: transparent;
+}
+
+#viewRecordings .library-source-label { display: block; min-width: 0; }
+#viewRecordings #libraryChangeSourceBtn {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 4px 0 0;
+  min-height: 35px;
+  border: 0;
+  background: transparent;
+  color: var(--bv-ink);
+  text-align: left;
+  font: 650 14px/1.2 system-ui, sans-serif;
+}
+#viewRecordings .drives-sidebar .library-source-actions { gap: 2px; }
+#viewRecordings .library-source-actions button {
+  width: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--bv-dashboard-surface);
+  color: var(--bv-ink);
+}
+#viewRecordings #libraryLockedBtn {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto 12px;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 54px;
+  margin-top: 10px;
+  padding: 9px 13px;
+  border: 0;
+  border-radius: 10px;
+  background: #193047;
+  color: var(--bv-ink);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+#viewRecordings #libraryLockedBtn[aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--bv-accent); }
+#libraryLockedBtn strong { font-size: 14px; }
+#libraryLockedBtn small { color: var(--bv-muted); }
+
+/* Keep screen-reader focus and keyboard navigation when changing screens. */
+html:not([data-keyboard]) .mobile-redesign :is(#sourceScreen,.app-shell) :is(button,a,summary,[tabindex="-1"]):focus {
+  outline: none !important;
+}
+
+.mobile-redesign .release-notice {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border-radius: 12px;
+  background: var(--bv-dashboard-surface);
+  color: var(--bv-ink);
+  border: 1px solid var(--bv-dashboard-divider);
+  padding-right: 4px;
+}
+#welcomeIntro .release-notice { margin: 0 0 12px; }
+#viewRecordings .release-notice { margin: 10px 0 0; }
+#viewRecordings:not(.active) .release-notice,
+.mobile-redesign .release-notice[hidden] { display: none; }
+.mobile-redesign .release-notice a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+  padding: 12px 4px 12px 14px;
+  color: inherit;
+  text-decoration: none;
+  border-radius: 12px;
+}
+.mobile-redesign .release-notice span { display: grid; gap: 4px; flex: 1; }
+.mobile-redesign .release-notice strong { font: 650 15px/1.2 system-ui, sans-serif; }
+.mobile-redesign .release-notice small { font: 400 13px/1.3 system-ui, sans-serif; color: var(--bv-muted); }
+.mobile-redesign .release-notice .sheet-icon {
+  flex: none;
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.mobile-redesign .release-notice a .sheet-icon { color: #65baff; }
+.mobile-redesign .release-notice a .sheet-icon:first-child { width: 24px; height: 24px; }
+.mobile-redesign .release-notice button {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  min-height: 48px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 10px;
+  color: var(--bv-muted);
+  cursor: pointer;
+}
+
+#driveOverviewSheet {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(100%, var(--bv-reading-width));
+  max-width: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  border: 0;
+  padding: 0;
+  color: var(--bv-ink);
+  background: linear-gradient(165deg, #14283b, var(--bv-dashboard-canvas) 260px);
+}
+#driveOverviewSheet::backdrop { background: #0009; }
+#driveOverviewSheet .recordings-toolbar {
+  grid-template-columns: 44px 1fr 44px;
+  min-height: 52px;
+  padding: env(safe-area-inset-top) 17px 0;
+  background: transparent;
+  border: 0;
+  font-size: 15px;
+  font-weight: 650;
+}
+#driveOverviewSheet .recordings-toolbar::before { display: none; }
+#driveOverviewSheet #backToDrives svg { transform: none; }
+#driveActions { position: relative; z-index: 2; }
+#driveOverviewSheet :is(#driveActions,.overview-clip-disclosure) summary {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 9px;
+  list-style: none;
+  color: var(--bv-ink);
+  cursor: pointer;
+}
+#driveOverviewSheet summary::-webkit-details-marker { display: none; }
+#driveActions summary { background: var(--bv-dashboard-surface); }
+.drive-actions-menu {
+  position: absolute;
+  right: 0;
+  top: 48px;
+  width: 190px;
+  padding: 6px;
+  border: 1px solid var(--bv-dashboard-divider);
+  border-radius: 10px;
+  background: #2b2b2e;
+}
+#driveOverviewSheet .drive-actions-menu button {
+  display: block;
+  width: 100%;
+  padding: 8px 10px;
+  text-align: left;
+  background: transparent;
+}
+#driveOverviewSheet .drive-actions-menu button:hover { background: var(--bv-dashboard-surface); }
+
+.mobile-redesign #viewRecordings #driveOverviewSheet .drive-overview-stage {
+  padding: 0 var(--bv-gutter) max(18px, env(safe-area-inset-bottom));
+}
+#driveOverviewSheet .drive-detail-heading {
+  margin: 0 0 14px;
+  padding: 10px 0 8px;
+  background:
+    linear-gradient(90deg, transparent 50%, #14283b3b),
+    url("assets/library-eye.svg") right center / min(50%, 166px) auto no-repeat;
+}
+#driveOverviewSheet .drive-detail-heading p { margin: 5px 0; color: var(--bv-muted); font-size: 14px; }
+#driveOverviewSheet #overviewTitle { margin: 0; font-size: clamp(28px, 8vw, 36px); }
+.mobile-redesign #viewRecordings #driveOverviewSheet .overview-map-card { height: 176px; }
+#overviewRouteEmpty {
+  display: grid;
+  place-items: center;
+  min-height: 84px;
+  padding: 10px;
+  color: var(--bv-muted);
+  font-size: 13px;
+}
+.overview-route-footer { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px; }
+.overview-route-footer strong { font-size: 14px; }
+.overview-route-footer small { display: block; margin-top: 3px; color: var(--bv-muted); font-size: 12px; }
+#overviewPlayBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--bv-accent);
+  color: var(--bv-on-accent);
+  font: 650 14px/1.2 system-ui, sans-serif;
+  cursor: pointer;
+}
+#overviewPlayBtn:disabled { opacity: .5; }
+.drive-detail-panel {
+  margin-top: 14px;
+  padding: 14px;
+  border-radius: 10px;
+  background: var(--bv-dashboard-surface);
+  color: var(--bv-ink);
+}
+.drive-detail-panel .metrics-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.drive-detail-panel .overview-actions-group { margin: 8px 0; }
+#driveOverviewSheet .drive-segments-heading { margin: 0 0 8px; }
+#driveOverviewSheet .segments-header { font-size: 17px; }
+#overviewClipFilter {
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--bv-dashboard-surface);
+  color: var(--bv-ink);
+  font: inherit;
+  color-scheme: dark;
+}
+.overview-chapters { margin-bottom: 7px; }
+.chapter-bar { position: relative; height: 8px; }
+.chapter-bar span { position: absolute; height: 100%; border: 1px solid var(--bv-dashboard-canvas); border-radius: 3px; background: var(--bv-dashboard-divider); }
+.chapter-bar span.locked { background: var(--bv-accent); }
+.chapter-labels { display: flex; justify-content: space-between; margin-top: 4px; color: var(--bv-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+#driveOverviewSheet .overview-clip {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) 44px;
+  align-items: start;
+  margin: 0;
+  border-bottom: 1px solid var(--bv-dashboard-divider);
+  border-radius: 0;
+  background: transparent;
+}
+#driveOverviewSheet .overview-clip-play {
+  grid-template-columns: 39px 18px minmax(0,1fr) 24px;
+  gap: 6px;
+  min-height: 68px;
+  padding: 4px 0;
+}
+.overview-clip-offset { color: var(--bv-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.overview-clip-marker {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  color: #9ed3ff;
+}
+.overview-clip[data-locked="true"] .overview-clip-marker { border-radius: 4px; background: #193047; }
+.overview-clip[data-locked="false"] .overview-clip-marker::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--bv-muted);
+}
+#driveOverviewSheet .overview-clip-play-icon {
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--bv-muted);
+  color: var(--bv-ink);
+  background: transparent;
+}
+#driveOverviewSheet .overview-clip-play-icon svg { width: 15px; height: 15px; }
+#driveOverviewSheet .overview-clip-disclosure { display: contents; }
+#driveOverviewSheet .overview-clip-disclosure summary { align-self: center; }
+#driveOverviewSheet .overview-clip-actions { grid-column: 1/-1; padding: 0; }
+#driveOverviewSheet .overview-clip-actions :is(button,a) { flex-basis: 110px; }
+#overviewNoLocked { padding: 15px 0; color: var(--bv-muted); }
+
+#driveOverviewSheet .overview-clip-disclosure:not([open]) .overview-clip-actions { display: none; }
+
+body[data-screen="playback"] .app-header {
+  width: min(100%, 840px);
+  min-height: calc(52px + env(safe-area-inset-top));
+  height: auto;
+  margin: 0 auto;
+  grid-template-columns: 72px minmax(0,1fr) 72px;
+  padding: env(safe-area-inset-top) 17px 0;
+  background: var(--bv-dashboard-canvas);
+  border: 0;
+}
+body[data-screen="playback"] .playback-context h1 {
+  color: var(--bv-ink);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+body[data-screen="playback"] .playback-context p {
+  position: static;
+  background: none;
+}
+#playbackClipLabel,
+#playbackStatus:empty { display: none; }
+body[data-screen="playback"] #playbackSaveBtn {
+  display: flex;
+  justify-content: end;
+  align-items: center;
+  gap: 5px;
+  color: #75c6ff;
+  font-size: 13px;
+}
+#playbackSaveBtn svg, .ios-control-row .sheet-icon { width: 16px; height: 16px; }
+
+body.mobile-redesign[data-screen="playback"] .app-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100dvh;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.mobile-redesign[data-screen="playback"] #viewPlayback.active {
+  display: block;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  touch-action: pan-y pinch-zoom;
+  scrollbar-width: none;
+}
+.mobile-redesign[data-screen="playback"] #viewPlayback .playback-grid,
+.mobile-redesign[data-screen="playback"] #viewPlayback .playback-grid:has(#cameraViewUnavailable:not([hidden])) {
+  display: block;
+  height: auto;
+  width: min(100%, 840px);
+  margin: auto;
+  padding: 0;
+}
+.mobile-redesign[data-screen="playback"] #viewPlayback #playerStage {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  height: min(75vw, 48dvh, 620px);
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  background: #000;
+}
+#viewPlayback #playerStage .canvas-viewport { height: 100%; min-height: 0; width: 100%; }
+#viewPlayback #videoCanvas { width: 100%; height: 100%; object-fit: contain; }
+
+.stage-play-icon {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: #0009;
+  color: white;
+  pointer-events: none;
+}
+.stage-play-icon svg { width: 22px; height: 22px; }
+#playerStage:is([data-playing="true"], :has(#playbackProgress:not([hidden]))) .stage-play-icon { display: none; }
+
+.ios-transport {
+  padding: 5px clamp(10px, 4vw, 17px);
+  border-block: 1px solid var(--bv-dashboard-divider);
+  background: var(--bv-dashboard-surface);
+}
+.ios-scrubber {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--bv-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+#viewPlayback .ios-scrubber #scrubBar {
+  display: block;
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  height: 27px;
+  margin: 0;
+  accent-color: var(--bv-accent);
+}
+.ios-control-row {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto minmax(0,1fr);
+  align-items: center;
+}
+#viewPlayback .ios-control-row button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  min-width: 38px;
+  margin: 0;
+  padding: 0 5px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--bv-ink);
+  font: 650 12px/1.15 system-ui, sans-serif;
+  cursor: pointer;
+}
+#viewPlayback .ios-control-row button:disabled { opacity: .4; cursor: default; }
+#viewPlayback .ios-control-row #transportViewBtn { justify-self: start; }
+#viewPlayback .ios-control-row #transportCalibrateBtn { justify-self: end; }
+#viewPlayback .ios-control-row .playback-controls {
+  display: flex;
+  gap: 3px;
+  padding: 0;
+  background: transparent;
+}
+#viewPlayback .ios-control-row #playPauseBtn { min-width: 46px; background: var(--bv-accent); color: var(--bv-on-accent); }
+.mobile-redesign[data-screen="playback"] #viewPlayback .cockpit-hud {
+  display: flex;
+  justify-content: stretch;
+  width: 100%;
+  height: 56px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-bottom: 1px solid var(--bv-dashboard-divider);
+  border-radius: 0;
+  background: #2b2b2e;
+}
+#viewPlayback .cockpit-hud .hud-cluster { flex: 1 1 0; min-width: 0; justify-content: center; }
+#viewPlayback .cockpit-hud .hud-cluster + .hud-cluster { border-left: 1px solid var(--bv-dashboard-divider); }
+
+#viewPlayback .preview-picker {
+  display: flex;
+  width: 100%;
+  border-bottom: 1px solid var(--bv-dashboard-divider);
+  background: var(--bv-dashboard-canvas);
+}
+#viewPlayback .preview-picker button {
+  display: grid;
+  place-items: center;
+  width: auto;
+  min-width: 0;
+  flex: 1 1 0;
+  gap: 4px;
+  min-height: 50px;
+  height: auto;
+  padding: 5px 2px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--bv-muted);
+  font: 650 11px/1.15 system-ui, sans-serif;
+}
+#viewPlayback .preview-picker button::before { content: none; }
+#viewPlayback .preview-picker button svg { width: 18px; height: 18px; }
+#viewPlayback .preview-picker button[aria-pressed="true"] { color: var(--bv-ink); border-bottom-color: var(--bv-accent); }
+
+#viewPlayback .playback-vision-pair {
+  display: flex;
+  height: max(215px, calc(100dvh - min(75vw, 48dvh, 620px) - 245px));
+  min-width: 0;
+  margin: 0;
+  gap: 0;
+  border-radius: 0;
+  overflow: auto hidden;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  touch-action: pan-x pan-y;
+}
+.mobile-redesign[data-screen="playback"] #viewPlayback .playback-vision-pair > section {
+  flex: 0 0 100%;
+  min-width: 0;
+  height: 100%;
+  margin: 0;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  border: 0;
+  border-radius: 0;
+  background: var(--bv-dashboard-canvas);
+}
+#viewPlayback .sedan-panel-header { display: none; }
+#viewPlayback #sedanSelectorContainer { height: 100%; }
+#viewPlayback .sedan-stage-wrapper { height: 100%; padding-top: 8px; }
+#viewPlayback #timelinePreview #driveTimeline { height: 100%; max-height: none; }
+
+#sourceScreen {
+  background:
+    linear-gradient(180deg, transparent, var(--bv-dashboard-canvas) 270px),
+    linear-gradient(122deg, transparent 67%, #154469 67% 68%, transparent 68% 69%, #296981 69% 69.6%, transparent 69.6%),
+    linear-gradient(170deg, #162a3e, var(--bv-dashboard-canvas));
+  background-size: 100% 272px;
+  background-repeat: no-repeat;
+  background-color: var(--bv-dashboard-canvas);
+}
+#sourceScreen .home-header { height: 44px; margin-bottom: 12px; }
+#sourceScreen .home-recordings-title h1 { margin: 0; font: 800 clamp(28px, 8vw, 36px)/1.06 system-ui, sans-serif; letter-spacing: -.04em; }
+#sourceScreen .home-recordings-title { margin-bottom: 12px; background-size: auto, min(34%, 115px) auto; }
+#sourceScreen #welcomeIntro .dashboard-actions {
+  grid-template-rows: none;
+  grid-auto-rows: auto;
+}
+#sourceScreen .dashboard-actions .home-upload-bar { grid-row: auto; }
+#driveOverviewSheet #overviewPlayBtn { color: var(--bv-on-accent); }
+#viewPlayback .ios-control-row .playback-controls .control-btn {
+  width: 38px;
+  height: 44px;
+  min-height: 44px;
+}
+#viewPlayback .ios-control-row .playback-controls #playPauseBtn { width: 46px; }
+#viewPlayback .ios-control-row .playback-controls .control-btn:disabled { background: transparent; }
+
+.mobile-redesign[data-screen="playback"] #viewPlayback .sedan-stage-wrapper {
+  background: var(--bv-dashboard-canvas);
+  border-radius: 0;
+}
+html:has(body[data-screen="playback"] .app-shell[hidden]),
+body.mobile-redesign[data-screen="playback"]:has(.app-shell[hidden]) {
+  overflow: auto;
+}

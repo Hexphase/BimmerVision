@@ -31,6 +31,10 @@ function recordedSpeedLimitEvent(obj, atUs, payload, expectedCrc) {
     const raw=atob(obj.payload);
     if(raw.length!==16) return event;
     const b=Uint8Array.from(raw,c=>c.charCodeAt(0)),code=b[3];
+    // Independent display fields in the same CRC-checked event. Do not
+    // promote the next limit, gong request or an uncertain market to a sign.
+    if([0,1,2,3,5,7,9].includes(b[5]))event.market=b[5];
+    if([1,2,3,4,5,6,7,9].includes(b[1]))event.passing=b[1];
     if(b[0]!==1 || !((code>=1 && code<=28)||code===30) || b[7]>1) return event;
     event.limit=code*5; event.unit=b[7]===1?'mph':'km/h';
   } catch(e) { /* invalid payload clears the previous reading */ }

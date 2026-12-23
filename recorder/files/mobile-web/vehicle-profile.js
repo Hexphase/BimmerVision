@@ -495,6 +495,7 @@
         typeof saved.name === 'string' && saved.name.length <= 28 &&
         Number.isInteger(saved.year) && saved.year >= 2017 && saved.year <= 2030) profile = saved;
   } catch {}
+  window.BVGaragePaint=()=>parseInt(paints[profile.paint].slice(1),16);
   cars.sort((a,b) => a.name.localeCompare(b.name,'en',{numeric:true}));
   // Pass an entry from vehicles.json and an optional absolute asset root URL.
 async function loadVehicle(vehicle, root = document.baseURI) {
@@ -681,6 +682,7 @@ async function loadVehicle(vehicle, root = document.baseURI) {
         try {localStorage.setItem(key,JSON.stringify(profile))}
         catch {get('.notice').textContent='Saved for this session only.'}
         modal.close();
+        window.dispatchEvent(new Event('bimmervision:garage-paint'));
         document.querySelectorAll('bv-garage').forEach(el=>el.updateProfile?.());
       };
       this.updateProfile=()=>{visible=this.offsetWidth>0;if(visible)refresh()};

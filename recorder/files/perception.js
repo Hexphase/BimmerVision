@@ -97,9 +97,16 @@ Perception.prototype.start=async function(){
       self.watch.event(self.nowUs(),'mosaic-command','323207');
     }
   });this.camera.tick();this.cameraTimer=setInterval(function(){if(!live())return;
-    var now=self.nowUs();
-    if(self.watch.tick(now,self.camera,self.speed(),self.selector(now))){
-      // Retire only the control reader, preserving the video transport. The main loop owns restarting it.
+    var now=self.nowUs(),triggered=self.watch.tick(now,self.camera,self.speed(),self.selector(now)),action=self.watch.takeAction();
+    if(action&&action.type==='mosaic-request'){
+      // BMW may continue reporting parking ownership after the UI has closed.
+      // Send the native four-camera perspective request while keeping the
+      // reader alive so the result can be confirmed and retried.
+      self.camera.request(action.target);
+      self.camera.tick();
+    }else if(triggered){
+      // Retire only a stale control reader; parking recovery no longer uses a
+      // reader restart as a substitute for the perspective command.
       self.stop(false);
     }else self.camera.tick();},500);if(this.cameraTimer.unref)this.cameraTimer.unref();}
   this.health('subscribing',this.cameraOnly?'Native ICAM state supervision requested':this.mirrorOnly?'Read-only BDC mirror and horn reads requested; missing data is not OFF':'Read-only perception subscriptions requested; missing data is not zero detections');

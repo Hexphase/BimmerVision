@@ -9,6 +9,7 @@ class DarkOsmMap {
     this.canvas = canvas;
     this.ctx = canvas.getContext("2d", { alpha: false });
     this.fitAll = options.fitAll !== false;
+    this.dark = options.theme !== 'light';
     this.track = options.track || []; // [{ at, latitude, longitude }]
     this.currentTime = 0;
 
@@ -24,6 +25,13 @@ class DarkOsmMap {
     }
     window.addEventListener("resize", () => this.handleResize());
     this.handleResize();
+  }
+
+  setTheme(theme) {
+    const dark = theme !== 'light';
+    if (this.dark === dark) return;
+    this.dark = dark;
+    this.render();
   }
 
   handleResize() {
@@ -85,11 +93,11 @@ class DarkOsmMap {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     // Dark Tesla/BimmerVision base
-    ctx.fillStyle = "#121214";
+    ctx.fillStyle = this.dark ? "#121214" : "#edf1f6";
     ctx.fillRect(0, 0, w, h);
 
     if (!this.track || this.track.length === 0) {
-      ctx.fillStyle = "rgba(255, 255, 255, 0.44)";
+      ctx.fillStyle = this.dark ? "rgba(255, 255, 255, 0.44)" : "#43556b";
       ctx.font = "12px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
@@ -120,11 +128,11 @@ class DarkOsmMap {
     targetCtx.translate(x, y);
 
     // Dark base
-    targetCtx.fillStyle = "#121214";
+    targetCtx.fillStyle = this.dark ? "#121214" : "#edf1f6";
     targetCtx.fillRect(0, 0, w, h);
 
     if (!this.track || this.track.length === 0) {
-      targetCtx.fillStyle = "rgba(255, 255, 255, 0.44)";
+      targetCtx.fillStyle = this.dark ? "rgba(255, 255, 255, 0.44)" : "#43556b";
       targetCtx.font = "14px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
       targetCtx.textAlign = "center";
       targetCtx.textBaseline = "middle";
@@ -341,33 +349,55 @@ class DarkOsmMap {
     return Math.atan2(y, x);
   }
 
-  _loadTile(tileKey, zoom, x, y) {
-    if(this.pendingTiles.has(tileKey) || this.pendingTiles.size>=8) return;
+  async _loadTile(tileKey, zoom, x, y) {
+    if (globalThis.location?.protocol === 'file:' || this.pendingTiles.has(tileKey) || this.pendingTiles.size >= 8) return;
     this.pendingTiles.add(tileKey);
-    let attempt=0;
-    const load=(direct)=>{
-      const token=++attempt, image=new Image();
-      image.crossOrigin='anonymous';
-      let done=false,timer;
-      const finish=(ok)=>{
-        if(done || token!==attempt)return;
-        done=true;clearTimeout(timer);image.onload=null;image.onerror=null;
-        if(!ok){image.src='';if(!direct){load(true);return;}}
-        this.pendingTiles.delete(tileKey);
-        if(ok){this.failedTiles.delete(tileKey);this.tileCache.set(tileKey,image);while(this.tileCache.size>256)this.tileCache.delete(this.tileCache.keys().next().value);}
-        else {this.failedTiles.set(tileKey,Date.now());while(this.failedTiles.size>256)this.failedTiles.delete(this.failedTiles.keys().next().value);}
-        this.render();
-      };
-      image.onload=()=>finish(true);image.onerror=()=>finish(false);
-      timer=setTimeout(()=>finish(false),direct?8000:2500);
-      // External Image requests carry no recorder bearer headers. Anonymous CORS
-      // also keeps the map canvas usable by video export.
-      image.src=direct?`https://tile.openstreetmap.org/${zoom}/${x}/${y}.png`:`/api/v1/tiles/${zoom}/${x}/${y}.png?source=osm-standard-v1`;
-    };
-    load(false);
+    try {
+      const response = await fetch(`https://tile.openstreetmap.org/${zoom}/${x}/${y}.png`, {
+        credentials: 'omit',
+        referrerPolicy: 'strict-origin-when-cross-origin',
+        signal: AbortSignal.timeout(8000)
+      });
+      if (!response.ok || response.headers.has('x-blocked')) {
+        await response.body?.cancel();
+        throw new Error('Street map tile unavailable');
+      }
+      const image = await createImageBitmap(await response.blob());
+      this.failedTiles.delete(tileKey);
+      this.tileCache.set(tileKey, image);
+      while (this.tileCache.size > 256) {
+        const oldest = this.tileCache.keys().next().value;
+        this.tileCache.get(oldest).close();
+        this.tileCache.delete(oldest);
+      }
+    } catch (_) {
+      this.failedTiles.set(tileKey, Date.now());
+      while (this.failedTiles.size > 256) this.failedTiles.delete(this.failedTiles.keys().next().value);
+    } finally {
+      this.pendingTiles.delete(tileKey);
+      this.render();
+      this.onBaseChange?.();
+    }
   }
 
-  _drawTiles(ctx, w, h, zoom, centerWorld) {
+  // Share decoded street tiles with the north-up replay map. Its local
+  // origin is the first GPS fix, with metres measured east and north.
+  drawBase(ctx,w,h,scale,cx,cy,origin,dark) {
+    const circumference=2*Math.PI*6371000*Math.cos(origin.lat*Math.PI/180);
+    if(!(circumference>1&&scale>0))return;
+    const zoom=Math.max(1,Math.min(19,Math.round(Math.log2(scale*circumference/256))));
+    const factor=scale*circumference/(256*2**zoom);
+    if(factor<.5)return;
+    const center=this._project(origin.lat,origin.lon,zoom);
+    center.x+=(w/2-cx)/factor;
+    center.y+=(h/2-cy)/factor;
+    ctx.save();
+    ctx.scale(factor,factor);
+    this._drawTiles(ctx,w/factor,h/factor,zoom,center,{dark,base:true});
+    ctx.restore();
+  }
+
+  _drawTiles(ctx, w, h, zoom, centerWorld, {dark=this.dark,base=false}={}) {
     const tileSize = 256;
     const originX = w / 2 - centerWorld.x;
     const originY = h / 2 - centerWorld.y;
@@ -413,7 +443,7 @@ class DarkOsmMap {
 
         if (cachedImg && cachedImg.width > 0) {
           ctx.save();
-          ctx.filter='invert(92%) hue-rotate(180deg) saturate(55%) brightness(85%)';
+          if(dark)ctx.filter='invert(92%) hue-rotate(180deg) saturate(55%) brightness(85%)';
           ctx.drawImage(cachedImg, posX, posY, tileSize, tileSize);
           ctx.restore();
         } else {
@@ -424,15 +454,15 @@ class DarkOsmMap {
         }
       }
     }
-    if (visibleFailure) {
+    if (visibleFailure&&!base) {
       ctx.save();
       ctx.font = '10px system-ui';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'bottom';
       const label = localFile ? 'Street map requires a web address' : 'Street map unavailable';
-      ctx.fillStyle = '#10141c';
+      ctx.fillStyle = this.dark ? '#10141c' : '#f5f9ff';
       ctx.fillRect(6, h - 31, ctx.measureText(label).width + 12, 15);
-      ctx.fillStyle = '#c6cdd8';
+      ctx.fillStyle = this.dark ? '#c6cdd8' : '#243753';
       ctx.fillText(label, 12, h - 18);
       ctx.restore();
     }
@@ -525,14 +555,14 @@ class DarkOsmMap {
 
     // Label tag
     ctx.font = "bold 9px -apple-system, BlinkMacSystemFont, sans-serif";
-    ctx.fillStyle = "rgba(10, 11, 14, 0.88)";
+    ctx.fillStyle = this.dark ? "rgba(10, 11, 14, 0.88)" : "rgba(255,255,255,.92)";
     ctx.beginPath();
     ctx.roundRect(sx - 18, sy - 22, 36, 16, 4);
     ctx.fill();
     ctx.strokeStyle = "rgba(255, 255, 255, 0.18)";
     ctx.lineWidth = 1;
     ctx.stroke();
-    ctx.fillStyle = "#ffffff";
+    ctx.fillStyle = this.dark ? "#ffffff" : "#20304a";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(label, sx, sy - 14);
@@ -588,7 +618,7 @@ class DarkOsmMap {
     const pillX = 8;
     const pillY = 8;
 
-    ctx.fillStyle = "rgba(11, 11, 12, 0.88)";
+    ctx.fillStyle = this.dark ? "rgba(11, 11, 12, 0.88)" : "rgba(255,255,255,.92)";
     ctx.beginPath();
     ctx.roundRect(pillX, pillY, pillW, pillH, 4);
     ctx.fill();
@@ -596,7 +626,7 @@ class DarkOsmMap {
     ctx.lineWidth = 1;
     ctx.stroke();
 
-    ctx.fillStyle = "rgba(255, 255, 255, 0.95)";
+    ctx.fillStyle = this.dark ? "rgba(255, 255, 255, 0.95)" : "#20304a";
     ctx.fillText(text, pillX + 7, pillY + 5);
     ctx.restore();
   }
@@ -604,7 +634,7 @@ class DarkOsmMap {
   _drawAttribution(ctx, w, h) {
     ctx.save();
     ctx.font = "9px -apple-system, BlinkMacSystemFont, sans-serif";
-    ctx.fillStyle = "rgba(255, 255, 255, 0.45)";
+    ctx.fillStyle = this.dark ? "rgba(255, 255, 255, 0.45)" : "#334966";
     ctx.textAlign = "left";
     ctx.textBaseline = "bottom";
     ctx.fillText("© OpenStreetMap contributors", 8, h - 5);

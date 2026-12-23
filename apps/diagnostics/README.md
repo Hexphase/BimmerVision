@@ -12,7 +12,7 @@ While parked, choose **Recorder, USB and parked history → Active recording mon
 
 The collector saves one private session locally for up to 30 minutes or 3.5 MB. Starting a replacement requires confirmation. A collector restart stops the session and retains complete rows for export. Each second includes recorder heartbeat age, clip ID, packet and write counters, USB and pause indicators, speed, accelerator position, experimental braking stage and raw driver braking code, gear, transmission program, drive mode, light states, camera state age and recent changes when available. App process count, resident memory and cumulative CPU ticks are sampled every ten seconds. The report excludes video, GPS, pairing data and account credentials. Share only with a trusted recipient.
 
-A parking-moving alert indicates a reported parking or side view during sustained motion. It cannot confirm the displayed image or whether the driver closed the camera screen. The watchdog never forces a view based on speed. Reader restart counts and camera commands are separate from confirmed state changes. The new report is JSON for troubleshooting, separate from the guided clip inspector format.
+A parking-moving alert indicates a reported parking or side view during sustained motion. It cannot confirm the displayed image or whether the driver closed the camera screen. On iDrive 7, the watchdog can issue up to three bounded four-camera requests after the configured speed or distance threshold; a request is not confirmation until `323207` is observed. Reader restart counts, camera commands and confirmed state changes remain separate. The report is JSON for troubleshooting, separate from the guided clip inspector format.
 
 ## Inspect a recording you already have
 

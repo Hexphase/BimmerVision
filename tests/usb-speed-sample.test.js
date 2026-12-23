@@ -11,8 +11,9 @@ test('an explicitly requested paused drive test timestamps its own flushed sampl
   t.after(() => fs.rmSync(mount, {recursive:true,force:true}));
   let time = 1000000;
   const sample = await measure({mount,check:async()=>{}}, () => ({free:128*1024*1024}),
-    () => time += 10000, () => {});
+    () => time += 30000000, () => {}, undefined, {durationUs:90000000});
   assert.equal(sample.measuredAtUs, time);
-  assert.equal(sample.bytes, 16*1024*1024);
+  assert.equal(sample.durationUs, 90*1000000);
+  assert.ok(sample.testDurationUs>=90*1000000);
   assert.deepEqual(fs.readdirSync(mount), []);
 });

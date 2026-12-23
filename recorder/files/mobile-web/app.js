@@ -18,12 +18,15 @@ document.addEventListener("DOMContentLoaded", async () => {
   const librarySettingsButton = document.getElementById('librarySettingsBtn');
 
   const overviewTitle = document.getElementById("overviewTitle");
+  const overviewRoute = document.querySelector(".overview-route");
+  const overviewDate = document.getElementById("overviewDate");
   const overviewSubtitle = document.getElementById("overviewSubtitle");
   const overviewPlayBtn = document.getElementById("overviewPlayBtn");
   const endpointStartAddr = document.getElementById("endpointStartAddr");
   const endpointStartTime = document.getElementById("endpointStartTime");
   const endpointEndAddr = document.getElementById("endpointEndAddr");
   const endpointEndTime = document.getElementById("endpointEndTime");
+  const metricSize = document.getElementById("metricSize");
   const metricDistance = document.getElementById("metricDistance");
   const metricDuration = document.getElementById("metricDuration");
   const metricTopSpeed = document.getElementById("metricTopSpeed");
@@ -96,6 +99,15 @@ document.addEventListener("DOMContentLoaded", async () => {
   const player = new BimmerVisionPlayer(canvas, hudElements);
   window.player = player;
   const drivingView = new BVDrivingView(document.getElementById('drivingViewPanel'));
+  drivingView.allowGPSOnly = true;
+  function applyGaragePaint() {
+    const color = window.BVGaragePaint?.();
+    if (!Number.isInteger(color)) return;
+    drivingView.paint = color;
+    drivingView.scene?.setPaint(color);
+  }
+  applyGaragePaint();
+  window.addEventListener('bimmervision:garage-paint', applyGaragePaint);
   player.setDrivingView(drivingView);
   const exporter = new ClipExporter(player);
 
@@ -104,8 +116,9 @@ document.addEventListener("DOMContentLoaded", async () => {
   const playbackMapCanvas = document.getElementById("playbackMapCanvas");
 
   const overviewMap = new DarkOsmMap(overviewMapCanvas, { fitAll: true });
-  const playbackMap = new DarkOsmMap(playbackMapCanvas, { fitAll: false });
+  const playbackMap = new DarkOsmMap(playbackMapCanvas, { fitAll: false, theme: drivingView.theme });
   player.setLiveMap(playbackMap);
+  drivingView.streetMap=playbackMap;
 
   const driveIcon = name => {
     const paths={backup:'<path d="M7 18H6a4.5 4.5 0 0 1-.4-9 6.5 6.5 0 0 1 12.4-1 5 5 0 0 1 0 10h-1m-5 2V11m-3 3 3-3 3 3"/>',play:'<path d="m8 5 11 7-11 7Z" fill="currentColor" stroke="none"/>',clips:'<rect x="5" y="3" width="16" height="14" rx="2"/><path d="M17 21H5a2 2 0 0 1-2-2V7m8 0h6m-6 4h6"/>',download:'<path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/>'};
@@ -125,7 +138,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       }
     );
     player.setSedanSelector(sedanSelector);
-    new BVPlaybackLayout(document.getElementById("viewPlayback"),player);
+    new BVPlaybackLayout(document.getElementById("viewPlayback"),player,openIdentifyModal);
   }
 
   // 4. Tab Navigation Controller ('Recordings' and 'Playback')
@@ -200,26 +213,31 @@ document.addEventListener("DOMContentLoaded", async () => {
   const getTrashSvg = (size = 15) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>`;
   const libraryBackButton = document.getElementById('backToDrives');
   const overviewSheet = document.getElementById('driveOverviewSheet');
-  const overviewMenu = overviewSheet.querySelector('.overview-drive-menu');
-  const overviewFilter = document.getElementById('overviewClipFilter');
-  function filterOverviewClips() {
-    const locked = overviewFilter.value === 'locked';
-    let matches = 0;
-    for (const item of driveSegmentsList.children) {
-      item.hidden = locked && item.dataset.locked !== 'true';
-      if (!item.hidden) matches++;
+  const driveActions = document.getElementById('driveActions');
+  const clipFilter = document.getElementById('overviewClipFilter');
+  function filterClips() {
+    const lockedOnly = clipFilter.value === 'locked';
+    let visible = 0;
+    for (const row of driveSegmentsList.children) {
+      row.hidden = lockedOnly && row.dataset.locked !== 'true';
+      if (!row.hidden) visible++;
     }
-    document.getElementById('overviewNoLocked').hidden = !locked || matches > 0;
+    document.getElementById('overviewNoLocked').hidden = !lockedOnly || visible > 0;
   }
-  overviewFilter.addEventListener('change', filterOverviewClips);
-  overviewMenu.addEventListener('click', event => {
-    const button = event.target.closest('button[data-open-overview]');
+  clipFilter.addEventListener('change', filterClips);
+  const drivePanels = [...overviewSheet.querySelectorAll('.drive-detail-panel')];
+  driveActions.addEventListener('click', event => {
+    const button = event.target.closest('button');
     if (!button) return;
-    const panel = overviewSheet.querySelector(button.dataset.openOverview);
-    panel.open = true;
-    overviewMenu.open = false;
-    panel.querySelector('summary').focus({preventScroll: true});
-    panel.scrollIntoView({block: 'nearest'});
+    driveActions.open = false;
+    if (button.value === 'play') overviewPlayBtn.click();
+    if (button.dataset.drivePanel) {
+      const panel = document.getElementById(button.dataset.drivePanel);
+      const opening = panel.hidden;
+      for (const section of drivePanels) section.hidden = section !== panel || !opening;
+      if (opening) panel.scrollIntoView({block:'nearest'});
+    }
+    if (overviewSheet.open && button.id !== 'overviewClipsBtn') driveActions.querySelector('summary').focus({preventScroll:true});
   });
   function showDriveOverview(open) {
     if (open && !overviewSheet.open) {
@@ -229,9 +247,8 @@ document.addEventListener("DOMContentLoaded", async () => {
       overviewMap.render();
     } else if (!open && overviewSheet.open) {
       overviewSheet.close();
-      overviewFilter.value = 'all';
-      filterOverviewClips();
       overviewSheet.querySelectorAll('details').forEach(details => { details.open = false; });
+      driveListEl.querySelector('.drive-card.active button')?.focus({preventScroll:true});
     }
   }
   libraryBackButton.addEventListener('click', () => showDriveOverview(false));
@@ -242,9 +259,22 @@ document.addEventListener("DOMContentLoaded", async () => {
   overviewSheet.addEventListener('click', event => {
     if (event.target === overviewSheet) showDriveOverview(false);
   });
-  document.getElementById('playbackBackBtn').addEventListener('click', () => {player.pause();switchTab('recordings');showDriveOverview(false);});
-  document.getElementById('libraryRefreshBtn').addEventListener('click', () => location.reload());
-  document.getElementById('loadingCancelBtn').addEventListener('click', () => {loadToken++;player.cancelLoad();hideLoadingModal();switchTab('recordings');});
+  function returnFromPlayback() {
+    const reopenDrive = document.body.dataset.screen === 'playback' && selectedDrive;
+    switchTab('recordings');
+    showDriveOverview(Boolean(reopenDrive));
+  }
+  window.addEventListener('bimmervision:show-library', () => {
+    player.pause();
+    switchTab('recordings');
+    showDriveOverview(false);
+  });
+  document.getElementById('playbackBackBtn').addEventListener('click', () => {
+    player.pause();
+    returnFromPlayback();
+  });
+  document.getElementById('libraryRefreshBtn').addEventListener('click', () => loadLibrary());
+  document.getElementById('loadingCancelBtn').addEventListener('click', () => {loadToken++;player.cancelLoad();hideLoadingModal();returnFromPlayback();});
   document.getElementById('loadingRetryBtn').addEventListener('click', () => {if(lastOpen)playClipInDrive(lastOpen.clip,lastOpen.autoPlay,lastOpen.startAt);});
   player.onTimeUpdate = seconds => {
     if (activeClip && player.parser && player.manifest) {
@@ -274,6 +304,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById('playbackProgress').hidden=state!=='buffering';
     if (state === 'loading') { if(message)loadingModalStatus.textContent=message;const verb=window.BVSourceManager.readOnly?'read':'received';const received=total ? `${Math.min(100,Math.round(loaded/total*100))}% ${verb}` : loaded ? `${formatBytes(loaded)} ${verb}` : 'Waiting for recording data…';const rate=download?.elapsedMs>=500&&download.bytesPerSecond>0?' · '+formatBytes(download.bytesPerSecond)+'/s':'';const timing=window.showAdvancedDetails===true&&download?' · Receive wait '+(download.receiveWaitMs/1000).toFixed(1)+'s · Video processing '+(download.processingMs/1000).toFixed(1)+'s':'';document.getElementById('loadingProgress').textContent=received+rate+timing; }
     hudElements.playBtn.disabled=!player.streamComplete||state==='loading'||state==='error';
+    for (const id of ['transportViewBtn','transportCalibrateBtn','playbackSaveBtn']) {
+      document.getElementById(id).disabled = hudElements.playBtn.disabled;
+    }
     document.getElementById('openExportBtn').disabled=hudElements.playBtn.disabled;
     if(state==='error' && !videoLoadingModal.style.display.includes('flex')) document.getElementById('playbackRetryBtn').hidden=false;
   };
@@ -288,8 +321,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   async function ensureCarSession() { /* Selected source owns pairing. */ }
   async function allowUsbLock(source){
-    if(source?.kind!=='usb')return source?.readOnly!==true;
-    if(source.canLock)return true;
+    if(source?.kind!=='usb' || source.canLock)return true;
     const dialog=document.getElementById('usbWriteDialog');
     if(dialog.open)return false;
     const choose=document.getElementById('usbWriteChoose'),cancel=document.getElementById('usbWriteCancel');
@@ -356,13 +388,26 @@ document.addEventListener("DOMContentLoaded", async () => {
   document.addEventListener('click',event=>{const link=event.target.closest?.('[data-raw-recording]');if(link){event.preventDefault();downloadRaw(link.dataset.rawRecording);}});
 
   const releaseChecker=new ReleaseChecker({fetcher:fetch.bind(window),storage:sessionStorage});
+  const homeNotice = document.querySelector('#welcomeIntro .release-notice');
+  const driveNotice = homeNotice.cloneNode(true);
+  document.getElementById('libraryLockedBtn').after(driveNotice);
+  const notices = [homeNotice, driveNotice];
+  function hideNotices() {
+    for (const notice of notices) notice.hidden = true;
+  }
+  for (const notice of notices) {
+    notice.querySelector('button').addEventListener('click', () => {
+      hideNotices();
+      try {sessionStorage.setItem('bimmervision_dismissed_release',notice.dataset.version);} catch (_) {}
+    });
+  }
   let checkingUpdates=false;
   async function checkForUpdates(force=false){
     if(checkingUpdates)return;
     checkingUpdates=true;
     const versionSource=window.BVSourceManager.source;
-    const button=document.getElementById('checkUpdatesBtn'),status=document.getElementById('releaseCheckStatus'),banner=document.getElementById('releaseNotice');
-    if(window.BVSourceManager.source.kind!=='car'){button.hidden=true;banner.hidden=true;document.getElementById('installedCarVersion').textContent='USB viewing';status.textContent='The hosted web player updates when you reload this page. Car updates are available through MGU Store.';checkingUpdates=false;return;}
+    const button=document.getElementById('checkUpdatesBtn'),status=document.getElementById('releaseCheckStatus');
+    if(window.BVSourceManager.source.kind!=='car'){button.hidden=true;hideNotices();document.getElementById('installedCarVersion').textContent='USB viewing';status.textContent='The hosted web player updates when you reload this page. Car updates are available through MGU Store.';checkingUpdates=false;return;}
     button.hidden=false;button.disabled=true;status.textContent='Checking GitHub using your device’s internet connection…';
     const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),8000);
     try{
@@ -370,117 +415,113 @@ document.addEventListener("DOMContentLoaded", async () => {
       if(!response.ok)throw new Error('Installed version unavailable.');
       const info=await response.json();
       if(window.BVSourceManager.source!==versionSource)return;
-      document.getElementById('installedCarVersion').textContent=info.version||'Unavailable';
-      window.BVAppVersion?.setConnected(info.version);
-      const result=await releaseChecker.check(info.version,{force});
+      const installed = info.appVersion;
+      document.getElementById('installedCarVersion').textContent=installed||'Unavailable';
+      window.BVAppVersion?.setConnected(installed);
+      const result=await releaseChecker.check(installed,{force});
       if(window.BVSourceManager.source!==versionSource)return;
       if(result.state==='update'){
         status.textContent=`Version ${result.latestVersion} is available. Installed: ${result.currentVersion}.`;
-        document.getElementById('releaseNoticeText').textContent=`BimmerVision ${result.latestVersion} is available · installed ${result.currentVersion}`;
-        document.getElementById('releaseNoticeLink').href=result.url;
         let dismissed=false;try{dismissed=sessionStorage.getItem('bimmervision_dismissed_release')===result.latestVersion;}catch(_){}
-        banner.hidden=dismissed;
-        banner.dataset.version=result.latestVersion;
+        for (const notice of notices) {
+          notice.querySelector('small').textContent = `Installed ${installed} → ${result.latestVersion}`;
+          const link = notice.querySelector('a');
+          link.href = result.url;
+          link.setAttribute('aria-label', `View BimmerVision ${result.latestVersion} release. Installed ${installed}.`);
+          notice.dataset.version = result.latestVersion;
+          notice.hidden = dismissed;
+        }
       }else{
-        banner.hidden=true;
-        status.textContent=result.state==='current'?`No newer stable release found. Installed: ${info.version}.`:`Could not check for updates. ${result.reason||''}`;
+        hideNotices();
+        status.textContent=result.state==='current'?`No newer stable release found. Installed: ${installed}.`:`Could not check for updates. ${result.reason||''}`;
       }
-    }catch(error){if(window.BVSourceManager.source===versionSource){banner.hidden=true;status.textContent='Could not check for updates. Check your device’s internet connection and try again.';}}
+    }catch(error){if(window.BVSourceManager.source===versionSource){hideNotices();status.textContent='Could not check for updates. Check your device’s internet connection and try again.';}}
     finally{clearTimeout(timer);checkingUpdates=false;button.disabled=false;if(window.BVSourceManager.source!==versionSource)checkForUpdates(true);}
   }
   document.getElementById('checkUpdatesBtn').addEventListener('click',()=>checkForUpdates(true));
-  document.getElementById('dismissReleaseNotice').addEventListener('click',()=>{
-    const banner=document.getElementById('releaseNotice');banner.hidden=true;
-    try{sessionStorage.setItem('bimmervision_dismissed_release',banner.dataset.version);}catch(_){}
-  });
   checkForUpdates();
 
-  function driveRoutePreview(route) {
-    if (route.length < 2) return '';
-    const first = route[0];
-    const longitudeScale = Math.cos(first.latitude * Math.PI / 180);
-    const points = route.map(({latitude, longitude}) => ({
-      x: ((longitude - first.longitude + 540) % 360 - 180) * longitudeScale,
-      y: first.latitude - latitude
-    }));
-    const bounds = points.reduce((b, p) => ({
-      minX: Math.min(b.minX, p.x), maxX: Math.max(b.maxX, p.x),
-      minY: Math.min(b.minY, p.y), maxY: Math.max(b.maxY, p.y)
-    }), {minX:0,maxX:0,minY:0,maxY:0});
-    const width = bounds.maxX - bounds.minX;
-    const height = bounds.maxY - bounds.minY;
-    const scale = 1 / Math.max(width / 276, height / 88);
-    if (!Number.isFinite(scale)) return '';
-    const plotted = points.map(({x,y}) => [
-      160 + (x - bounds.minX - width / 2) * scale,
-      56 + (y - bounds.minY - height / 2) * scale
-    ]);
-    const [startX,startY] = plotted[0];
-    const [endX,endY] = plotted.at(-1);
-    return `<div class="drive-route-preview" role="img" aria-label="Recorded route preview">
-      <svg viewBox="0 0 320 112" aria-hidden="true">
-        <polyline points="${plotted.map(point => point.map(value => value.toFixed(2)).join(',')).join(' ')}"/>
-        <circle cx="${startX}" cy="${startY}" r="4"/><circle cx="${endX}" cy="${endY}" r="4"/>
-      </svg>
-    </div>`;
-  }
-
-  const homeTripStats = document.getElementById('homeTripStats');
-  const homeLibraryIntro = document.getElementById('homeLibraryIntro');
-  const homeLibraryTitle = document.getElementById('homeLibraryTitle');
-  const homeLibrarySubtitle = document.getElementById('homeLibrarySubtitle');
-  const homeTripNodes = Object.fromEntries(
-    ['Source','Distance','DistanceUnit','Speed','SpeedUnit','Time','Count']
-      .map(key => [key, document.getElementById('homeTrip' + key)])
-  );
-  const homeTripNumber = new Intl.NumberFormat(undefined, {maximumFractionDigits:1});
-  let homeTripTotals = null;
-  function renderHomeTrips() {
-    homeTripStats.hidden = homeLibraryIntro.hidden = !homeTripTotals;
-    const heading = homeTripTotals ? 'homeLibraryTitle' : 'sourceTitle';
-    document.getElementById('sourceScreen').setAttribute('aria-labelledby', heading);
-    document.getElementById('welcomeIntro').setAttribute('aria-labelledby', heading);
-    if (!homeTripTotals) return;
-    const {distanceMeters, topSpeedKph, seconds, recordings} = homeTripTotals;
-    const metric = document.getElementById('webSpeedUnit').value === 'km/h';
-    const distance = distanceMeters === null ? null : distanceMeters / (metric ? 1000 : 1609.344);
-    const speed = topSpeedKph === null ? null : Math.round(topSpeedKph / (metric ? 1 : 1.609344));
-    homeTripNodes.Distance.textContent = distance === null ? '—' : distance > 0 && distance < .1 ? '<' + homeTripNumber.format(.1) : homeTripNumber.format(distance);
-    homeTripNodes.DistanceUnit.textContent = distance === null ? '' : metric ? 'km' : 'mi';
-    homeTripNodes.Speed.textContent = speed === null ? '—' : homeTripNumber.format(speed);
-    homeTripNodes.SpeedUnit.textContent = speed === null ? '' : metric ? 'km/h' : 'mph';
-    homeTripNodes.Time.textContent = seconds >= 3600
-      ? `${Math.floor(seconds / 3600)}h ${Math.floor(seconds % 3600 / 60)}m`
-      : seconds > 0 ? DriveTimeline.format(seconds) : '—';
-    homeTripNodes.Count.textContent = homeTripNumber.format(detectedDrives.length);
-    const kind = window.BVSourceManager.source?.kind;
-    const sourceDescription = {car:'your BMW', usb:'your USB drive', drive:'Google Drive'}[kind] || 'your recording source';
-    const drives = detectedDrives.length;
-    homeLibraryTitle.textContent = kind === 'car' ? 'Your BMW recordings' : 'Your drive library';
-    homeLibrarySubtitle.textContent =
-      `${homeTripNumber.format(drives)} ${drives === 1 ? 'drive' : 'drives'} · ${homeTripNumber.format(recordings)} ${recordings === 1 ? 'recording' : 'recordings'} from ${sourceDescription}.`;
-    homeTripNodes.Source.textContent = `${librarySourceName.textContent} · ${homeTripNumber.format(recordings)} ${recordings === 1 ? 'recording' : 'recordings'}`;
-    const {date, startTime} = detectedDrives[0];
-    document.getElementById('homeLatestDriveDate').textContent = [date, startTime].filter(Boolean).join(' · ');
+  const homeLatest = document.getElementById('homeLatestDrive');
+  function updateLatestDrive() {
+    const latest = detectedDrives[0];
+    homeLatest.hidden = !latest;
+    document.getElementById('homeLatestDriveDate').textContent = latest
+      ? [latest.date, latest.startTime].filter(Boolean).join(' · ') : '';
   }
 
   // 5. Fetch USB Recordings & Group as Drives
   let libraryLoading=null, librarySignature=null;
-  let browserOverviews=new Map(), pendingOverviews=[];
-  function mergeBrowserOverviews(clips) {
-    const next=new Map();
-    for(const clip of clips){
-      const signature=[clip.bytes,clip.startMonotonicUs,clip.endMonotonicUs].join(':');
-      const cached=browserOverviews.get(clip.id);
-      if(clip.routeStatus==='indexing' && cached?.signature===signature)Object.assign(clip,cached.overview);
-      if(clip.routeStatus && clip.routeStatus!=='indexing'){
-        next.set(clip.id,{signature,overview:{route:clip.route,endpoints:clip.endpoints,routeStatus:clip.routeStatus}});
-      }
+  const lockedDrivesButton = document.getElementById('libraryLockedBtn');
+  const driveSortButton = document.getElementById('librarySortBtn');
+  const dateHeading = new Intl.DateTimeFormat(undefined,{weekday:'long',month:'long',day:'numeric',year:'numeric'});
+  let oldestFirst = false, lockedDrivesOnly = false;
+  lockedDrivesButton.addEventListener('click', () => {
+    lockedDrivesOnly = !lockedDrivesOnly;
+    renderDriveRows();
+  });
+  driveSortButton.addEventListener('click', () => {
+    oldestFirst = !oldestFirst;
+    driveSortButton.setAttribute('aria-label', oldestFirst ? 'Sort drives newest first' : 'Sort drives oldest first');
+    if (detectedDrives.length) renderDriveRows();
+  });
+
+  window.addEventListener('bimmervision:open-latest-drive', () => {
+    if (lockedDrivesOnly) {
+      lockedDrivesOnly = false;
+      renderDriveRows();
     }
-    browserOverviews=next;
-    pendingOverviews=clips.filter(clip=>clip.routeStatus==='indexing')
-      .sort((a,b)=>String(b.startedAt||'').localeCompare(String(a.startedAt||''))).map(clip=>clip.id);
+    driveListEl.querySelector('[data-latest-drive] .btn-view-entire-drive')?.click();
+  });
+
+  function renderDriveRows() {
+    driveListEl.replaceChildren();
+    const lockedCount = detectedDrives.reduce((count, drive) => count + drive.segments.filter(({clip})=>clip.locked).length, 0);
+    if (!lockedCount) lockedDrivesOnly = false;
+    lockedDrivesButton.hidden = !lockedCount;
+    lockedDrivesButton.setAttribute('aria-pressed', String(lockedDrivesOnly));
+    document.getElementById('libraryLockedCount').textContent = `${lockedCount} ${lockedCount === 1 ? 'recording' : 'recordings'}`;
+    const drives = lockedDrivesOnly
+      ? detectedDrives.filter(drive => drive.segments.some(({clip}) => clip.locked)) : detectedDrives;
+    const groups = DriveGrouper.groupByDate(drives);
+    if (oldestFirst) groups.reverse();
+    for (const group of groups) {
+      const section = document.createElement('section');
+      section.className = 'date-group';
+      const heading = document.createElement('h2');
+      heading.className = 'date-group-header';
+      heading.textContent = group.isoDate === 'unknown-date'
+        ? 'Date unavailable' : dateHeading.format(new Date(group.isoDate + 'T12:00:00'));
+      if (oldestFirst) group.drives.reverse();
+      section.appendChild(heading);
+      for (const drive of group.drives) {
+        const card = document.createElement('article');
+        card.className = 'drive-card';
+        card.dataset.id = drive.id;
+        card.toggleAttribute('data-latest-drive', drive === detectedDrives[0]);
+        const locked = drive.segments.filter(({clip}) => clip.locked).length;
+        const count = drive.segments.length;
+        card.innerHTML = `
+          <button class="btn-view-entire-drive" type="button" aria-haspopup="dialog" aria-controls="driveOverviewSheet">
+            <span class="drive-row-copy">
+              <strong>${escapeHtml(drive.startTime || 'Recorded drive')}</strong>
+              <small>${escapeHtml(drive.durationFormatted)} · ${count} ${count === 1 ? 'recording' : 'recordings'}</small>
+            </span>
+            ${locked ? `<span class="drive-row-locked" role="img" aria-label="${locked} locked ${locked === 1 ? 'recording' : 'recordings'}">${getLockSvg(true)}${locked}</span>` : ''}
+            <img src="assets/chevron.svg" width="16" height="16" alt="">
+          </button>
+        `;
+        card.firstElementChild.addEventListener('click', () => {
+          clipFilter.value = 'all';
+          for (const panel of drivePanels) panel.hidden = true;
+          selectDrive(drive, card);
+          showDriveOverview(true);
+        });
+        section.appendChild(card);
+      }
+      driveListEl.appendChild(section);
+    }
   }
+
   function recordedLocationStatus(drive) {
     if (drive.segments.some(({clip}) => clip.routeStatus === 'indexing')) return 'Reading recorded location…';
     if (drive.segments.some(({clip}) => clip.routeStatus === 'failed')) return 'Could not read recorded location';
@@ -490,7 +531,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   const librarySource=window.BVSourceManager.source;
   if(libraryLoading===librarySource)return;
   libraryLoading=librarySource;
-  const sourceName = librarySource.kind === 'usb' ? 'USB drive'
+  const sourceName = librarySource.kind === 'usb' ? 'USB Drive'
     : librarySource.kind === 'car' ? 'Connected BMW' : librarySource.name;
   librarySourceName.textContent = sourceName;
   if (!quiet && librarySignature === null) librarySummary.textContent = 'Reading your recordings…';
@@ -499,26 +540,19 @@ document.addEventListener("DOMContentLoaded", async () => {
     if(window.BVSourceManager.source!==librarySource)return;
     player.nativeAvailable = BimmerVisionPlayer.useNativePreview(capabilities.nativePreview === true, window.isSecureContext, typeof VideoDecoder !== "undefined", new URLSearchParams(location.search).get("playback") === "native");
     await ensureCarSession();
-    const carCatalog=librarySource.kind==='car';
-    const selectedIds=new Set((selectedDrive?.segments||[]).map(seg=>seg.clip.id));
-    const priority=pendingOverviews.filter(id=>selectedIds.has(id));
-    const batch=priority.concat(pendingOverviews.filter(id=>!selectedIds.has(id))).slice(0,8);
-    const path=carCatalog ? '/api/v1/recordings?view=browser'+(batch.length?'&overview='+batch.join(','):'') : '/api/v1/recordings';
-    const res = await apiFetch(path);
+    const res = await apiFetch("/api/v1/recordings");
     if (!res.ok) throw new Error("Could not reach car server API");
     const data = await res.json();
     if(window.BVSourceManager.source!==librarySource)return;
     if(quiet && !viewRecordings.classList.contains('active'))return;
     const rawClips = (data.recordings || []).filter(clip=>clip.complete===true);
-    if(carCatalog)mergeBrowserOverviews(rawClips);
     const signature=JSON.stringify(rawClips.map(c=>[c.id,c.locked,c.bytes,c.durationSeconds,c.routeStatus,(c.route||[]).length,c.endpoints,c.metrics]));
     if(onlyChanged && signature===librarySignature)return;
     librarySignature=signature;
 
     // Group recordings into continuous Drives
     detectedDrives = DriveGrouper.group(rawClips);updatePlaybackBackup();
-    homeTripTotals = detectedDrives.length ? DriveGrouper.summarize(detectedDrives) : null;
-    renderHomeTrips();
+    updateLatestDrive();
     driveListEl.innerHTML = "";
 
     if (detectedDrives.length === 0) {
@@ -529,139 +563,20 @@ document.addEventListener("DOMContentLoaded", async () => {
       `;
       overviewSubtitle.textContent = "No recordings found.";
       librarySummary.textContent='0 drives · 0 recordings';
+      lockedDrivesButton.hidden = true;
       selectedDrive=null;overviewPlayBtn.disabled=true;
       window.BVRecordingBackupAction.update(overviewBackupBtn,null,window.BVSourceManager.source?.kind);
       showDriveOverview(false);
       return;
     }
 
-    const [newestGroup, ...otherGroups] = DriveGrouper.groupByDate(detectedDrives);
-    const [latestDrive, ...olderSameDay] = newestGroup.drives;
-    const dateGroups = [
-      {featured:true, drives:[latestDrive]},
-      ...(olderSameDay.length ? [{...newestGroup, drives:olderSameDay}] : []),
-      ...otherGroups
-    ];
     const clipCount = rawClips.length;
     librarySummary.textContent = `${detectedDrives.length} drive${detectedDrives.length===1?'':'s'} · ${clipCount} recording${clipCount===1?'':'s'}`;
     if (librarySource.kind === 'drive') {
       const remaining = rawClips.filter(clip => clip.routeStatus === 'indexing').length;
       if (remaining) librarySummary.textContent += ` · Reading metadata (${clipCount - remaining}/${clipCount})`;
     }
-    dateGroups.forEach(group => {
-      const section = document.createElement('section');
-      section.className = group.featured ? 'date-group latest-drive-group' : 'date-group older-drive-group';
-      const heading = document.createElement('h2'); heading.className = 'date-group-header';
-      heading.textContent = group.featured ? 'Latest drive' : `${group.dayOfWeek ? group.dayOfWeek + ', ' : ''}${group.dateLabel}`;
-      section.appendChild(heading);
-      group.drives.forEach(drive => {
-        const card = document.createElement('article'); card.className = 'drive-card'; card.dataset.id = drive.id;
-        const location = drive.endpoints.start.address;
-        const isDriveLocked = drive.segments.length > 0 && drive.segments.every(s => s.clip.locked);
-        const hasAnyLocked = drive.segments.some(s => s.clip.locked);
-        const routePreview = group.featured ? driveRoutePreview(drive.route) : '';
-        card.innerHTML = `
-          <div class="drive-card-header">
-            <h3 class="drive-departure">
-              <button class="btn-view-entire-drive" type="button">
-                ${driveIcon("clips")}
-                <span>${group.featured ? escapeHtml(drive.date) + ' · ' : ''}${escapeHtml(drive.startTime || 'Recorded drive')}</span>
-                <img src="assets/chevron.svg" width="16" height="16" alt="">
-              </button>
-            </h3>
-            <p class="drive-route-summary">
-              ${escapeHtml(location === 'Location unavailable' ? recordedLocationStatus(drive) : location)}
-            </p>
-          </div>
-          ${routePreview}
-          <div class="drive-card-meta">
-            ${group.featured ? `
-              <dl class="featured-drive-stats">
-                <div><dt>Duration</dt><dd>${escapeHtml(drive.durationFormatted)}</dd></div>
-                <div><dt>${drive.segments.length === 1 ? 'Recording' : 'Recordings'}</dt><dd>${drive.segments.length}</dd></div>
-                <div><dt>Size</dt><dd>${escapeHtml(formatBytes(drive.bytes))}</dd></div>
-              </dl>
-            ` : `<p class="drive-description">${escapeHtml(drive.durationFormatted)} · ${drive.segments.length} ${drive.segments.length===1?'recording':'recordings'}</p>`}
-            <div class="drive-card-tools">
-              <details class="drive-manage"><summary>Manage</summary><div class="drive-manage-options">
-              <button class="btn-lock-drive ${isDriveLocked ? 'is-locked' : ''}" type="button" title="${isDriveLocked ? 'Drive is locked. Click to unlock entire drive.' : 'Lock entire drive to prevent deletion'}" style="display:flex;align-items:center;background:rgba(255,255,255,0.06);border:1px solid ${isDriveLocked ? 'rgba(245,158,11,0.5)' : 'rgba(255,255,255,0.12)'};border-radius:6px;padding:5px 8px;cursor:pointer;color:${isDriveLocked ? '#f59e0b' : 'var(--tesla-muted)'};transition:all 0.2s ease;">
-                ${getLockSvg(isDriveLocked, 14)} ${isDriveLocked ? "Unlock drive" : "Lock drive"}
-              </button>
-              <button class="btn-delete-drive" type="button" title="Delete entire drive" style="display:flex;align-items:center;background:rgba(238,36,64,0.1);border:1px solid rgba(238,36,64,0.3);border-radius:6px;padding:5px 8px;cursor:pointer;color:#EE2440;transition:all 0.2s ease;">
-                ${getTrashSvg(14)} Delete drive
-              </button>
-</div></details>
-              ${group.featured ? '' : `<span class="drive-storage">${escapeHtml(formatBytes(drive.bytes))}</span>`}
-            </div>
-          </div>
-          <div class="drive-card-actions">
-            <button class="drive-overview-action" type="button" aria-haspopup="dialog" aria-controls="driveOverviewSheet">
-              ${driveIcon("clips")}<span>Drive Overview</span>
-            </button>
-            <button class="drive-play" type="button">${driveIcon("play")}<span>Play Drive</span></button>
-          </div>
-        `;
-        card.querySelector('.drive-play').addEventListener('click', () => { selectDrive(drive,card); playClipInDrive(drive.segments[0].clip,true); });
-        const openOverview = () => { selectDrive(drive,card); showDriveOverview(true); };
-        card.querySelector('.btn-view-entire-drive').addEventListener('click', openOverview);
-        card.querySelector('.drive-overview-action').addEventListener('click', openOverview);
-
-        const lockDriveBtn = card.querySelector('.btn-lock-drive');
-        if (lockDriveBtn) {
-          lockDriveBtn.addEventListener('click', async (e) => {
-            e.stopPropagation();
-            if(!await allowUsbLock(librarySource))return;
-            const target = !isDriveLocked;
-            lockDriveBtn.disabled = true;
-            for (const seg of drive.segments) {
-              if(window.BVSourceManager.source!==librarySource)break;
-              try {
-                await apiFetch(`/api/v1/recordings/${seg.clip.id}/lock`, {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({ locked: target })
-                });
-                seg.clip.locked = target;
-              } catch (error) { alert('Could not save lock: '+error.message); break; }
-            }
-            await loadLibrary();
-          });
-        }
-
-        const deleteDriveBtn = card.querySelector('.btn-delete-drive');
-        if (deleteDriveBtn) {
-          deleteDriveBtn.addEventListener('click', async (e) => {
-            e.stopPropagation();
-            if (hasAnyLocked) {
-              alert('This drive contains locked recordings. Please unlock the drive or recordings before deleting.');
-              return;
-            }
-            if (!confirm(`Are you sure you want to delete this drive (${drive.segments.length} recordings)? This action cannot be undone.`)) {
-              return;
-            }
-            deleteDriveBtn.disabled = true;
-            for (const seg of drive.segments) {
-              try {
-                await apiFetch(`/api/v1/recordings/${seg.clip.id}`, { method: 'DELETE' });
-              } catch (err) {
-                alert(`Failed to delete recording: ${err.message}`);
-                break;
-              }
-            }
-            await loadLibrary();
-          });
-        }
-
-        section.appendChild(card);
-      });
-      if (!group.featured && !driveListEl.querySelector('.library-older-title')) {
-        const olderTitle = document.createElement('h2');
-        olderTitle.className = 'library-older-title';
-        olderTitle.textContent = 'Earlier drives';
-        driveListEl.appendChild(olderTitle);
-      }
-      driveListEl.appendChild(section);
-    });
+    renderDriveRows();
     if(selectedDrive){const refreshed=detectedDrives.find(d=>d.id===selectedDrive.id);if(refreshed)selectDrive(refreshed,[...document.querySelectorAll(".drive-card")].find(card=>card.dataset.id===refreshed.id));else {selectedDrive=null;showDriveOverview(false);window.BVRecordingBackupAction.update(overviewBackupBtn,null,window.BVSourceManager.source?.kind);}}
     if(activeDrive){const refreshed=detectedDrives.find(d=>d.id===activeDrive.id);if(refreshed){activeDrive=refreshed;timeline.setDrive(refreshed);timeline.update(activeClip?.id,player.currentTime);recordingNavigation.update();}}
   } catch (err) {
@@ -677,9 +592,9 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
   window.BVSourceManager.subscribe(()=>{
     loadToken++;player.cancelLoad();hideLoadingModal();
-    browserOverviews.clear();pendingOverviews=[];
+    lockedDrivesOnly=false;
     activeClip=null;activeDrive=null;selectedDrive=null;detectedDrives=[];librarySignature=null;updatePlaybackBackup();
-    homeTripTotals=null;renderHomeTrips();
+    updateLatestDrive();
     window.BVRecordingBackupAction.update(overviewBackupBtn,null,window.BVSourceManager.source?.kind);
     recordingNavigation.update(false);
     document.getElementById('exportModal').classList.remove('open');
@@ -690,6 +605,13 @@ document.addEventListener("DOMContentLoaded", async () => {
   await loadLibrary();
   startCatalogRefresh(window,()=>!document.hidden && viewRecordings.classList.contains('active') && !document.querySelector('.modal-backdrop.open') && videoLoadingModal.style.display!=='flex',()=>loadLibrary({quiet:true,onlyChanged:true}));
 
+
+  function recordingTime(clip) {
+    const started = new Date(clip.startedAt || NaN);
+    return Number.isNaN(started.getTime()) ? '' : started.toLocaleTimeString(undefined, {
+      hour:'numeric', minute:'2-digit', second:'2-digit'
+    });
+  }
 
   function selectDrive(drive, cardEl) {
     document.querySelectorAll(".drive-card.active").forEach((card) => {
@@ -703,7 +625,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     selectedDrive = drive;
     const source = window.BVSourceManager.source;
-    window.BVRecordingBackupAction.update(overviewBackupBtn,drive,source?.kind==='car'&&source.readOnly?null:source?.kind);
+    window.BVRecordingBackupAction.update(overviewBackupBtn,drive,source?.kind);
     overviewPlayBtn.disabled=false;
 
     const isDriveLocked = drive.segments.length > 0 && drive.segments.every(s => s.clip.locked);
@@ -721,8 +643,17 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     // Populate Overview
-    overviewTitle.textContent = [drive.date, drive.startTime].filter(Boolean).join(" · ") || "Recorded drive";
-    overviewSubtitle.textContent = `${drive.segments.length} ${drive.segments.length === 1 ? "recording" : "recordings"} · ${formatBytes(drive.bytes)}`;
+    overviewDate.textContent = drive.isoDate === 'unknown-date'
+      ? 'Date unavailable' : dateHeading.format(new Date(drive.isoDate + 'T12:00:00'));
+    document.getElementById('overviewSourceName').textContent = librarySourceName.textContent;
+    document.getElementById('overviewSourceState').hidden = source?.kind !== 'car';
+    const lockedCount = drive.segments.filter(({clip}) => clip.locked).length;
+    document.getElementById('overviewLockedSummary').textContent = `${lockedCount} of ${drive.segments.length} recordings locked`;
+    clipFilter.options[1].textContent = `Locked (${lockedCount})`;
+    const endTime = drive.endpoints.end.time;
+    overviewTitle.textContent = drive.startTime && endTime && endTime !== drive.startTime
+      ? `${drive.startTime} – ${endTime}` : drive.startTime || 'Recorded drive';
+    overviewSubtitle.textContent = `${drive.segments.length} ${drive.segments.length === 1 ? "recording" : "recordings"}`;
 
     const locationStatus = recordedLocationStatus(drive);
     endpointStartAddr.textContent = drive.endpoints.start.address === 'Location unavailable' ? locationStatus : drive.endpoints.start.address;
@@ -732,6 +663,11 @@ document.addEventListener("DOMContentLoaded", async () => {
     endpointEndTime.textContent = drive.endpoints.end.time ? drive.endpoints.end.time : drive.endpoints.end.coords;
 
     // Update Overview Map
+    const hasRoute = drive.route.length > 0;
+    overviewRoute.querySelector('.overview-map-card').hidden = !hasRoute;
+    const emptyRoute = document.getElementById('overviewRouteEmpty');
+    emptyRoute.hidden = hasRoute;
+    emptyRoute.textContent = locationStatus === 'Location not recorded' ? 'No recorded GPS route.' : locationStatus;
     overviewMap.emptyMessage = locationStatus;
     overviewMap.setTrack(drive.route);
 
@@ -740,31 +676,59 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     // Update Metrics
     updateMetricsDisplay(drive);
+    metricSize.textContent = formatBytes(drive.bytes);
 
     // List segments
-    driveSegmentsList.innerHTML = "";
+    driveSegmentsList.replaceChildren();
+    const chapters = document.getElementById('overviewChapterStrip');
+    const length = Math.max(0, ...drive.segments.map(({offset,clip}) => offset + (clip.durationSeconds || 0)));
+    chapters.replaceChildren();
+    if (length > 0) {
+      const bar = document.createElement('div');
+      bar.className = 'chapter-bar';
+      for (const {offset,clip} of drive.segments) {
+        if (!(clip.durationSeconds > 0)) continue;
+        const part = document.createElement('span');
+        part.style.left = `${offset / length * 100}%`;
+        part.style.width = `${clip.durationSeconds / length * 100}%`;
+        part.classList.toggle('locked', Boolean(clip.locked));
+        bar.append(part);
+      }
+      const labels = document.createElement('div');
+      labels.className = 'chapter-labels';
+      for (const text of ['0:00',lockedCount ? `${lockedCount} locked` : '',DriveTimeline.format(length)]) {
+        const label = document.createElement('span');
+        label.textContent = text;
+        labels.append(label);
+      }
+      chapters.append(bar, labels);
+    }
     drive.segments.forEach((seg, sIdx) => {
       const item = document.createElement("div");
       item.className = "overview-clip";
-      item.dataset.locked = String(seg.clip.locked === true);
       const duration = seg.clip.durationSeconds;
-      const timing = Number.isFinite(duration)
-        ? `${DriveTimeline.format(seg.offset)} into drive · ${DriveTimeline.format(Math.round(duration))} long`
-        : `${DriveTimeline.format(seg.offset)} into drive`;
+      const elapsed = DriveTimeline.format(seg.offset);
+      const timing = Number.isFinite(duration) ? DriveTimeline.format(Math.round(duration)) : '—';
+      const timestamp = recordingTime(seg.clip) || `Recording ${sIdx + 1}`;
       const lockLabel = seg.clip.locked ? 'Unlock' : 'Lock';
+      item.dataset.locked = String(Boolean(seg.clip.locked));
 
       item.innerHTML = `
-        <button class="overview-clip-play" type="button" aria-label="Play clip ${sIdx+1}, ${timing}">
+        <button class="overview-clip-play" type="button" aria-label="Play clip ${sIdx+1}, ${escapeHtml(timestamp)}">
+          <span class="overview-clip-offset">${elapsed}</span>
+          <span class="overview-clip-marker" aria-hidden="true">${seg.clip.locked ? getLockSvg(true,12) : ''}</span>
+          <span class="overview-clip-copy"><strong>${escapeHtml(timestamp)}</strong><small>${timing}${seg.clip.locked ? ' · Locked' : ''}</small></span>
           <span class="overview-clip-play-icon">${driveIcon("play")}</span>
-          <span class="overview-clip-copy"><strong>Clip ${sIdx+1}</strong><small>${timing}</small></span>
-          <img src="assets/chevron.svg" width="16" height="16" alt="">
         </button>
-        <div class="overview-clip-actions">
+        <details class="overview-clip-disclosure">
+          <summary aria-label="Recording actions for clip ${sIdx+1}">•••</summary>
+          <div class="overview-clip-actions">
           ${['usb','car'].includes(window.BVSourceManager.source.kind)?`<button type="button" data-backup-recording="${escapeHtml(seg.clip.id)}" aria-label="Back up clip ${sIdx+1}" title="Send to Remote Backup">${driveIcon("backup")}Back up</button>`:''}
           <a href="#" data-raw-recording="${escapeHtml(seg.clip.id)}" download aria-label="Download original Clip ${sIdx+1} and metadata as ZIP">${driveIcon("download")}Original ZIP</a>
           <button class="btn-lock-clip" type="button" aria-label="${lockLabel} clip ${sIdx+1}">${getLockSvg(seg.clip.locked,18)}${lockLabel}</button>
           <button class="btn-delete-clip" type="button" aria-label="Delete clip ${sIdx+1}">${getTrashSvg(18)}Delete</button>
-        </div>
+          </div>
+        </details>
       `;
 
       item.querySelector('.overview-clip-play').addEventListener("click", () => {
@@ -817,7 +781,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
       driveSegmentsList.appendChild(item);
     });
-    filterOverviewClips();
+    filterClips();
   }
 
   function updateMetricsDisplay(drive) {
@@ -896,9 +860,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   function updatePlaybackBackup() {
     const button = document.getElementById('backupPlaybackBtn');
     const kind = window.BVSourceManager.source?.kind;
-    const tailnet = kind === 'car' && window.BVSourceManager.readOnly;
-    button.hidden = tailnet;
-    const eligible = !tailnet && ['car','usb'].includes(kind) && activeClip?.complete === true &&
+    const eligible = ['car','usb'].includes(kind) && activeClip?.complete === true &&
       typeof activeClip.id === 'string' &&
       detectedDrives.some(drive => drive.segments.some(segment => segment.clip.id === activeClip.id));
     button.disabled = !eligible;
@@ -950,7 +912,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     window.BVRecordingCache?.setWindow(drive,clip.id,{native:player.nativeAvailable});
     recordingNavigation.update(true);
     updatePlaybackBackup();
-    document.getElementById('playbackTitle').textContent = drive ? `${drive.date} · ${drive.startTime}` : 'Drive playback';
+    document.getElementById('playbackTitle').textContent = recordingTime(clip) || 'Drive playback';
     document.getElementById('playbackClipLabel').textContent = `Recording ${(drive?.segments.findIndex(s=>s.clip.id===clip.id) ?? 0)+1} of ${drive?.segments.length||1}`;
     document.getElementById('dockRecordingLabel').textContent=document.getElementById('playbackClipLabel').textContent;
     document.getElementById('loadingRetryBtn').hidden=true;
@@ -1026,11 +988,11 @@ document.addEventListener("DOMContentLoaded", async () => {
   function setSpeedUnit(unit) {
     const nextUnit = unit === "km/h" ? "km/h" : "mph";
     player.setSpeedUnit(nextUnit);
+    if (drivingView.data) drivingView.setTime(drivingView.time);
     timeline.speedUnit = nextUnit;
     timeline.draw();
     const webSpeedUnit = document.getElementById('webSpeedUnit');
     if (webSpeedUnit) webSpeedUnit.value = nextUnit;
-    renderHomeTrips();
     try {
       localStorage.setItem("bimmervision_speed_unit", nextUnit);
     } catch (_) {}
@@ -1076,7 +1038,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   // 8. Desktop Keyboard Shortcuts
   window.addEventListener("keydown", (e) => {
-    if (document.querySelector(".modal-backdrop.open, .dashboard-sheet[open]") || videoLoadingModal.style.display === "flex") return;
+    if (document.body.dataset.screen !== "playback" || document.querySelector(".modal-backdrop.open, dialog[open]") || videoLoadingModal.style.display === "flex") return;
     if (e.defaultPrevented || e.target.closest?.('input,select,textarea,button,a,summary,[contenteditable="true"]')) return;
 
     if (e.code === "Space") {
@@ -1270,7 +1232,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     player.pause();
     exportCameraSelect.value = ["quad", "source", "front", "rear", "left", "right"].includes(player.viewMode) ? player.viewMode : "quad";
     exportModal.classList.add("open");
-    const native = !!player._nativeVideo;
+    const native = !!player.nativeInfo?.downloadUrl;
     const hasEncoder = (typeof VideoEncoder !== "undefined" && typeof Mp4Muxer !== "undefined") || typeof MediaRecorder !== "undefined";
     const nativeLink = document.getElementById('nativeDownloadLink');
     if (nativeLink) {
@@ -1729,16 +1691,14 @@ document.addEventListener("DOMContentLoaded", async () => {
     closeIdentifyBtn.disabled = cancelAdvancedBtn.disabled = true;
     try {
       const requireEcho = !!draft || !!mapping.changes?.length;
-      const source = window.BVSourceManager.source;
-      const browserOnly = source?.kind === 'car' && source.readOnly;
       const confirmed = !draft && continueLocally && localFallbackMapping === JSON.stringify(mapping)
-        ? CameraStore.confirmed(mapping) : await cameraStore.save(id, mapping, {requireEcho, browserOnly});
+        ? CameraStore.confirmed(mapping) : await cameraStore.save(id, mapping, {requireEcho});
       if (!current()) return;
       player.saveCameraMapping({...confirmed, changes:confirmed.changes}, id);
       sessionConfirmedClips.add(id);
       releaseCompletedExport();
       if (draft) draft.committed = true;
-      if (draft && (browserOnly || source?.kind === 'usb')) {
+      if (draft && window.BVSourceManager.source?.kind === 'usb') {
         identifySaveStatus.textContent = 'Calibration saved in this browser.';
         doneIdentifyBtn.textContent = 'Done';
         cancelAdvancedBtn.hidden = true;

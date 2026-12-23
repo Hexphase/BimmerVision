@@ -175,3 +175,17 @@ html:has(#sourceScreen:not([hidden])) {scroll-padding-top:16px;}
 #sourceScreen .home-backup-guide{padding:44px 64px;border-bottom:1px solid #252a33;background:#0d1118}#sourceScreen .home-backup-routes{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin:30px 0}#sourceScreen .home-backup-routes article{min-width:0;border-top:1px solid #303b4b;padding-top:22px}#sourceScreen .home-route-label{font-size:9px;letter-spacing:.1em;color:#85a9d2}#sourceScreen .home-backup-routes h3{font-size:21px;line-height:1.4;font-weight:500;letter-spacing:-.4px;margin:12px 0}#sourceScreen .home-backup-routes p,#sourceScreen .home-backup-details p{font-size:12px;line-height:1.9;color:#a7b5c7;margin:12px 0}#sourceScreen .home-backup-routes strong,#sourceScreen .home-backup-details strong{font-weight:550;color:#d3e0ef}#sourceScreen .home-backup-details{border-top:1px solid #303b4b;border-bottom:1px solid #303b4b}#sourceScreen .home-backup-details summary{display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:56px;padding:12px 0;cursor:pointer;font-size:12px;color:#d3e0ef;list-style:none}#sourceScreen .home-backup-details summary::-webkit-details-marker{display:none}#sourceScreen .home-backup-details summary>span{color:#85a9d2;font-size:20px}#sourceScreen .home-backup-details[open] summary>span{transform:rotate(45deg)}#sourceScreen .home-backup-details>div{padding-bottom:10px;max-width:870px}
 @media(max-width:1050px){#sourceScreen .home-release-heading{padding:32px 28px 8px}#sourceScreen .home-backup-guide{padding:36px 28px}#sourceScreen .home-release .home-capabilities article{padding:24px;gap:12px}}
 @media(max-width:700px){#sourceScreen .home-release-heading{padding:30px 24px 8px}#sourceScreen .home-release-heading h2,#sourceScreen .home-backup-intro h2{font-size:27px}#sourceScreen .home-release .home-capabilities article{padding:24px;gap:16px}#sourceScreen .home-backup-guide{padding:34px 24px}#sourceScreen .home-backup-routes{grid-template-columns:1fr;gap:18px;margin:24px 0}#sourceScreen .home-release-link{font-size:10px;gap:8px}#sourceScreen .home-backup-details summary{font-size:12px}}
+
+#sourceScreen .usb-instructions .usb-alternate {
+  width:100%;min-height:46px;align-items:center;margin-top:10px;border:1px solid #50555d;
+  background:transparent;color:inherit;border-radius:8px;font:inherit;font-size:15px;cursor:pointer;
+}
+#sourceScreen .usb-instructions #usbPickerStatus:not(:empty) {margin-top:12px;font-size:14px}
+
+#sourceScreen #usbRecovery a {display:block;text-align:center;color:#69bcff;padding:12px 0;font-size:14px}
+#sourceScreen #usbPickerStatus[data-waiting]::before {
+  content:"";display:inline-block;width:12px;height:12px;margin-right:8px;
+  border:2px solid #555;border-top-color:#39adff;border-radius:50%;animation:usbWait 1s linear infinite;
+}
+@keyframes usbWait {to {transform:rotate(360deg)}}
+#sourceScreen .usb-instructions {overflow-y:auto}

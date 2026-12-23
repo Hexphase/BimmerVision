@@ -105,7 +105,7 @@ class CameraStore {
     return CameraStore.valid(fallback) ? fallback : null;
   }
 
-  async save(id, mapping, {requireEcho = !!mapping.changes?.length, browserOnly = false} = {}) {
+  async save(id, mapping, {requireEcho = !!mapping.changes?.length} = {}) {
     const confirmed = CameraStore.confirmed(mapping);
     if (!confirmed) throw new Error('Check the camera assignments before saving.');
     const body = JSON.stringify(confirmed);
@@ -114,10 +114,6 @@ class CameraStore {
       this.storage.setItem(this.key(id), JSON.stringify({mapping: confirmed, pending: true}));
       savedLocally = true;
     } catch (_) {}
-    if (browserOnly) {
-      if (!savedLocally) throw new Error('Camera assignments could not be saved in this browser.');
-      return confirmed;
-    }
     try {
       const response = await this.fetcher(`/api/v1/recordings/${encodeURIComponent(id)}/mapping.json`, {
         method: 'POST', headers: {'Content-Type': 'application/json'}, body

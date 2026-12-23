@@ -52,24 +52,31 @@ export function createDrivingHistory(frames){
     }
     pose.end=trail.length;poses.push(pose);
   }
-  function at(index){
-    const pose=poses[index],segments=[];
-    if(!pose)return {segments,leadSpeed:null};
+  function at(index,t,measured){
+    const current=poses[index],next=poses[index+1],segments=[],traces=[[],[]];
+    let pose=current;
+    if(current&&next&&next.run===current.run&&Number.isFinite(t)){
+      const u=Math.max(0,Math.min(1,(t-frames[index].t)/(frames[index+1].t-frames[index].t)));
+      pose={...current};
+      for(const key of ['s','x','y','angle'])pose[key]=current[key]+(next[key]-current[key])*u;
+    }
+    if(!pose)return {segments,traces,leadSpeed:null};
     const cos=Math.cos(pose.angle),sin=Math.sin(pose.angle);
     function point(row,mark){
       const dx=row.x-Math.sin(row.angle)*mark.y-pose.x;
       const dy=row.y+Math.cos(row.angle)*mark.y-pose.y;
       return {x:dx*cos+dy*sin,y:dy*cos-dx*sin};
     }
-    let newer={...pose,paint:[0,1].map(slot=>paintAtCar(frames[index].b,slot))};
+    let newer={...pose,paint:[0,1].map(slot=>paintAtCar(measured||frames[index].b,slot))};
     for(let i=pose.end-1;i>=0;i--){
       const older=trail[i];
       if(older.run!==pose.run || pose.s-older.s>12)break;
       for(let slot=0;slot<2;slot++){
         const a=older.paint[slot],b=newer.paint[slot];
-        if(!a||!b||a.id!==b.id||a.style!==b.style||Math.abs(a.y-b.y)>1 || newer.s-older.s<.01)continue;
+        if(!a||!b||a.id!==b.id||a.style!==b.style||a.color!==b.color||Math.abs(a.y-b.y)>.32 || newer.s-older.s<.01)continue;
         const start=point(older,a),end=point(newer,b);
         if(start.x>.1 || end.x>.1)continue;
+        traces[slot].push({a:start,b:end});
         const dashed=[1,3,5,7].includes(a.style),period=a.style===3?2:9;
         const on=a.style===3?.5:3.5;
         const length=newer.s-older.s;
@@ -83,7 +90,16 @@ export function createDrivingHistory(frames){
       }
       newer=older;
     }
-    return {segments,leadSpeed:pose.leadSpeed};
+    return {segments,traces,leadSpeed:pose.leadSpeed,distance:pose.s};
   }
-  return {at};
+  // Query by recording time, including after a backwards seek.
+  function pose(index,time){
+    const a=poses[index],b=poses[index+1];
+    if(!a||!b||a.run!==b.run||time<=frames[index].t)return a;
+    const u=Math.min(1,(time-frames[index].t)/(frames[index+1].t-frames[index].t));
+    const p={run:a.run};
+    for(const key of ['s','x','y','angle'])p[key]=a[key]+(b[key]-a[key])*u;
+    return p;
+  }
+  return {at,pose};
 }

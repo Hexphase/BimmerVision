@@ -20,7 +20,7 @@ var MIME_TYPES = {
 };
 
 exports.asset = function (route) {
-  var rel = route === "/" || route === "" ? "index.html" : route.replace(/^\/+/, "");
+  var rel = route === "/" || route === "" || route === "/player.html" ? "index.html" : route.replace(/^\/+/, "");
   var filePath = path.resolve(WEB_DIR, rel);
   if (filePath.indexOf(WEB_DIR + path.sep) !== 0) return null;
   if (fs.existsSync(filePath)) {

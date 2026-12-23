@@ -1,6 +1,6 @@
 /* Scale the existing camera art and its hit regions together in every layout. */
 class BVPlaybackLayout {
-  constructor(root,player) {
+  constructor(root,player,openIdentify) {
     const card=root.querySelector('.sedan-panel-card');
     const stage=card.querySelector('.sedan-stage-wrapper'),box=card.querySelector('.sedan-stage-box');
     const fit=()=>{
@@ -15,9 +15,11 @@ class BVPlaybackLayout {
     const feedback=root.ownerDocument.createElement('div');
     feedback.className='playback-action-feedback';feedback.setAttribute('aria-hidden','true');preview.append(feedback);
     canvas.setAttribute('role','button');canvas.tabIndex=0;
-    const sync=()=>canvas.setAttribute('aria-label',player.isPlaying?'Pause recording':'Play recording');
+    const sync=()=>{
+      preview.dataset.playing=String(player.isPlaying);
+      canvas.setAttribute('aria-label',player.isPlaying?'Pause recording':'Play recording');
+    };
     const playButton=root.querySelector('#playPauseBtn');
-    const mobile=window.matchMedia('(max-width:999px)');
     const deck=root.querySelector('.playback-vision-pair');
     const dots=[...root.querySelectorAll('.preview-picker button')];
     const panels=[...deck.children];
@@ -32,7 +34,7 @@ class BVPlaybackLayout {
     let swipeStart;
     deck.addEventListener('touchstart',event=>{
       swipeStart=null;
-      if(!mobile.matches || event.touches.length!==1 || event.target.closest('.timeline-viewport'))return;
+      if(event.touches.length!==1 || event.target.closest('.timeline-viewport'))return;
       const touch=event.touches[0];
       swipeStart={x:touch.clientX,y:touch.clientY,left:deck.scrollLeft,
         index:dots.findIndex(dot=>dot.getAttribute('aria-pressed')==='true')};
@@ -48,32 +50,13 @@ class BVPlaybackLayout {
       showPreview(Math.max(0,Math.min(panels.length-1,start.index-Math.sign(dx))));
     },{passive:false});
     deck.addEventListener('scroll',()=>{
-      if(!mobile.matches)return;
       const left=deck.getBoundingClientRect().left;
       const distance=panels.map(panel=>Math.abs(panel.getBoundingClientRect().left-left));
       const visibleIndex=distance.indexOf(Math.min(...distance));
       dots.forEach((dot,i)=>dot.setAttribute('aria-pressed',String(i===visibleIndex)));
     },{passive:true});
-    const hover=event=>{
-      if(event.pointerType==='mouse' && !preview.hasAttribute('data-dismissed'))preview.dataset.mouseHover='';
-      else delete preview.dataset.mouseHover;
-    };
-    preview.addEventListener('pointermove',hover);
-    preview.addEventListener('pointerenter',hover);
-    preview.addEventListener('pointerleave',()=>{delete preview.dataset.mouseHover;delete preview.dataset.dismissed;});
-    preview.addEventListener('focusin',event=>{
-      if(event.target.matches(':focus-visible'))delete preview.dataset.dismissed;
-    });
-    let hideTimer;
-    const reveal=()=>{
-      clearTimeout(hideTimer);
-      delete preview.dataset.dismissed;
-      preview.dataset.controls='visible';
-      hideTimer=setTimeout(()=>delete preview.dataset.controls,3000);
-    };
-    const overlay=preview.querySelector('.clip-overlay');
-    overlay.addEventListener('pointerdown',()=>{reveal();clearTimeout(hideTimer);});
-    for(const type of ['pointerup','pointercancel','input','click'])overlay.addEventListener(type,reveal);
+    root.querySelector('#transportViewBtn').addEventListener('click',()=>card.querySelector('#cameraViewMode').click());
+    root.querySelector('#transportCalibrateBtn').addEventListener('click',()=>openIdentify());
     if(typeof MutationObserver!=='undefined'){this.playObserver=new MutationObserver(sync);this.playObserver.observe(playButton,{attributes:true,attributeFilter:['aria-label']});}
     let pending=false,tapTimer=null,tapSide=0;
     const ready=()=>player.manifest&&player.streamComplete&&!player.loadError;
@@ -98,15 +81,8 @@ class BVPlaybackLayout {
       } finally {pending=false;}
     };
     const clearTap=()=>{clearTimeout(tapTimer);tapTimer=null;tapSide=0;};
-    canvas.setAttribute('aria-description','Tap to show controls. Tap the center to play or pause. Double-tap the left or right edge to seek 10 seconds.');
+    canvas.setAttribute('aria-description','Tap to play or pause. Double-tap the left or right edge to seek 10 seconds.');
     canvas.addEventListener('click',event=>{
-      const wasVisible=preview.matches('[data-controls="visible"],[data-mouse-hover],:has(:focus-visible)');
-      if(wasVisible){
-        clearTimeout(hideTimer);
-        delete preview.dataset.controls;
-        delete preview.dataset.mouseHover;
-        preview.dataset.dismissed='';
-      }else reveal();
       if(!ready())return;
       const bounds=canvas.getBoundingClientRect(),fraction=(event.clientX-bounds.left)/bounds.width;
       const side=fraction<=.18?-1:fraction>=.82?1:0;
@@ -115,11 +91,9 @@ class BVPlaybackLayout {
         flash(side<0?'backward':'forward',side);return;
       }
       clearTap();
-      const vertical=(event.clientY-bounds.top)/bounds.height;
-      if(Math.abs(fraction-.5)<.14 && Math.abs(vertical-.5)<.18){toggle();return;}
-      if(!side)return;
+      if (!side) { toggle(); return; }
       tapSide=side;
-      tapTimer=setTimeout(clearTap,300);
+      tapTimer=setTimeout(()=>{clearTap();toggle();},300);
     });
     // A pending edge tap must not start another recording after navigation.
     const bodyObserver=new MutationObserver(clearTap);

@@ -82,13 +82,88 @@ function inferReplayTurns(frames,gps,changes) {
   return turns;
 }
 
+// Sign notifications can arrive seconds after the camera observation.
+// Keep their notification times for the original timeline. Only restore an
+// observation time with an exact, locally corroborated source-clock match.
+function timedSignRows(rows,objects,lanes,startUs){
+  const uint=n=>Number.isInteger(n)&&n>=0&&n<0xffffffff;
+  const nsOf=ticks=>uint(ticks)&&ticks<4000000000&&ticks%4===0?ticks/4:null;
+  const index=new Map();
+  const key=(sec,ns)=>sec+':'+ns;
+  function add(sec,ns,atUs){
+    if(!uint(sec)||!Number.isInteger(ns)||ns<0||ns>=1e9||!Number.isFinite(atUs))return;
+    const k=key(sec,ns);
+    if(!index.has(k))index.set(k,[]);
+    index.get(k).push(atUs);
+  }
+  if(rows.some(r=>r.signs.length)){
+    for(const o of objects)if(o.clock)add(o.clock.seconds,o.clock.nanoseconds,o.atUs);
+    // LaneBoundaries contains only the fractional clock. Recover its second
+    // using the matching recognition frame, never by comparing counter order.
+    // The counter can wrap. The two timestamps can straddle a second boundary.
+    let first=0;
+    for(const lane of lanes){
+      const ns=nsOf(lane.ticks);
+      if(ns===null||!uint(lane.counter))continue;
+      while(first<objects.length&&objects[first].atUs<lane.atUs-100000)first++;
+      let sec=null;
+      for(let i=first;i<objects.length&&objects[i].atUs<=lane.atUs+100000;i++){
+        const o=objects[i];
+        if(!o.clock||o.counter!==lane.counter||!uint(o.clock.seconds))continue;
+        const carry=o.clock.nanoseconds<ns?1:0;
+        const lag=o.clock.nanoseconds+carry*1e9-ns;
+        // Reject different units and clocks. The reference camera sampling
+        // interval is about 27.8 ms, with zero to two samples of separation.
+        if(Math.min(lag,Math.abs(lag-27800000),Math.abs(lag-55600000))>250000)continue;
+        const second=o.clock.seconds-carry;
+        if(sec!==null&&second!==sec){sec=null;break}
+        sec=second;
+      }
+      if(sec!==null)add(sec,ns,lane.atUs);
+    }
+  }
+  return rows.map(row=>({t:(row.atUs-startUs)/1e6,signs:row.signs.map((s,i)=>{
+    const c=row.captureClocks?.[i],ns=nsOf(c?.ticks);
+    if(ns===null||!uint(c?.sec))return s;
+    const samples=index.get(key(c.sec,ns));
+    if(!samples)return s;
+    let lo=Infinity,hi=-Infinity;
+    for(const stamp of samples){
+      if(stamp<startUs||stamp>row.atUs||row.atUs-stamp>8000000)continue;
+      lo=Math.min(lo,stamp);hi=Math.max(hi,stamp);
+    }
+    // Two services can share a sample. Separate matches suggest a reset
+    // or a duplicated clock epoch, so leave observation time unset.
+    if(!Number.isFinite(lo)||hi-lo>100000)return s;
+    return {...s,observedT:(lo-startUs)/1e6};
+  })}));
+}
+
 class BVPerceptionCapture {
-  constructor() {this.schema=null;this.telemetry=[];this.hasSourceEvents=false;this.pending=new Map();this.objects=[];this.lanes=[];this.detected=[];this.front=[];this.gaps=[];this.changes=[];this.signs=[];this.rejected=0;}
+  constructor() {this.mirrors=[];this.sideReports=[];this.schema=null;this.telemetry=[];this.hasSourceEvents=false;this.pending=new Map();this.objects=[];this.lanes=[];this.detected=[];this.front=[];this.gaps=[];this.changes=[];this.signs=[];this.rejected=0;}
   addEvent(event,atUs,payload,crc) {
     if(this.limited)return;
     const spec={53258:['de.bmw.environmentalmodel.SignRecognitionFrontCamera',1,{TrafficSignRecognitionFrontCamera:32769}],54580:['de.bmw.environmentalmodel.SignRecognitionFrontCameraLegacy',1,{recognitionTrafficSignCamera2:32770}],13625:['de.bmw.dass.GapVehicleAhead',1,{GapVehicleDrivingAhead:32769,DataFrontVehicle:32770}],61753:['de.bmw.environmentalmodel.ObjectRecognitionFrontCamera2',2,{ObjectRecognition:32769,ObjectPosition:32770,ObjectMovement:32771,ObjectProbability:32775}],53284:['de.bmw.environmentalmodel.LaneBoundaries',1,{LaneBoundaries:32771}],53252:['de.bmw.environmentalmodel.Lanes',1,{LanesDetection:32769,LaneChange:32770}]};
     this.hasSourceEvents=true;
     if(event.type==='telemetry'){if(perceptionCRC(payload)===crc && event.fields)this._push(this.telemetry,{atUs,fields:event.fields});return;}
+    if(event.type==='blind-spot'){
+      if(perceptionCRC(payload)===crc){
+       const state=k=>event[k]?.valid===true&&typeof event[k].state==='string'?event[k].state:null;
+       this._push(this.mirrors,[atUs,state('left'),state('right')]);
+      }
+      return;
+    }
+    if(event.type==='adas-value'){
+      const side=event.signal==='objectDataSideDriver'?'Driver':event.signal==='objectDataSidePassenger'?'Passenger':null;
+      if(side && perceptionCRC(payload)===crc){
+        const field=n=>event.value?.['dataUltrasoundSensorObject'+n+side];
+        if(field('MeasurementAvailibility')==='AVAILABLE'){
+         const kind=field('Type');
+         this._push(this.sideReports,[atUs,side,['CAR_PARALLEL','CAR_CROSS','ROUND'].includes(kind)?kind:'OTHER',field('ID')]);
+        }
+      }
+      return;
+    }
     const isSchema=event.type==='perception-schema';
     const s=spec[event.serviceId];
     if(!isSchema && !(event.type==='perception' && event.schemaVersion===1 && event.instanceId===1 && s && event.source===s[0] && event.majorVersion===s[1] && event.eventId===s[2][event.signal]))return;
@@ -112,7 +187,20 @@ class BVPerceptionCapture {
   }
   accept(signal,v,atUs) {
     if(this.limited || !Number.isFinite(atUs))return;
-    if(['TrafficSignRecognitionFrontCamera','recognitionTrafficSignCamera2'].includes(signal)){this._push(this.signs,PerceptionSigns.normalize(v,atUs));return;}
+    if(['TrafficSignRecognitionFrontCamera','recognitionTrafficSignCamera2'].includes(signal)){
+      const row=PerceptionSigns.normalize(v,atUs);
+      if(signal==='TrafficSignRecognitionFrontCamera'&&row.signs.length){
+        const raw=v.trafficSign.slice(0,v.trafficSignRecognition.numberSigns);
+        // Sign normalization may discard rejected entries. Match each retained
+        // position exactly, and leave coincident ambiguous observations alone.
+        row.captureClocks=row.signs.map(s=>{
+          if(!s.position)return null;
+          const matching=raw.filter(x=>x?.location?.x===s.position.x&&x?.location?.y===s.position.y);
+          if(matching.length!==1)return null;
+          return {ticks:matching[0].timestamp,sec:matching[0].timestampSec};
+        });
+      }
+      this._push(this.signs,row);return;}
     if(signal.startsWith('Object')) {
       const stamp=v.timestamp;
       if(!stamp || !Number.isInteger(stamp.seconds) || !Number.isInteger(stamp.nanoseconds) || stamp.nanoseconds<0 || stamp.nanoseconds>=1e9 || !Number.isInteger(v.numberOfObjects) || v.numberOfObjects<0 || v.numberOfObjects>20)return;
@@ -128,9 +216,18 @@ class BVPerceptionCapture {
         if(![p.x,p.y,base.angle,base.curvature,par.curvatureChange,par.validLength].every(Number.isFinite) || Math.abs(p.y)>25 || Math.abs(base.curvature)>.3 || par.validLength<=0 || par.validLength>300)continue;
         const type=prop?.typeInfo && !(prop.typeInfo.laneBoundaryTypeInfoInvalidFlags&1)?prop.typeInfo.type:0;
         const color=prop && !(prop.laneBoundaryPropertiesInvalidFlags&1)?prop.color:0;
-        b.push([i,p.x,p.y,base.angle,base.curvature,par.curvatureChange,par.validLength,type,line.id,color]);
+        // The final two entries inform the offline fit only. Keep raw
+        // positions and original style codes unchanged for comparison.
+        const status=[1,.65,1,.65,.15,.1][line.statusMeasurement];
+        const prob=line.existenceProbability;
+        const quality=status*(line.modelQualifier===1?.55:1)*
+          (Number.isFinite(prob)&&prob>=0&&prob<=1?Math.max(.12,prob):1);
+        const pattern=prop?.typeInfo?.markingPattern;
+        const dash=pattern&&!(pattern.markingPatternInvalidFlags&1)&&pattern.lengthMarking>=.3&&pattern.lengthMarking<=7?
+          pattern.lengthMarking:null;
+        b.push([i,p.x,p.y,base.angle,base.curvature,par.curvatureChange,par.validLength,type,line.id,color,quality,dash]);
       }
-      this._push(this.lanes,{atUs,b,w:valid && lr && !(lr.laneRecognitionInvalidFlags&1) && lr.widthEgoLane>2 && lr.widthEgoLane<7?lr.widthEgoLane:null});
+      this._push(this.lanes,{atUs,b,counter:valid?v.counter:null,ticks:v.timestamp,w:valid && lr && !(lr.laneRecognitionInvalidFlags&1) && lr.widthEgoLane>2 && lr.widthEgoLane<7?lr.widthEgoLane:null});
     } else if(signal==='LanesDetection') {
       function side(a){if(![0,1].includes(v.eventDataQualifier)||!a||(a.invalid_flags&1))return 'unknown';if(a.lane_existence_probability<=.2)return 'absent';if((a.invalid_flags&2)||a.lane_type_existence_probability<.5)return 'unknown';return a.lane_existence_probability>=.65&&[2,4].includes(a.laneType)?'present':'unknown';}
       this._push(this.detected,{atUs,leftLane:side(v.laneLeft),rightLane:side(v.laneRight)});
@@ -152,9 +249,9 @@ class BVPerceptionCapture {
       const dimensions=dim && !(dim.objectDimensionInfoInvalidFlags&7) && dim.length>.4 && dim.length<20 && dim.width>.3 && dim.width<4 && dim.heigth>.3 && dim.heigth<5?[dim.length,dim.width,dim.heigth]:[null,null,null];
       const motion=(field,bit)=>move && !(move.objectMovementInfoInvalidFlags&(1<<bit)) && Number.isFinite(move[field])?move[field]:null;
       const probability=paired(q)?q.v.objectProbabilityInfo?.[i]?.existenceProbability:null;
-      o.push([a.objectID,b.positionX,b.positionY,a.classificationType,a.drivingTubeMapping,a.statusMovement,Number.isFinite(probability)&&probability>=0&&probability<=100?probability:null,a.referencePoint,...dimensions,motion('speedAbsoluteX',0),motion('speedAbsoluteY',1),motion('yawAngle',4)]);
+      o.push([a.objectID,b.positionX,b.positionY,a.classificationType,a.drivingTubeMapping,a.statusMovement,Number.isFinite(probability)&&probability>=0&&probability<=100?probability:null,a.referencePoint,...dimensions,motion('speedAbsoluteX',0),motion('speedAbsoluteY',1),motion('yawAngle',4),a.statusMeasurement]);
     }
-    this._push(this.objects,{atUs:rec.atUs,o});
+    this._push(this.objects,{atUs:rec.atUs,o,counter:r.counter,clock:[0,1].includes(r.eventDataQualifier)?r.timestamp:null});
   }
   finish(telemetry,startUs,duration,route) {
     if(this.hasSourceEvents)telemetry=this.telemetry;
@@ -173,9 +270,19 @@ class BVPerceptionCapture {
     }
     // ENU coordinates stay local to this recording and are never requested online.
     const validMeasurement=(f,t)=>f?.valid===true && f.sourceValid===true && Number.isFinite(f.value) && Number.isFinite(f.atUs) && f.atUs<=t && t-f.atUs<=2000000 && Number.isFinite(f.ageUs) && f.ageUs>=0 && f.ageUs<=2000000;
-    route=telemetry.filter(r=>validMeasurement(r.fields?.latitude,r.atUs)&&validMeasurement(r.fields?.longitude,r.atUs)).map(r=>({at:(r.atUs-startUs)/1e6,latitude:r.fields.latitude.value,longitude:r.fields.longitude.value})).filter(p=>Math.abs(p.latitude)<=90&&Math.abs(p.longitude)<=180&&(p.latitude!==0||p.longitude!==0));
-    const first=route[0],gps=[];
-    if(first)for(const p of route){const lat=p.latitude??p.lat,lon=p.longitude??p.lng??p.lon,lat0=first.latitude??first.lat,lon0=first.longitude??first.lng??first.lon,t=p.at??p.time??p.t;if([lat,lon,lat0,lon0,t].every(Number.isFinite))gps.push([t,(lon-lon0)*Math.PI/180*6371000*Math.cos(lat0*Math.PI/180),(lat-lat0)*Math.PI/180*6371000]);}
+    // A telemetry packet can repeat an older fix. Pair the two source
+    // clocks, then interpolate between real fixes, including while stopped.
+    const fixes=new Map();
+    for(const row of telemetry){
+      const lat=row.fields?.latitude,lon=row.fields?.longitude;
+      if(!validMeasurement(lat,row.atUs)||!validMeasurement(lon,row.atUs))continue;
+      if(Math.abs(lat.atUs-lon.atUs)>20000||Math.abs(lat.value)>90||Math.abs(lon.value)>180||(!lat.value&&!lon.value))continue;
+      const stamp=Math.max(lat.atUs,lon.atUs);
+      if(!fixes.has(stamp))fixes.set(stamp,{at:(stamp-startUs)/1e6,latitude:lat.value,longitude:lon.value});
+    }
+    route=[...fixes.values()].sort((a,b)=>a.at-b.at);
+    const first=route[0],gps=[],metres=Math.PI/180*6371000;
+    if(first)for(const p of route)gps.push([p.at,(p.longitude-first.longitude)*metres*Math.cos(first.latitude*Math.PI/180),(p.latitude-first.latitude)*metres]);
     const events=[];
     for(const change of this.changes) {
       const at=(change.atUs-startUs)/1e6;
@@ -191,7 +298,22 @@ class BVPerceptionCapture {
       const value=validMeasurement(speed,row.atUs)?speed.value:null;
       speeds.push([(row.atUs-startUs)/1e6,value]);
     }
-    return {duration,frames,gps,events,speeds,signs:this.signs.map(r=>({t:(r.atUs-startUs)/1e6,signs:r.signs})),rejected:this.rejected};
+    const relative=t=>Math.round((t-startUs)/1000);
+    const align=list=>list.map(([t,...rest])=>[relative(t),...rest]).sort((a,b)=>a[0]-b[0]);
+    const recorded=telemetry.map(({atUs,fields})=>{
+      const value=key=>{
+       const f=fields?.[key];
+       if(!f?.valid||!f.sourceValid||!Number.isFinite(f.atUs)||f.atUs>atUs)return null;
+       if(!(key==='blinker'&&f.latched===true)&&(atUs-f.atUs>520000||!(f.ageUs>=0&&f.ageUs<=520000)))return null;
+       return f.value
+      };
+      const brake=value('brake'),blinker=value('blinker');
+      return [atUs,null,null,typeof brake==='boolean'?brake:Number.isFinite(brake)?brake>.05:null,typeof blinker==='string'?blinker:null];
+    });
+    const replaySignals={speed:align(recorded),mirror:align(this.mirrors),obj:align(this.sideReports)};
+    // The origin is needed only for opt-in map requests. Do not send it to the road worker.
+    const mapOrigin=first?{lat:first.latitude,lon:first.longitude}:null;
+    return {mapOrigin,replaySignals,duration,frames,gps,events,speeds,signs:timedSignRows(this.signs,this.objects,this.lanes,startUs),rejected:this.rejected};
   }
 }
 if(typeof module!=='undefined' && module.exports)module.exports={decodePerception,BVPerceptionCapture,frameAt,perceptionFrameIndex,inferReplayTurns};

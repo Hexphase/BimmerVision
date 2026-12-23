@@ -363,27 +363,17 @@ html:has(.dashboard-sheet[open]) {overflow:hidden}
 .home-connection-details dt {color:var(--dashboard-muted)}
 .home-connection-details dd {margin:0;text-align:right}
 
-#driveOverviewSheet .overview-drive-menu { position: relative; margin-inline-start: auto; }
-#driveOverviewSheet .overview-drive-menu summary {
-  display: grid; place-items: center; min-width: 44px; min-height: 44px;
-  list-style: none; border-radius: 8px; cursor: pointer;
+#usbScan {
+  position:fixed;inset:0;margin:auto;width:min(360px,calc(100% - 32px));padding:28px 20px 18px;
+  border-radius:22px;border:1px solid var(--dashboard-divider);text-align:center;
+  background:#191d23;color:#fafafa;
+  box-shadow:0 22px 70px #0005;
 }
-#driveOverviewSheet .overview-drive-menu summary::-webkit-details-marker { display: none; }
-#driveOverviewSheet .overview-drive-menu-items {
-  position: absolute; inset-inline-end: 0; top: 100%; z-index: 2; min-width: 170px;
-  display: grid; padding: 4px; border: 1px solid var(--bv-line, #3a3a3f);
-  border-radius: 8px; background: var(--bv-dashboard-surface, #202126);
-}
-#driveOverviewSheet .overview-drive-menu-items button {
-  min-height: 44px; padding: 6px 12px; text-align: start; color: inherit;
-  border: 0; border-radius: 6px; background: transparent; cursor: pointer;
-}
-#driveOverviewSheet .overview-drive-menu-items button:is(:hover, :focus-visible) {
-  background: var(--bv-raised, #36373c);
-}
-#driveOverviewSheet .overview-recordings-filter {
-  display: flex; gap: 8px; align-items: center; justify-content: space-between;
-  margin-block: 4px 12px; font-size: .875rem;
-}
-#driveOverviewSheet .overview-recordings-filter select { min-height: 36px; }
-#driveOverviewSheet .overview-clip[hidden] { display: none; }
+#usbScan::backdrop {background:#05090fb0;backdrop-filter:blur(4px)}
+#usbScan h2 {font-size:20px;letter-spacing:-.4px;margin:14px 0}
+#usbScan p {font-size:14px;margin:12px 0}
+#usbScan #usbScanCount {font-size:16px;font-weight:650;color:#47abff;font-variant-numeric:tabular-nums}
+#usbScan button {cursor:pointer;min-height:44px;min-width:110px;border:none;border-radius:12px;font:inherit;color:inherit;background:#8397af26}
+#usbScan .usb-spinner {display:inline-block;width:34px;height:34px;border:4px solid #358ad33b;border-top-color:#269fff;border-radius:50%;animation:usb-spin .85s linear infinite}
+@keyframes usb-spin {to {transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#usbScan .usb-spinner{animation:none}}

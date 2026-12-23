@@ -27,7 +27,7 @@ class CarSource {
   else {
    await probe.body?.cancel();
    if(probe.status!==401&&probe.status!==403)throw Error('The car could not open its recordings. Retry the connection.');
-   if(!code||!/^\d{8}$/.test(code))throw Error('Open Connect Phone in iDrive and use its current address and pairing code.');
+   if(!code||!/^\d{8}$/.test(code))throw new DOMException('Enter the current 8-digit code from Connect Phone in iDrive.','PairingRequired');
    let clientId=get(this.local,'bimmervision_client_id');
    if(!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(clientId)){
     const bytes=this.crypto.getRandomValues(new Uint8Array(16));bytes[6]=(bytes[6]&15)|64;bytes[8]=(bytes[8]&63)|128;

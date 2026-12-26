@@ -1,10 +1,21 @@
 # BimmerVision
 
-![BimmerVision showing four-camera playback in iDrive 7 alongside the mobile app](docs/images/bimmervision-overview.png)
+Save footage from up to four BMW Surround View cameras to a USB drive with **[iDrive 7](https://github.com/Hexphase/BimmerVision/releases/latest)** or **[iDrive 8 (beta)](https://github.com/Hexphase/BimmerVision/releases/tag/id8-v0.2.146)**.
 
-BimmerVision is available for **iDrive 7** and as an **[iDrive 8 beta](https://github.com/Hexphase/BimmerVision/releases/tag/id8-v0.2.146)**. It records up to four camera views to USB on compatible BMWs with factory 360° Surround View. Watch and export your recordings on your phone or computer, or review clips in iDrive while parked.
+## The mobile apps are live
 
-**[Set up recording in iDrive](#install-record-watch)** · **[Watch in the web app](https://bimmervision.app/)** · **[Get the mobile app](#bimmervision-on-mobile)**
+Replay all four cameras in sync, follow your route and save clips to your phone or tablet.
+
+- **iPhone & iPad** — [Get it on the App Store](https://apps.apple.com/app/id6839821631)
+- **Android** — [Join the Google Play beta](https://bimmervision.app/mobile/#android-beta)
+
+<p align="center">
+  <a href="#install-record-watch"><img src="docs/images/idrive-four-cameras.jpg" width="69%" alt="Four-camera playback on iDrive 7"></a>
+  <a href="https://apps.apple.com/app/id6839821631"><img src="docs/images/mobile-playback.png" width="12%" alt="BimmerVision on iPhone, available on the App Store"></a>
+  <a href="https://bimmervision.app/mobile/#android-beta"><img src="docs/images/android-driving.png" width="12%" alt="Driving View in the BimmerVision Android beta"></a>
+</p>
+
+**[Set up recording in iDrive](#install-record-watch)** · **[Connect your phone](#bimmervision-on-mobile)** · **[Open the web player](https://bimmervision.app/player.html)**
 
 [Wiki](https://bimmervision.app/wiki/index.html) · [Troubleshooting](https://bimmervision.app/wiki/index.html#troubleshooting) · [GitHub Releases](https://github.com/Hexphase/BimmerVision/releases)
 
@@ -22,7 +33,7 @@ You’ll need a BMW with **factory 360° Surround View**, **MGU Store** on an **
 
 1. **Install on iDrive.** In MGU Store, add `Hexphase/BimmerVision` as a GitHub source, select the **Releases** channel, and refresh. Choose **BimmerVision** for iDrive 7 or **BimmerVision iDrive 8 Beta** for iDrive 8. The Store installs the matching recorder. If prompted to restart iDrive, park first.
 2. **Record to USB.** Plug the flash drive into a supported USB data port. Open **BimmerVision** and select **Enable recording**. The app remembers this for future drives.
-3. **Watch your clips.** On iDrive, park and pause recording before opening **Recordings**. On a phone or computer, open the [BimmerVision web app](https://bimmervision.app/).
+3. **Watch your clips.** Use the [mobile app](#bimmervision-on-mobile) or the [web player](https://bimmervision.app/player.html). In iDrive, park and pause recording before opening **Recordings**.
 
 BimmerVision captures the camera stream directly and works with the factory Drive Recorder feature switched off on the test vehicle. That car has an entitlement. Recording on a car that has never had a Drive Recorder entitlement still needs verification.
 
@@ -46,15 +57,21 @@ On x86-64 iDrive 8, follow the [parked camera test](apps/idrive8/README.md#insta
 
 ## BimmerVision on mobile
 
-**Available now** · Use the [web app](https://bimmervision.app/) to connect to your BMW, watch recordings, export clips, and manage backups.
+**iPhone and iPad** — [Download BimmerVision on the App Store](https://apps.apple.com/app/id6839821631).
 
-**Mobile apps** · [Download for iPhone and iPad](https://apps.apple.com/app/id6839821631) or [join the Android beta](https://bimmervision.app/mobile/#android-beta). The web player also offers these links on Home and in the list of drives from your BMW.
+**Android beta** — [Join the Google Group and become a tester](https://bimmervision.app/mobile/#android-beta) using the same Google account you use for Google Play. Follow the install link on the tester confirmation page.
 
-![Mobile app walkthrough showing the default home screen with Connect, the Drives library, and four-camera playback](docs/images/mobile-walkthrough.png)
+1. In iDrive, open **Phone & Transfers → Connect Phone**.
+2. In the app, tap **Connect** on the BMW card and follow the pairing instructions.
+3. Open **Drives**, choose a recording and tap a camera to enlarge it.
 
-**Full-size screens** · [Connect from home](docs/images/mobile-home.png) · [Choose a drive](docs/images/mobile-drives.png) · [Watch a clip](docs/images/mobile-playback.png)
+<p align="center">
+  <img src="docs/images/mobile-home.png" width="25%" alt="Home screen with the BMW Connect button">
+  <img src="docs/images/mobile-drives.png" width="25%" alt="Drives grouped by recording date">
+  <img src="docs/images/mobile-playback.png" width="25%" alt="Four synchronized camera views on iPhone">
+</p>
 
-[Open the web app](https://bimmervision.app/) · [Phone connection guide](https://bimmervision.app/wiki/index.html#phone)
+[Phone connection guide](https://bimmervision.app/wiki/index.html#phone) · [Open the web player](https://bimmervision.app/player.html)
 
 ## Record, protect and review footage
 

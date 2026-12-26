@@ -1,6 +1,6 @@
 # BimmerVision iDrive 8 Beta
 
-[Download iDrive 8 beta 0.2.145](https://github.com/Hexphase/BimmerVision/releases/tag/id8-v0.2.145). Choose **x86_64** for experimental recording or **arm64-check** for a standalone [menu and input compatibility test](arm64/README.md). The ARM64 check has no recorder, playback or camera access. Both require a compatible MGU Store and BMW app runtime. Neither build has been verified on a physical head unit.
+[Download iDrive 8 beta 0.2.146](https://github.com/Hexphase/BimmerVision/releases/tag/id8-v0.2.146). Choose **x86_64** for experimental recording or **arm64-check** for a standalone [menu and input compatibility test](arm64/README.md). The ARM64 check has no recorder, playback or camera access. Both require a compatible MGU Store and BMW app runtime. Neither build has been verified on a physical head unit.
 
 ## x86-64 recorder
 

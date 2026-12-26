@@ -1,7 +1,7 @@
 {
   "id": "bimmervision-id8-recorder",
   "kind": "tool",
-  "version": "0.2.145",
+  "version": "0.2.146",
   "title": "BimmerVision iDrive 8 Beta Recorder",
   "description": "Required recorder service for BimmerVision. Sets up this car automatically; never includes another car’s credentials.",
   "optional": true,
@@ -452,7 +452,7 @@
     {
       "path": "mobile-web/index.html",
       "mode": "0644",
-      "sha256": "10b5b46e87bcda9f2460dacc2a808b3f5b5aea93314716d05349ee97e944d60d",
+      "sha256": "39046d1f2e18cb2574c3236ee614b0effe4ba4b720dab24da558564bc59b5b97",
       "from": "files/mobile-web/index.html"
     },
     {
@@ -884,7 +884,7 @@
     {
       "path": "version.json",
       "mode": "0644",
-      "sha256": "95f3a798ed5168d147f8407a05bed141cd69368cbf9701d8123fe3a5f7a551ca",
+      "sha256": "137da3389995b6dbc7303ee94aa7614a6af219f8c194c5d1c427b2f30f60ea7d",
       "from": "files/version.json"
     },
     {
@@ -1522,6 +1522,30 @@
       "mode": "0644",
       "sha256": "9383a9769a65febe63b18fae9f6fac5adacc3dfe1053cb268462cb3dc2ff0273",
       "from": "files/mobile-web/assets/garage/paint9.webp"
+    },
+    {
+      "path": "mobile-web/assets/mobile-icon.png",
+      "mode": "0644",
+      "sha256": "b91cc17c3e35ed3171beaf1be23b5de4258f00fac17115a69feaa14cb6fc2086",
+      "from": "files/mobile-web/assets/mobile-icon.png"
+    },
+    {
+      "path": "mobile-web/assets/mobile-playback.jpg",
+      "mode": "0644",
+      "sha256": "59c0f354a8754b9e312b788744614431302bf0299d0d1c1a2010c16c31b21502",
+      "from": "files/mobile-web/assets/mobile-playback.jpg"
+    },
+    {
+      "path": "mobile-web/mobile-app.css",
+      "mode": "0644",
+      "sha256": "950bc0339a34dff1f908e9f656dcbd9a12f1865a97cc90281e9f00147a5a7937",
+      "from": "files/mobile-web/mobile-app.css"
+    },
+    {
+      "path": "mobile-web/mobile-app.js",
+      "mode": "0644",
+      "sha256": "86082bf14718acb2e425f84e01e7f42e2a87c115b501714c907b0d346171b758",
+      "from": "files/mobile-web/mobile-app.js"
     }
   ],
   "units": [

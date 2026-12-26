@@ -789,3 +789,14 @@ html:has(body[data-screen="playback"] .app-shell[hidden]),
 body.mobile-redesign[data-screen="playback"]:has(.app-shell[hidden]) {
   overflow: auto;
 }
+
+/* The mobile download now has its own card above the source grid. */
+#sourceScreen .dashboard-actions .dashboard-help {
+  grid-column: 1 / -1;
+  grid-template: auto / auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+}
+.dashboard-help .dashboard-action-copy { grid-column: 2; }
+.dashboard-help .dashboard-chevron { grid-column: 3; }

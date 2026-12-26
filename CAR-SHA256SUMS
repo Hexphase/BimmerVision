@@ -1,7 +1,7 @@
-2ae1e981ca067ff60fb02a3f7192ab02791f69653abfac323913e37e6b706e4a  bimmervision@0.2.155.tgz
-67498fc173f9e4bab38ddf1a6998b8b5aa8670b9450e56e7b2aae61e78b67391  bimmervision-recorder@0.2.141.tgz
+f63aa690bb4840673a39b500962bc245f5b30cc3638ac1c752086ccf5ce98b73  bimmervision@0.2.156.tgz
+56700985639cb3aa0035781f5e17f748aa29e56f77f03af991936268ccae92f7  bimmervision-recorder@0.2.142.tgz
 486d2a87e36c13b4d9942770e599e3b5227355c58e1b5e950928e4a8c1448ba3  bimmervision-diagnostics@0.2.16.tgz
 c4715aa72c1cb7d1e75a138cb0ca8a38264894d28f5ec3a8946ae1d0b4aa2877  bimmervision-diagnostics-collector@0.2.16.tgz
-c859e0e245abca1dc6580b01aafbab5f855441cbb6cc1828be454e1d735a7295  bimmervision-id8-beta@0.2.145.tgz
-a6bfac59afbe95d377db9676b961a96070cd30e000865704126c6ac40513f9e5  bimmervision-id8-recorder@0.2.145.tgz
-f93271ae724dac3d49c3f292cad6eddaeeccbf011a4d89ea8b82a5dd0ac9b07c  bimmervision-id8-arm64-check@0.2.145.tgz
+ef1de8a79b4b22041c81ce5ebd5cd5593c728067f816905539e54b690db938db  bimmervision-id8-beta@0.2.146.tgz
+772428d973b9908fad6f5c0aa59c545d1876dddc6aefbd373dea110496d3b3e1  bimmervision-id8-recorder@0.2.146.tgz
+ec33e19cb667eedd3b53999a9780c5c5eb610b2087b9f69aab380efb256f3c26  bimmervision-id8-arm64-check@0.2.146.tgz

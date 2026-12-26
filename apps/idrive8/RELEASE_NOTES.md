@@ -1,3 +1,13 @@
+## iDrive 8 Beta 0.2.146 (prerelease)
+
+**x86-64 iDrive 8 beta · App and recorder 0.2.146**
+
+The car’s web player now offers the [mobile app](https://bimmervision.app/mobile/) on Home and in the connected drive list. iPhone and iPad users can open the App Store directly. Android users can join the beta. Dismiss either suggestion to hide both for the rest of the tab session.
+
+Playback, pairing and recording behavior are unchanged. Park and pause recording before updating through MGU Store.
+
+The separate ARM64 Check only tests menus and input. It has no camera or recording support. These builds have not been verified on iDrive 8 hardware. Google device sign-in remains unprovisioned in this beta.
+
 ## iDrive 8 Beta 0.2.145 (prerelease)
 
 **x86-64 iDrive 8 beta** includes the matching 0.2.145 recorder.

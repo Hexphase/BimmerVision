@@ -1,3 +1,11 @@
+# BimmerVision 0.2.156 for iDrive 7
+
+**iDrive 7 · BimmerVision 0.2.156 + Recorder 0.2.142**
+
+The car’s web player now offers the [mobile app](https://bimmervision.app/mobile/) on Home and in the connected drive list. iPhone and iPad users can open the App Store directly. Android users can join the beta. Dismiss either suggestion to hide both for the rest of the tab session.
+
+Playback, pairing and recording behavior are unchanged. Park and pause recording before updating through MGU Store. Optional Diagnostics and Collector remain at 0.2.16.
+
 # iDrive 7 recording health and reliability 0.2.155
 
 **iDrive 7 · BimmerVision 0.2.155 + Recorder 0.2.141**

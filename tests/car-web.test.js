@@ -37,6 +37,26 @@ test('both car URLs serve the updated dashboard with local pairing and backup', 
   assert.ok(!home.includes('remote-source.js'));
 });
 
+test('both recorders ship the mobile app card, its local artwork and a fallback download link', () => {
+  const {createHash} = require('node:crypto');
+  for (const root of ['../recorder', '../apps/idrive8/recorder']) {
+    const {asset} = require(root + '/files/browser');
+    const {files} = require(root + '/component.json');
+    const html = asset('/').body.toString();
+    const card = html.match(/<aside class="mobile-app"[\s\S]*?<\/aside>/)?.[0];
+    assert.ok(card, root);
+    assert.match(card, /href="https:\/\/bimmervision\.app\/mobile\/" target="_blank" rel="noopener noreferrer"/);
+    assert.match(html, /<script src="mobile-app\.js"/);
+    assert.match(html, /<link rel="stylesheet" href="mobile-app\.css"/);
+    for (const file of ['mobile-app.css', 'mobile-app.js', 'assets/mobile-icon.png', 'assets/mobile-playback.jpg']) {
+      const resource = asset('/' + file);
+      assert.ok(resource, file);
+      const entry = files.find(f => f.path === 'mobile-web/' + file);
+      assert.equal(entry?.sha256, createHash('sha256').update(resource.body).digest('hex'), file);
+    }
+  }
+});
+
 test('HTTP playback preserves camera phase across dropped frames and duplicate timestamps', () => {
   const samples = [];
   const ctx = {

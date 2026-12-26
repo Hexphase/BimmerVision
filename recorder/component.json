@@ -1,7 +1,7 @@
 {
   "id": "bimmervision-recorder",
   "kind": "tool",
-  "version": "0.2.141",
+  "version": "0.2.142",
   "title": "BimmerVision Recorder",
   "description": "Required recorder service for BimmerVision. Sets up this car automatically; never includes another car’s credentials.",
   "optional": true,
@@ -470,7 +470,7 @@
     {
       "path": "mobile-web/index.html",
       "mode": "0644",
-      "sha256": "e6fe114f0eb01d664f9b10b412b96c1eff78c4d381248912c81baaf12a7a26ea",
+      "sha256": "65e31d921074065c221703d5a8cf5dfc41b04e80c85911aa26e0b71ed79e56d1",
       "from": "files/mobile-web/index.html"
     },
     {
@@ -926,7 +926,7 @@
     {
       "path": "version.json",
       "mode": "0644",
-      "sha256": "cb9384bf4c4bc9958d27b0d683589eb38ca1e2c29d07a573fb1fea411958d3bc",
+      "sha256": "789ebe04fc2dbbf3163bd7fec676cd726482f900de91fedc6b3f2c945f3abf45",
       "from": "files/version.json"
     },
     {
@@ -1592,7 +1592,7 @@
     {
       "path": "mobile-web/ios-web-layout.css",
       "mode": "0644",
-      "sha256": "5679d28ac58e53e6d7dee07c898a64d7da0977e4fd4722003053700b5208eafa",
+      "sha256": "8282ee004e036fd163f478400b4ac29b0494fa99c1048a24355bc780ec61ac8a",
       "from": "files/mobile-web/ios-web-layout.css"
     },
     {
@@ -1684,6 +1684,30 @@
       "mode": "0644",
       "sha256": "4887a24cb2879af1e0133de319c76f2efa612e08d9fe2e156aaf01d66dabe72d",
       "from": "files/video-supervisor.js"
+    },
+    {
+      "path": "mobile-web/mobile-app.js",
+      "mode": "0644",
+      "sha256": "86082bf14718acb2e425f84e01e7f42e2a87c115b501714c907b0d346171b758",
+      "from": "files/mobile-web/mobile-app.js"
+    },
+    {
+      "path": "mobile-web/mobile-app.css",
+      "mode": "0644",
+      "sha256": "950bc0339a34dff1f908e9f656dcbd9a12f1865a97cc90281e9f00147a5a7937",
+      "from": "files/mobile-web/mobile-app.css"
+    },
+    {
+      "path": "mobile-web/assets/mobile-icon.png",
+      "mode": "0644",
+      "sha256": "b91cc17c3e35ed3171beaf1be23b5de4258f00fac17115a69feaa14cb6fc2086",
+      "from": "files/mobile-web/assets/mobile-icon.png"
+    },
+    {
+      "path": "mobile-web/assets/mobile-playback.jpg",
+      "mode": "0644",
+      "sha256": "59c0f354a8754b9e312b788744614431302bf0299d0d1c1a2010c16c31b21502",
+      "from": "files/mobile-web/assets/mobile-playback.jpg"
     }
   ],
   "units": [

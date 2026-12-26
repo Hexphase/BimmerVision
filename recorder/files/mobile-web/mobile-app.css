@@ -1,0 +1,115 @@
+.mobile-app {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid #345777;
+  border-radius: 14px;
+  color: #fff;
+  background: linear-gradient(108deg, #152a40 15%, #183959 70%, #105187);
+}
+.mobile-app[hidden], .mobile-app button[hidden] { display: none; }
+.mobile-app a {
+  display: grid;
+  align-content: center;
+  gap: 6px;
+  color: inherit;
+  text-decoration: none;
+}
+.mobile-app strong { font: 700 20px/1.15 system-ui, sans-serif; letter-spacing: -.025em; }
+.mobile-app-benefit { max-width: 36ch; text-wrap: balance; font-size: 14px; line-height: 1.4; color: #d6e6f5; }
+.mobile-app-action {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 5px;
+  color: #9ad6ff;
+  font: 650 13px/1.3 system-ui, sans-serif;
+}
+.mobile-app-action .sheet-icon { width: 15px; height: 15px; stroke-width: 2; }
+.mobile-app button {
+  position: absolute;
+  inset: 0 0 auto auto;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: #c6def2;
+  cursor: pointer;
+}
+.mobile-app button .sheet-icon { width: 18px; height: 18px; }
+.mobile-app button:hover { color: #fff; }
+:is(#sourceScreen,#viewRecordings) .mobile-app :is(a,button):focus-visible {
+  outline: 2px solid #b5dfff;
+  outline-offset: -3px;
+  border-radius: 12px;
+}
+
+/* Keep the phone artwork inside the card, clear of the text and close button. */
+#welcomeIntro .mobile-app {
+  width: min(100%, 680px);
+  margin: 14px auto 0;
+  background:
+    linear-gradient(122deg, transparent 62%, #4fb7ff29 62% 64%, transparent 64% 65%, #59cfff52 65% 66%, transparent 66%),
+    radial-gradient(ellipse at 95% 90%, #147bc1, transparent 60%),
+    linear-gradient(120deg, #13263b, #123c65);
+}
+#welcomeIntro .mobile-app a {
+  padding: 16px min(43%, 214px) 16px 16px;
+  min-height: 146px;
+}
+#welcomeIntro .mobile-app a::after {
+  content: "";
+  position: absolute;
+  box-sizing: border-box;
+  top: 26px;
+  right: 11%;
+  width: min(29%, 122px);
+  aspect-ratio: 1206/2622;
+  border: 4px solid #090c10;
+  border-radius: 16% / 8%;
+  background: #171719 url("assets/mobile-playback.jpg") center/cover;
+  box-shadow: 0 0 0 1px #a6c0d9, 0 0 0 2px #405872, 0 8px 18px #0007;
+  transform: rotate(-9deg);
+  transform-origin: center 20%;
+}
+#welcomeIntro .mobile-app-action {
+  margin-top: 6px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  color: #082440;
+  background: #e0f2ff;
+}
+#welcomeIntro .mobile-app a:hover .mobile-app-action { background: white; }
+#viewRecordings .mobile-app { margin-top: 10px; border-radius: 10px; }
+#viewRecordings .mobile-app a {
+  gap: 3px;
+  min-height: 68px;
+  padding: 10px 48px 10px 66px;
+}
+#viewRecordings .mobile-app a::before {
+  content: "";
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  box-shadow: 0 0 0 1px #ffffff21;
+  background: url("assets/mobile-icon.png") center/cover;
+}
+#viewRecordings .mobile-app strong { font-size: 16px; }
+#viewRecordings .mobile-app-benefit { display: none; }
+#viewRecordings .mobile-app a:hover .mobile-app-action { color: white; }
+#viewRecordings .mobile-app button { height: 100%; }
+
+@media (max-width: 375px) {
+  #welcomeIntro .mobile-app strong { font-size: 17px; }
+  #viewRecordings .mobile-app-action { font-size: 12px; text-wrap: balance; }
+  #welcomeIntro .mobile-app-benefit { font-size: 13px; }
+  #welcomeIntro .mobile-app-action { padding-inline: 9px; font-size: 12px; }
+  #welcomeIntro .mobile-app a { padding-left: 12px; }
+  #welcomeIntro .mobile-app a::after { top: 33px; right: 9%; }
+}

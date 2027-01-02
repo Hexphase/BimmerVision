@@ -274,10 +274,39 @@ test("home separates capacity, capture, USB writes and active backup",async()=>{
  assert.match(s.labels.HOME_STATUS,/Do not disconnect - Writing to USB/);
  assert.match(s.labels.HOME_STATUS,/Remote Backup uploading/);
 });
-test("home shows the diagnostic contention summary when resource logging detects it",async()=>{
- const s=screen({drive,state:"Recording",activeId:"x",diagnosticSummary:{likelyCause:"combined-head-unit-and-usb-pressure",queuePercent:62.5}},true);
+test("a recent write delay cannot put Home in alert mode after the queue drains",async()=>{
+ const desk={drive,state:"Recording",activeId:"x",metrics:{queuedBytes:0,queueLimit:64000000,usbGrace:false},
+  diagnosticSummary:{likelyCause:"usb-write-pressure",queuePercent:62.5}};
+ const s=screen(desk,true);
  await s.ui.render();
- assert.match(s.labels.RECORDING_ALERT_PREVIEW,/CPU \+ USB write pressure.*62\.5%/);
+ assert.equal(s.labels.RECORDING_ALERT_PREVIEW,undefined);
+ assert.doesNotMatch(s.labels.HOME_STATUS,/pressure|write queue/i);
+ desk.diagnosticSummary.likelyCause="combined-head-unit-and-usb-pressure";
+ desk.resourceWarning="Head unit CPU busy · over 95% in use";
+ await s.ui.render();
+ assert.match(s.labels.RECORDING_ALERT_PREVIEW,/Head unit CPU busy/);
+ assert.doesNotMatch(s.labels.RECORDING_ALERT_PREVIEW,/USB write pressure|write queue/i);
+});
+test("Home filters recorder backlog messages but still shows imminent overflow and loss",async()=>{
+ const desk={drive,state:"Recording",activeId:"x",heartbeatMonotonicUs:60000000,
+  videoHealth:{lastFrameUs:60000000,incomingUs:60000000},supervision:{healthy:true,issue:"usb-pressure"},
+  metrics:{lastVideoWriteMonotonicUs:60000000,queuedBytes:40000000,queueLimit:64000000,usbGrace:false},
+  storageWarning:"Recording writes are falling behind."};
+ const s=screen(desk,true);
+ s.ui.monotonicMs=()=>60000;
+ await s.ui.render();
+ assert.equal(s.labels.RECORDING_ALERT_PREVIEW,undefined);
+ assert.match(s.labels.HOME_TITLE,/REC/);
+ for(const field of ["HOME_STATUS","HOME_ALL_PREVIEW","HOME_REAR_PREVIEW"])
+   assert.doesNotMatch(s.labels[field],/falling behind|pressure/i);
+ desk.metrics.queuedBytes=48000000;
+ await s.ui.render();
+ assert.match(s.labels.RECORDING_ALERT_PREVIEW,/buffer nearly full/i);
+ desk.storageWarning="Frames dropped · slow USB flushes";
+ desk.metrics.applicationDroppedPackets=8;
+ await s.ui.render();
+ assert.match(s.labels.RECORDING_ALERT_PREVIEW,/dropped/i);
+ assert.doesNotMatch(s.labels.RECORDING_ALERT_PREVIEW,/slow USB|falling behind/i);
 });
 test("USB help can be opened without a drive and returns to USB storage",async()=>{
  const s=screen({drives:[]},false);

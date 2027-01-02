@@ -23,7 +23,7 @@ Replay all four cameras in sync, follow your route and save clips to your phone 
 
 The car-hosted player includes a new drive list, locked recording filters and local playback in supported browsers over HTTP. Update notices appear on Home and Drives. The 90-second USB speed test shows live progress in iDrive. The recorder also logs CPU and memory use alongside USB write delays to help diagnose recording interruptions.
 
-The [0.2.156 release](https://github.com/Hexphase/BimmerVision/releases/tag/v0.2.156) includes recorder 0.2.142. [Recording Health](docs/RECORDING_HEALTH.md) shows saved frame rates, USB progress and drive history. Recordings include [supported ADAS reports](docs/ADAS_RECORDING.md). Optional [Diagnostics 0.2.16](https://github.com/Hexphase/BimmerVision/releases/tag/diagnostics-v0.2.16) logs camera activation and recovery events.
+The [0.2.157 release](https://github.com/Hexphase/BimmerVision/releases/tag/v0.2.157) keeps ordinary buffering quiet while video is being saved. It uses recorder 0.2.142. [Recording Health](docs/RECORDING_HEALTH.md) shows saved frame rates, USB progress and drive history. Recordings include [supported ADAS reports](docs/ADAS_RECORDING.md). Optional [Diagnostics 0.2.16](https://github.com/Hexphase/BimmerVision/releases/tag/diagnostics-v0.2.16) logs camera activation and recovery events.
 
 New recordings include pedal position, relative braking levels, selector position, gear, transmission program, driving mode and low/high beam status where supported. The car-hosted player shows accelerator percentage and experimental braking levels. Brake levels are based on BMW driver braking status. They do not measure hydraulic pressure. Older recordings retain their on/off indicators.
 

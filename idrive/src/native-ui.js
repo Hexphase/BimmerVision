@@ -691,6 +691,7 @@ UI.prototype.renderPage = async function () {
     recordingState = finishing ? "Saving last video" :
       (desk.recovering ? "Recovering recording" : (desk.state === "Recording" || desk.activeId) ? "Recording" : (desk.state || "Recorder unavailable"));
   const live=enabled&&!finishing&&!desk.recovering&&healthDisplay.view(desk,this.monotonicMs());
+  const storageWarning=healthDisplay.storageWarning(desk);
   if(live)recordingState=live.label;
   if((!live||live.saving)&&this.visible && enabled && !finishing && desk.state==="Recording" && desk.activeId && !desk.error && !desk.deleting) labels.HOME_TITLE="BimmerVision   "+(Math.floor(this.nowMs()/500)%2?"○":"●")+" REC";
   if(this.page === "connect" && !drive){
@@ -706,19 +707,13 @@ UI.prototype.renderPage = async function () {
       desk.deleting ? "Do not disconnect - Deleting recordings" :
       (desk.writeInProgress === true || desk.writeInProgress === undefined && videoWriting) ? writingMessage :
       desk.safeToRemove === false || desk.error ? "USB error - Safe removal not confirmed" : "Safe to Remove";
-    var analysis=desk.diagnosticSummary||{},diagnosticLine=analysis.likelyCause === "combined-head-unit-and-usb-pressure" ? "Diagnostic: CPU + USB write pressure" :
-      analysis.likelyCause === "head-unit-cpu-pressure" ? "Diagnostic: head-unit CPU pressure" :
-      analysis.likelyCause === "usb-write-pressure" ? "Diagnostic: USB write pressure" : "";
-    if(desk.metrics&&desk.metrics.usbGrace&&analysis.likelyCause==="usb-write-pressure")diagnosticLine="";
-    if(desk.metrics&&desk.metrics.usbGrace&&analysis.likelyCause==="combined-head-unit-and-usb-pressure")diagnosticLine="Diagnostic: head-unit CPU pressure";
-    if(diagnosticLine&&Number.isFinite(analysis.queuePercent))diagnosticLine+=" · write queue "+analysis.queuePercent+"%";
     var backupLine = backupActivity(desk.backup);
-    labels.HOME_STATUS = [storageLine,captureLine,activityLine,diagnosticLine,backupLine].filter(Boolean).join("\n");
+    labels.HOME_STATUS = [storageLine,captureLine,activityLine,backupLine].filter(Boolean).join("\n");
     const tr = desk.transfer || {}, download = tr.viewerTraffic || tr.download, backup = desk.backup;
     const activeDownload = download && !download.complete && download.endedAtMs == null;
     const phoneStatus = tr.phoneConnected ? "BimmerVision app connected" : tr.browserConnected || desk.tailscale && desk.tailscale.browserConnected ? "Browser connected" : "No phone connected";
     const saved = Array.isArray(desk.savedPhones) ? desk.savedPhones.length : null;
-    const alerts = Array.from(new Set([desk.error,desk.storageWarning,live&&live.warning,diagnosticLine,desk.resourceWarning,this.message].filter(Boolean)));
+    const alerts = Array.from(new Set([desk.error,storageWarning,live&&live.warning,desk.resourceWarning,this.message].filter(Boolean)));
     const freeSpace = drive ? bytes(drive.free) + " free on USB" : storageLine;
     const count = drive && Number.isInteger(desk.recordingCount) ? desk.recordingCount + " recordings" : "Recording count unavailable";
     const appConnected = tr.phoneConnected === true;
@@ -758,7 +753,7 @@ UI.prototype.renderPage = async function () {
       HOME_FRONT: [drive && Number.isInteger(desk.recordingCount) ? desk.recordingCount + " recordings" : "Recording count unavailable",
         drive && Number.isInteger(desk.lockedRecordingCount) ? desk.lockedRecordingCount + " locked" : "",
         storageLine, canOpenRecordings(desk,intent) ? "Select to browse" : "Pause recording and wait for saving to finish."],
-      HOME_REAR: [drive && drive.name, storageLine, activityLine, desk.storageWarning || desk.error],
+      HOME_REAR: [drive && drive.name, storageLine, activityLine, storageWarning || desk.error],
       HOME_LEFT: [phoneStatus, saved === null ? "Saved devices unavailable" : saved + (saved === 1 ? " saved device" : " saved devices"),
         activeDownload ? "Downloading" + (Number.isFinite(download.bytesPerSecond) ? " · " + bytes(download.bytesPerSecond) + "/s" : "") : "No active download"],
       HOME_REMOTE: backup && backup.backupMethod === "mobile" ?
@@ -939,7 +934,7 @@ UI.prototype.renderPage = async function () {
     labels.HOME_AUTO = "Back";
   }
   if(this.page==="home"&&desk.backup&&desk.backup.autoUpload&&desk.backup.storageFull)labels.HOME_BACKUP_WARNING="REMOTE BACKUP PAUSED -  REMOTE STORAGE FULL";
-  var notice=this.message||desk.storageWarning||desk.error||deletionNotice;
+  var notice=this.message||storageWarning||desk.error||deletionNotice;
   if(desk.resourceWarning && this.page==="home")labels.HOME_STATUS=desk.resourceWarning+"\n"+labels.HOME_STATUS;
   if(notice&&this.page==="settings")labels.HOME_STATUS=notice+"\n"+labels.HOME_STATUS;
   else if(notice&&this.page!=="usb-help"&&this.page!=="usb-speed")labels.HOME_STATUS+="\n"+notice;

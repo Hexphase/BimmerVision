@@ -59,4 +59,8 @@ The speed test measures timed 4 MiB blocks. The iDrive 7 test runs for 90 second
 
 ## Short USB delays
 
-For the first 30 seconds after the first video write, brief queue pressure can settle without a speed alert. Later, an ordinary backlog gets 10 seconds. The grace ends earlier at 75% queue usage or if the writer makes no video progress for 10 seconds. Write errors, actual dropped packets, missing cameras, a disconnected drive and offline recorder checks keep their own alert rules. The home screen can show **Buffering video** while saving is unconfirmed. Recording Health, raw incident counters, protective transfer throttling and camera supervision still run throughout.
+While saved frames stay current, Home and the widget continue to show **Recording** during ordinary buffering. Recording Health shows the live USB queue, and the recorder can slow transfers to protect capture. A growing queue alone cannot tell you whether the flash drive is too slow.
+
+At 75% of the recording buffer, Home and the widget show **Recording buffer nearly full**. The app waits for two continuous seconds at or above that level before it chimes. The warning clears when the queue falls below 75%. This percentage refers to the recorder's memory buffer, separate from the free space on the drive.
+
+If the recorder cannot confirm that it is saving video, the screen can show **Buffering video** during the first 30 seconds after the first write or the first 10 seconds of a later backlog. That grace period ends early at 75% buffer usage or after 10 seconds without a video write. Dropped video, write errors, missing cameras, a disconnected drive and an offline recorder have separate alerts.

@@ -1,3 +1,15 @@
+# BimmerVision 0.2.157 for iDrive 7
+
+**iDrive 7 · BimmerVision 0.2.157 + Recorder 0.2.142**
+
+Home and the widget now keep showing **Recording** during ordinary buffering while video is being saved. Brief delays no longer trigger a USB speed warning.
+
+- **Recording buffer nearly full** appears at 75% buffer usage. A chime follows only if the buffer stays at or above 75% for two seconds.
+- A buffer warning no longer delays a dropped video alert. Recording interruptions and drive errors still trigger alerts.
+- Recording Health still shows the live queue and frame rates.
+
+Park and pause recording before updating through MGU Store or installing the USB package. Recorder 0.2.142 and optional Diagnostics 0.2.16 are unchanged. This update passed automated tests. In-car verification is pending.
+
 # BimmerVision 0.2.156 for iDrive 7
 
 **iDrive 7 · BimmerVision 0.2.156 + Recorder 0.2.142**

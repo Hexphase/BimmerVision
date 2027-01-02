@@ -1,17 +1,31 @@
 'use strict';
 var display=require('./health-display');
 function RecordingHealth(){this.lastWarningMs=-Infinity;this.reset();}
-RecordingHealth.prototype.reset=function(){this.retryAt=-Infinity;this.enabled=false;this.enabledSince=null;this.hadHealthy=false;this.unhealthySince=null;this.healthySince=null;this.warned=false;this.lastWrite=null;this.progressAt=-Infinity;this.lastDrops=null;this.backlogSince=null;this.qualityPending=null;this.lastQualityKind=null;this.lastQualityWarningMs=-Infinity;this.qualityRetryAt=-Infinity;this.reportedIssue=null;};
+RecordingHealth.prototype.reset=function(){
+ this.retryAt=-Infinity;this.enabled=false;this.enabledSince=null;this.hadHealthy=false;
+ this.unhealthySince=null;this.healthySince=null;this.warned=false;this.lastWrite=null;this.progressAt=-Infinity;
+ this.lastDrops=null;this.dropPending=false;this.backlogSince=null;this.bufferRetryAt=-Infinity;
+ this.lastQualityKind=null;this.lastQualityWarningMs=-Infinity;this.qualityRetryAt=-Infinity;this.reportedIssue=null;
+};
 // Quality alerts have their own cooldown/retry: they must never delay an outage.
-RecordingHealth.prototype.quality=function(metrics,now,resourceWarning){
+RecordingHealth.prototype.quality=function(metrics,now){
  var drops=metrics.applicationDroppedPackets;
- if(Number.isFinite(drops)&&drops>=0){if(drops>(this.lastDrops===null?0:this.lastDrops))this.qualityPending='dropped';this.lastDrops=drops;}
- var slow=!metrics.usbGrace&&Number.isFinite(metrics.queueLimit)&&metrics.queueLimit>0&&Number.isFinite(metrics.queuedBytes)&&metrics.queuedBytes>=metrics.queueLimit/2;
- if(slow){if(this.backlogSince===null)this.backlogSince=now;}else{this.backlogSince=null;if(this.qualityPending==='slow')this.qualityPending=null;}
- if(slow&&now-this.backlogSince>=2000&&!this.qualityPending)this.qualityPending='slow';
- if(!this.qualityPending||now<this.qualityRetryAt||now-this.lastQualityWarningMs<120000)return null;
- this.lastQualityKind=this.qualityPending;this.qualityPending=null;this.lastQualityWarningMs=now;
- return {kind:'degraded',message:'BimmerVision\n'+(resourceWarning?'Recording quality reduced.\n'+resourceWarning:this.lastQualityKind==='dropped'?'Recording dropped video.\nCheck the USB drive when parked.':'USB writes are falling behind.\nCheck USB storage when parked.')};
+ if(Number.isFinite(drops)&&drops>=0){
+  if(drops>(this.lastDrops===null?0:this.lastDrops))this.dropPending=true;
+  this.lastDrops=drops;
+ }
+ if(!display.bufferNearlyFull(metrics))this.backlogSince=null;
+ else if(this.backlogSince===null)this.backlogSince=now;
+ if(now<this.qualityRetryAt||now-this.lastQualityWarningMs<120000)return null;
+ if(this.dropPending){
+  this.dropPending=false;this.lastQualityKind='dropped';this.lastQualityWarningMs=now;
+ }else{
+  // A buffer advisory must never silence a subsequent loss of video.
+  if(this.backlogSince===null||now-this.backlogSince<2000||now<this.bufferRetryAt)return null;
+  this.lastQualityKind='buffer';this.bufferRetryAt=now+120000;
+ }
+ var warning=this.lastQualityKind==='dropped'?display.droppedWarning:display.bufferWarning;
+ return {kind:'degraded',message:'BimmerVision\n'+warning+'\nCheck Recording Health when parked.'};
 };
 RecordingHealth.prototype.update=function(status,intent,now){
  status=status||{};intent=intent||{};
@@ -19,7 +33,7 @@ RecordingHealth.prototype.update=function(status,intent,now){
  var deliberatePause=status.recordingPausedForSleep===true||
   status.recordingPausedForBackup===true&&status.backup&&status.backup.configured&&status.backup.autoUpload&&status.backup.pauseRecording;
  if(deliberatePause&&Number.isFinite(status.heartbeatMonotonicUs)&&now*1000>=status.heartbeatMonotonicUs&&now*1000-status.heartbeatMonotonicUs<=5000000){
-  this.enabledSince=now;this.unhealthySince=null;this.healthySince=null;this.warned=false;return null;
+  this.enabledSince=now;this.unhealthySince=null;this.healthySince=null;this.backlogSince=null;this.warned=false;return null;
  }
  if(intent.continuous===true&&!this.enabled){this.enabled=true;this.enabledSince=now;}
  if(!this.enabled)return null;
@@ -39,7 +53,7 @@ RecordingHealth.prototype.update=function(status,intent,now){
    this.reportedIssue=video.warning;this.lastQualityWarningMs=now;this.lastQualityKind='video';
    return {kind:'degraded',message:'BimmerVision\n'+video.warning+'.\nCheck Recording Health when parked.'};
   }
-  return this.quality(metrics,now,status.resourceWarning);
+  return this.quality(metrics,now);
  }
  this.backlogSince=null;
  this.healthySince=null;
@@ -55,5 +69,15 @@ RecordingHealth.prototype.update=function(status,intent,now){
  if(status.resourceWarning&&heartbeatAge>=0&&heartbeatAge<=5000000)detail+='\n'+status.resourceWarning;
  return {kind:'interrupted',message:'BimmerVision\n'+detail};
 };
-RecordingHealth.prototype.deliveryFailed=function(kind,now){if(kind==='degraded'){if(this.lastQualityKind==='video')this.reportedIssue=null;else this.qualityPending=this.lastQualityKind;this.lastQualityWarningMs=-Infinity;this.qualityRetryAt=now+10000;return;}this.retryAt=now+10000;if(kind==='interrupted'){this.warned=false;this.lastWarningMs=-Infinity;}else if(kind==='restored')this.warned=true;};
+RecordingHealth.prototype.deliveryFailed=function(kind,now){
+ if(kind==='degraded'){
+  if(this.lastQualityKind==='buffer'){this.bufferRetryAt=now+10000;return;}
+  if(this.lastQualityKind==='video')this.reportedIssue=null;
+  else this.dropPending=true;
+  this.lastQualityWarningMs=-Infinity;this.qualityRetryAt=now+10000;return;
+ }
+ this.retryAt=now+10000;
+ if(kind==='interrupted'){this.warned=false;this.lastWarningMs=-Infinity;}
+ else if(kind==='restored')this.warned=true;
+};
 module.exports={RecordingHealth:RecordingHealth};

@@ -5,7 +5,7 @@
       "id": "bimmervision",
       "kind": "app",
       "title": "BimmerVision",
-      "version": "0.2.156",
+      "version": "0.2.157",
       "description": "Continuous four-camera USB recording for iDrive 7 MGU with Surround View. Includes Google Drive Remote Backup over Wi-Fi, horn-triggered clip protection, and phone/computer playback with recorded telemetry. Back up selected recordings using your phone’s internet and view your saved BimmerVision backups at bimmervision.app. Direct capture performs no BMW Drive Recorder subscription check; a car without an entitlement has not yet been physically tested.",
       "mguHmi": [
         "ID7"
@@ -14,12 +14,12 @@
         "bimmervision-recorder": "0.2.142"
       },
       "artifact": {
-        "name": "bimmervision@0.2.156.tgz",
-        "size": 266502,
-        "sha256": "f63aa690bb4840673a39b500962bc245f5b30cc3638ac1c752086ccf5ce98b73",
-        "url": "https://github.com/Hexphase/BimmerVision/releases/download/v0.2.156/bimmervision@0.2.156.tgz"
+        "name": "bimmervision@0.2.157.tgz",
+        "size": 266720,
+        "sha256": "cc7212e2e1a232f688eb83d78f9906661be2ac48943788152b6bd4f0aaa7e892",
+        "url": "https://github.com/Hexphase/BimmerVision/releases/download/v0.2.157/bimmervision@0.2.157.tgz"
       },
-      "icon": "https://github.com/Hexphase/BimmerVision/releases/download/v0.2.156/store-icon.png",
+      "icon": "https://github.com/Hexphase/BimmerVision/releases/download/v0.2.157/store-icon.png",
       "iconSha256": "2699dd3db86fef702d0889c7c6bd7b231bb62490898a257dc41113a48a158836"
     },
     {
@@ -40,7 +40,7 @@
         "name": "bimmervision-recorder@0.2.142.tgz",
         "size": 10847120,
         "sha256": "56700985639cb3aa0035781f5e17f748aa29e56f77f03af991936268ccae92f7",
-        "url": "https://github.com/Hexphase/BimmerVision/releases/download/v0.2.156/bimmervision-recorder@0.2.142.tgz"
+        "url": "https://github.com/Hexphase/BimmerVision/releases/download/v0.2.157/bimmervision-recorder@0.2.142.tgz"
       },
       "optional": true,
       "uninstallable": true

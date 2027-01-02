@@ -1,5 +1,5 @@
 "use strict";
-var path = require("path"), fs = require("fs");
+var path = require("path"), fs = require("fs"), healthDisplay = require("./health-display");
 var NAME = "BIMMERVISION_WIDGET";
 var protectedWindow = "30s before + 30s after";
 function indicator(phone, recording) {
@@ -11,7 +11,7 @@ function recent(timestampUs, now, maxAge) {
   return Number.isFinite(timestampUs) && timestampUs > 0 && age >= 0 && age <= maxAge;
 }
 function gb(bytes) { return (bytes / 1e9).toFixed(1) + " GB"; }
-function recorderStatus(d, now) {
+function recorderStatus(d, now, video) {
   if (d.state === "Storage full") return "Storage full";
   if (d.state === "Drive unavailable") return "USB unavailable";
   if (d.state === "Camera unavailable") return "Camera unavailable";
@@ -22,7 +22,6 @@ function recorderStatus(d, now) {
   if (d.recordingPausedForBackup) return "Paused for backup";
   if (d.recordingPausedForSleep) return "Recording asleep";
   if (!d.recordingEnabled) return "Paused";
-  const video=require('./health-display').view(d,now);
   if(video)return video.label;
   if (d.state === "Recording" && d.activeId)
     return recent((d.metrics || {}).lastVideoWriteMonotonicUs,now,3000) ? "Recording" : "Video writes stalled";
@@ -47,9 +46,9 @@ function summary(d, now) {
       percent = Math.round(100 * drive.free / drive.total);
     } else if (drive.total == null) space = gb(drive.free) + " free";
   }
-  var model = {status:recorderStatus(d,now),space:space,percent:percent};
-  var view=require('./health-display').view(d,now);
-  var detail = shortDetail(d.error || d.storageWarning || (view&&view.saving&&view.warning) || d.resourceWarning);
+  var view=healthDisplay.view(d,now);
+  var model = {status:recorderStatus(d,now,view),space:space,percent:percent};
+  var detail = shortDetail(d.error || healthDisplay.storageWarning(d) || (view&&view.saving&&view.warning) || d.resourceWarning);
   if (detail) model.detail = detail;
   return model;
 }

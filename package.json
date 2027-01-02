@@ -1,7 +1,7 @@
 {
   "name": "bimmervision-release",
   "private": true,
-  "version": "0.2.156",
+  "version": "0.2.157",
   "scripts": {
     "build": "node scripts/build-release.js"
   },

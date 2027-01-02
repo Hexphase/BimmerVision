@@ -126,3 +126,70 @@ test('a recovering write stall stays visible as buffering without announcing an 
  assert.equal(tick(61000,4000,'usb-stalled',true),null);
  assert.equal(tick(68000,11000,'usb-stalled',false).kind,'interrupted');
 });
+
+function recordingSample(ms,percent){
+ const us=ms*1000;
+ const videoHealth={startedUs:0,lastFrameUs:us,incomingUs:us,queueGrowthBps:1000000};
+ const metrics={lastVideoWriteMonotonicUs:us,queueLimit:64000000,queuedBytes:percent*640000,usbGrace:false,applicationDroppedPackets:0};
+ const {Supervisor}=require('../recorder/files/video-supervisor');
+ const supervision=new Supervisor().sample(us,videoHealth,metrics,{hex:'323207'},true);
+ return {activeId:'clip',state:'Recording',drive:{},recordingEnabled:true,heartbeatMonotonicUs:us,
+  videoHealth,metrics,supervision,storageWarning:percent>=50?'Recording writes are falling behind.':''};
+}
+test('iDrive 7 keeps moderate queue growth in diagnostics while saving and throttling transfers',()=>{
+ const {RecordingHealth}=require('../idrive/src/recording-health');
+ const {summary}=require('../idrive/src/home-widget');
+ const {details}=require('../idrive/src/health-display');
+ const health=new RecordingHealth();
+ for(const [ms,percent] of [[40000,25],[41000,50],[44000,65],[55000,74]]){
+  const s=recordingSample(ms,percent);
+  assert.equal(s.supervision.throttle,true);
+  assert.equal(health.update(s,{continuous:true},ms),null);
+  assert.equal(summary(s,ms).status,'Recording');
+  assert.equal(summary(s,ms).detail,undefined);
+  const lines=details(s,ms);
+  assert.match(lines.HEALTH_VIDEO,/Recording/);
+  assert.ok(lines.HEALTH_USB.includes(percent+'%'));
+ }
+});
+test('iDrive 7 only chimes for sustained near-full buffering and still announces actual loss',()=>{
+ const {RecordingHealth}=require('../idrive/src/recording-health');
+ const health=new RecordingHealth();
+ function tick(ms,percent,drops=0){
+  const s=recordingSample(ms,percent);
+  s.metrics.applicationDroppedPackets=drops;
+  return health.update(s,{continuous:true},ms);
+ }
+ assert.equal(tick(40000,82),null);
+ assert.equal(tick(41000,30),null);
+ assert.equal(tick(42000,75),null);
+ assert.equal(tick(43999,79),null);
+ const risk=tick(44000,80);
+ assert.equal(risk.kind,'degraded');
+ assert.match(risk.message,/buffer nearly full/i);
+ assert.doesNotMatch(risk.message,/USB|pressure/i);
+ assert.equal(tick(44500,82),null);
+ const loss=tick(45000,90,1);
+ assert.equal(loss.kind,'degraded');
+ assert.match(loss.message,/dropped/i);
+ assert.doesNotMatch(loss.message,/USB|pressure/i);
+ assert.equal(tick(46000,0,1),null);
+});
+test('iDrive 7 cancels a failed buffer alert after recovery and resets the timer on sleep',()=>{
+ const {RecordingHealth}=require('../idrive/src/recording-health');
+ const health=new RecordingHealth();
+ const tick=(ms,percent,extra)=>health.update(Object.assign(recordingSample(ms,percent),extra),{continuous:true},ms);
+ assert.equal(tick(40000,80),null);
+ assert.equal(tick(40500,0,{recordingPausedForSleep:true}),null);
+ assert.equal(tick(60000,80),null);
+ assert.equal(tick(62000,80).kind,'degraded');
+ health.deliveryFailed('degraded',62000);
+ assert.equal(tick(63000,80),null);
+ assert.equal(tick(64000,0),null);
+ assert.equal(tick(72000,50),null);
+ assert.equal(tick(74000,80),null);
+ assert.equal(tick(76000,80).kind,'degraded');
+ assert.equal(tick(77000,0),null);
+ assert.equal(tick(78000,80),null);
+ assert.equal(tick(80000,80),null);
+});

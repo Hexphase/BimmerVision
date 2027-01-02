@@ -141,10 +141,22 @@ test('specific failures and quality warnings remain visible alongside a lock res
     assert.equal(fault.status,'USB unavailable');assert.match(fault.detail,/disconnected/i);
     const quality=widget.display({...snapshot,storageWarning:'Frames dropped · slow USB writes'},now);
     assert.equal(quality.status,'Recording');assert.match(quality.detail,/dropped/i);
+    assert.doesNotMatch(quality.detail,/slow USB/i);
     assert.equal(quality.action,'Recording locked');
     assert.equal(summary({...snapshot,drive:{free:101,total:100}},now).space,'USB space unknown');
     assert.equal(summary({...snapshot,drive:{free:1e9}},now).space,'1.0 GB free');
   } finally {widget.close();}
+});
+
+test('widget uses the live buffer level even between recorder warning updates',()=>{
+  const {summary}=load();
+  const desk={...snapshot,metrics:{...snapshot.metrics,queueLimit:64000000,queuedBytes:48000000}};
+  assert.match(summary(desk,now).detail||'',/buffer nearly full/i);
+  desk.metrics.queuedBytes=8000;
+  desk.storageWarning='Recording writes are falling behind.';
+  assert.equal(summary(desk,now).detail,undefined);
+  desk.storageWarning='USB almost full';
+  assert.equal(summary(desk,now).detail,'USB almost full');
 });
 
 test('recording blinks only the red pixels using two existing large-widget handles',async t=>{

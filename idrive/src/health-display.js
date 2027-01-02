@@ -1,13 +1,29 @@
 'use strict';
 const issues={
- 'no-input':'No complete camera frames','usb-stalled':'USB writes stalled',
- 'usb-pressure':'USB falling behind','limited-coverage':'Limited camera coverage',
+ 'no-input':'No complete camera frames','usb-stalled':'Video writes stalled',
+ 'limited-coverage':'Limited camera coverage',
  'timestamp-stalled':'Camera time stalled','possible-freeze':'Possible frozen video',
  'write-lag':'Video writes delayed','receiver-down':'Video receiver stopped',
  'missing-recovery':'Waiting for a recovery frame','camera-degraded':'Camera fault reported',
  'camera-unavailable':'Camera service unavailable','waiting-camera':'Waiting for camera',
  'clip-check':'Check the last recording'
 };
+const bufferWarning='Recording buffer nearly full.';
+const droppedWarning='Some video was dropped.';
+// The supervisor's usb-pressure signal throttles optional work well before
+// the buffer is at risk. Only the live queue should trigger a buffer warning.
+function bufferNearlyFull(m){
+ return !!m&&!m.usbGrace&&Number.isFinite(m.queueLimit)&&m.queueLimit>0&&
+  Number.isFinite(m.queuedBytes)&&m.queuedBytes>=m.queueLimit*0.75;
+}
+// Recorder 0.2.142 sends these advisories as text. Preserve other storage faults.
+function storageWarning(d){
+ const warning=d.storageWarning;
+ if(warning==='Frames dropped · slow USB writes'||warning==='Frames dropped · slow USB flushes'||
+    warning==='Frames dropped · recording backlog')return droppedWarning;
+ if(warning&&warning!=='Recording writes are falling behind.')return warning;
+ return d.activeId&&bufferNearlyFull(d.metrics)?bufferWarning:'';
+}
 function current(t,now,ms){return Number.isFinite(t)&&now*1000>=t&&now*1000-t<ms*1000;}
 function view(d,now,raw){
  const v=d.videoHealth,h=d.supervision||{};
@@ -55,4 +71,4 @@ function details(d,now,section){
    pair('USB queue '+n(pc,'%'),'CPU '+n(r.cpuPercent,'%')));
  }
 }
-module.exports={view,details,sections};
+module.exports={view,details,sections,bufferNearlyFull,bufferWarning,droppedWarning,storageWarning};
